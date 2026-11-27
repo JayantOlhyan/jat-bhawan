@@ -1,0 +1,96 @@
+"use client";
+
+import { browserClient } from "../../supabase/browser";
+import { CHANGES_CHANNEL } from "../../supabase/config";
+import { BookingConflictError, type ChangeTopic, type Repos } from "../repos";
+
+/**
+ * Browser implementation of Repos: every call is a POST to /api/rpc, which
+ * runs it on the server (and checks admin rights for admin methods).
+ * subscribe() listens to the Supabase Realtime broadcast channel that the
+ * database triggers ping on every change, so all open browsers refresh.
+ */
+
+export class RpcError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+    this.name = "RpcError";
+  }
+}
+
+async function rpc(method: string, args: unknown[]): Promise<unknown> {
+  const res = await fetch("/api/rpc", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ method, args }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string; code?: string };
+  if (!res.ok) {
+    if (json.code === "booking_conflict") throw new BookingConflictError(json.error);
+    if (json.code === "auth" && typeof window !== "undefined" && location.pathname.startsWith("/admin")) {
+      // A full reload: the session is gone, so nothing on this page can be trusted.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      location.assign("/admin/login");
+    }
+    throw new RpcError(json.error ?? `Request failed (${res.status})`, res.status, json.code);
+  }
+  return json.result;
+}
+
+type Listener = () => void;
+const listeners = new Map<ChangeTopic, Set<Listener>>();
+let channelStarted = false;
+
+function startChannel() {
+  if (channelStarted) return;
+  channelStarted = true;
+  const supabase = browserClient();
+  if (!supabase) return;
+  const emit = (topic: ChangeTopic) => listeners.get(topic)?.forEach((cb) => cb());
+  const channel = supabase.channel(CHANGES_CHANNEL);
+  (["donations", "bookings", "members", "committee", "settings", "content"] as const).forEach((topic) =>
+    channel.on("broadcast", { event: topic }, () => emit(topic)),
+  );
+  channel.subscribe();
+}
+
+/** Local writes refresh this tab at once, without waiting for the broadcast. */
+const WRITE_TOPICS: Record<string, ChangeTopic> = {
+  donations: "donations", bookings: "bookings", members: "members", committee: "committee",
+  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations",
+};
+const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals"];
+
+export function createHttpRepos(): Repos {
+  const group = (name: string) =>
+    new Proxy({}, {
+      get: (_t, method: string) => async (...args: unknown[]) => {
+        const result = await rpc(`${name}.${method}`, args);
+        if (!READ_PREFIXES.some((p) => method.startsWith(p))) {
+          const topic = WRITE_TOPICS[name];
+          if (topic) listeners.get(topic)?.forEach((cb) => cb());
+        }
+        return result;
+      },
+    });
+
+  return {
+    donations: group("donations"),
+    funds: group("funds"),
+    tiers: group("tiers"),
+    members: group("members"),
+    committee: group("committee"),
+    bookings: group("bookings"),
+    trust: group("trust"),
+    content: group("content"),
+    photos: group("photos"),
+    admin: group("admin"),
+    subscribe(topic: ChangeTopic, cb: () => void) {
+      startChannel();
+      let set = listeners.get(topic);
+      if (!set) listeners.set(topic, (set = new Set()));
+      set.add(cb);
+      return () => set.delete(cb);
+    },
+  } as unknown as Repos;
+}

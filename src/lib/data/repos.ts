@@ -3,6 +3,7 @@ import type {
   BookingSlot,
   BookingStatus,
   CommitteePost,
+  ContentOverride,
   Donation,
   DonationDisplay,
   DonationSource,
@@ -10,18 +11,22 @@ import type {
   Fund,
   Member,
   MemberType,
+  OutgoingMessage,
   Paged,
   PublicDonation,
+  SitePhoto,
   Tier,
   TrustSettings,
 } from "./types";
 
 /**
  * Repository interfaces. Pages and components talk ONLY to these.
- * MockRepos implements them today; a SupabaseRepos must be a drop-in.
+ * On the server, SupabaseRepos (secret key) implements them; in the browser,
+ * HttpRepos forwards each call to /api/rpc, which allows public methods to
+ * everyone and admin methods only to a signed-in admin (see src/lib/data/rpc.ts).
  */
 
-export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings";
+export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings" | "content";
 export type Unsubscribe = () => void;
 
 export interface PublicDonationQuery {
@@ -80,6 +85,8 @@ export interface DonationsRepo {
   // Admin / owner-only
   list(filter?: AdminDonationFilter): Promise<Donation[]>;
   get(id: string): Promise<Donation | null>;
+  /** Receipt-safe view of one donation (no PAN/email; mobile masked). Public, by unguessable id. */
+  getReceipt(id: string): Promise<Donation | null>;
   /** online → "created"; upi_manual → "pending"; cash/cheque → "verified" with receipt. */
   create(input: NewDonationInput): Promise<Donation>;
   /** Marks verified and allocates the next receipt number for the FY. */
@@ -89,14 +96,27 @@ export interface DonationsRepo {
   void(id: string, reason: string): Promise<Donation>;
   totalsByFund(now?: Date): Promise<FundTotals[]>;
   pendingCount(): Promise<number>;
+  /** Receipt messages sent (or attempted) for one donation, newest first. */
+  messages(id: string): Promise<OutgoingMessage[]>;
 }
 
+export type FundInput = Omit<Fund, "id">;
+export type TierInput = Omit<Tier, "id">;
+
 export interface FundsRepo {
+  /** Active funds only (the donate form). */
   list(): Promise<Fund[]>;
+  /** Every fund, active or not (admin and history). */
+  listAll(): Promise<Fund[]>;
+  create(input: FundInput): Promise<Fund>;
+  update(id: string, input: FundInput): Promise<Fund>;
 }
 
 export interface TiersRepo {
   list(): Promise<Tier[]>;
+  create(input: TierInput): Promise<Tier>;
+  update(id: string, input: TierInput): Promise<Tier>;
+  remove(id: string): Promise<void>;
 }
 
 export interface MemberQuery {
@@ -112,6 +132,7 @@ export interface MembersRepo {
   list(): Promise<Member[]>;
   create(input: MemberInput): Promise<Member>;
   update(id: string, input: MemberInput): Promise<Member>;
+  remove(id: string): Promise<void>;
 }
 
 export type CommitteeInput = Omit<CommitteePost, "id">;
@@ -122,6 +143,7 @@ export interface CommitteeRepo {
   list(): Promise<CommitteePost[]>;
   create(input: CommitteeInput): Promise<CommitteePost>;
   update(id: string, input: CommitteeInput): Promise<CommitteePost>;
+  remove(id: string): Promise<void>;
 }
 
 export interface NewEnquiryInput {
@@ -146,9 +168,30 @@ export interface BookingsRepo {
   publicCalendar(from: string, to: string): Promise<PublicBookingDay[]>;
   createEnquiry(input: NewEnquiryInput): Promise<Booking>;
   list(): Promise<Booking[]>;
+  /** Office entry (phone or walk-in booking), any status. Same clash rule as setStatus. */
+  createAdmin(input: AdminBookingInput): Promise<Booking>;
   /** Throws BookingConflictError when confirming an already-confirmed date + slot. */
   setStatus(id: string, status: BookingStatus): Promise<Booking>;
+  /** Office fields: note, agreed amount, advance received; also date/slot changes. */
+  updateDetails(id: string, patch: BookingDetailsPatch): Promise<Booking>;
+  remove(id: string): Promise<void>;
   newEnquiryCount(): Promise<number>;
+  messages(id: string): Promise<OutgoingMessage[]>;
+}
+
+export interface AdminBookingInput extends NewEnquiryInput {
+  status: BookingStatus;
+  adminNote?: string;
+  amountPaise?: number | null;
+  advancePaise?: number | null;
+}
+
+export interface BookingDetailsPatch {
+  date?: string;
+  slot?: BookingSlot;
+  adminNote?: string;
+  amountPaise?: number | null;
+  advancePaise?: number | null;
 }
 
 export class BookingConflictError extends Error {
@@ -160,16 +203,35 @@ export class BookingConflictError extends Error {
 
 export interface TrustSettingsRepo {
   get(): Promise<TrustSettings>;
+  update(patch: Partial<TrustSettings>): Promise<TrustSettings>;
 }
 
-/** Demo-only switches. Not part of the production schema. */
-export interface DemoSettings {
-  upiManual: boolean;
+export interface ContentRepo {
+  /** Every override for one locale, as { dotted.key: value }. Public (it is page text). */
+  overrides(locale: "hi" | "en"): Promise<Record<string, string>>;
+  listAll(): Promise<ContentOverride[]>;
+  /** Saves an override; an empty value removes it (the built-in text returns). */
+  set(locale: "hi" | "en", key: string, value: string): Promise<void>;
 }
 
-export interface DemoSettingsRepo {
-  get(): Promise<DemoSettings>;
-  set(patch: Partial<DemoSettings>): Promise<DemoSettings>;
+export type PhotoInput = Omit<SitePhoto, "id">;
+
+export interface PhotosRepo {
+  /** Visible photos in order (gallery). */
+  listPublic(): Promise<SitePhoto[]>;
+  listAll(): Promise<SitePhoto[]>;
+  /** Uploaded photos: `src` is the public Storage URL returned by the upload route. */
+  create(id: string, input: PhotoInput): Promise<SitePhoto>;
+  update(id: string, input: PhotoInput): Promise<SitePhoto>;
+  remove(id: string): Promise<void>;
+}
+
+export interface AdminRepo {
+  /** Deletes every row flagged as demo sample data (before launch). */
+  removeSampleData(): Promise<{ donations: number; members: number; committee: number; bookings: number }>;
+  sampleCounts(): Promise<{ donations: number; members: number; committee: number; bookings: number }>;
+  /** Last outgoing messages across the site. */
+  recentMessages(limit: number): Promise<OutgoingMessage[]>;
 }
 
 export interface Repos {
@@ -180,7 +242,9 @@ export interface Repos {
   committee: CommitteeRepo;
   bookings: BookingsRepo;
   trust: TrustSettingsRepo;
-  demo: DemoSettingsRepo;
-  /** Change feed (future: Supabase Realtime). Fires for this tab and other tabs. */
+  content: ContentRepo;
+  photos: PhotosRepo;
+  admin: AdminRepo;
+  /** Change feed (Supabase Realtime broadcast "jb-changes"). Fires for every browser. */
   subscribe(topic: ChangeTopic, cb: () => void): Unsubscribe;
 }

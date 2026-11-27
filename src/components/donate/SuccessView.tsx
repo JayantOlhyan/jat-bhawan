@@ -31,7 +31,7 @@ export function SuccessView() {
       setState({ loading: false, donation: null });
       return;
     }
-    getRepos().donations.get(id).then((donation) => setState({ loading: false, donation }));
+    getRepos().donations.getReceipt(id).then((donation) => setState({ loading: false, donation }));
   }, [id]);
 
   const verified = state.donation?.status === "verified";

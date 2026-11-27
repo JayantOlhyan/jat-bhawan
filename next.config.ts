@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   env: { NEXT_PUBLIC_HERO_BUILDING: heroBuilding },
+  // Headless Chromium for receipt PDFs: load from node_modules at run time, and ship its binary.
+  serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
+  outputFileTracingIncludes: { "/api/receipts/[id]/pdf": ["./node_modules/@sparticuz/chromium/bin/**"] },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

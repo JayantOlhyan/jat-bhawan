@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ReceiptView, type ReceiptLabels } from "@/components/receipt/ReceiptView";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import type { DonationSource } from "@/lib/data/types";
 import { pageMetadata } from "@/lib/meta";
 
@@ -25,11 +25,10 @@ async function labelsFor(locale: "hi" | "en"): Promise<ReceiptLabels> {
 
 export default async function ReceiptPage({ params }: PageProps<"/[locale]/receipt/[id]">) {
   const { locale, id } = await params;
-  const repos = getRepos();
-  // Seed records render on the server; demo-created ones load in the browser.
+  const repos = getServerRepos();
   const [donation, funds, trust, labels] = await Promise.all([
-    repos.donations.get(id),
-    repos.funds.list(),
+    repos.donations.getReceipt(id),
+    repos.funds.listAll(),
     repos.trust.get(),
     labelsFor(locale as "hi" | "en"),
   ]);

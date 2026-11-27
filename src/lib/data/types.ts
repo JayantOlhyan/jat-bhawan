@@ -38,6 +38,8 @@ export interface Fund {
   nameHi: string;
   nameEn: string;
   sortOrder: number;
+  /** Inactive funds stay on old donations but are not offered on the donate form. */
+  active?: boolean;
 }
 
 export interface Tier {
@@ -91,6 +93,10 @@ export interface Booking {
   eventType: string;
   guests: number;
   message: string;
+  /** Office-only fields. */
+  adminNote?: string;
+  amountPaise?: number | null;
+  advancePaise?: number | null;
   createdAt: ISODateTime;
 }
 
@@ -104,6 +110,53 @@ export interface TrustSettings {
   receiptPrefix: string;
   phone: string;
   email: string;
+  /** Office WhatsApp number, 10 digits. Empty: WhatsApp buttons open a share sheet. */
+  whatsapp?: string;
+  /** UPI id shown on the donate page when manual UPI is on. */
+  upiId?: string;
+  /** Manual UPI (QR + UTR, verified by the office) instead of the online gateway. */
+  upiManual?: boolean;
+  /** Name and designation printed on receipts. */
+  signatory?: string;
+  /** Off: receipts carry the sample watermark (before launch). */
+  receiptsLive?: boolean;
+}
+
+export interface SitePhoto {
+  id: string;
+  section: string;
+  /** /photos/x.webp for bundled photos, or a Supabase Storage URL for uploads. */
+  src: string;
+  width: number;
+  height: number;
+  focus?: string;
+  sortOrder: number;
+  visible: boolean;
+  onHallPage: boolean;
+}
+
+export type NotificationChannel = "whatsapp" | "sms";
+export type NotificationStatus = "sent" | "failed" | "skipped";
+
+export interface OutgoingMessage {
+  id: string;
+  kind: "receipt" | "booking_confirmed";
+  donationId?: string;
+  bookingId?: string;
+  channel: NotificationChannel;
+  toNumber: string;
+  status: NotificationStatus;
+  providerRef?: string;
+  error?: string;
+  createdAt: ISODateTime;
+}
+
+/** One admin override of a UI string, keyed by its dotted messages path. */
+export interface ContentOverride {
+  locale: "hi" | "en";
+  key: string;
+  value: string;
+  updatedAt: ISODateTime;
 }
 
 /** Equivalent of the future `public_donations` view. No contact fields. */

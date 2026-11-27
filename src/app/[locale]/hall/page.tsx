@@ -6,8 +6,7 @@ import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
 import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
 import { Link } from "@/i18n/navigation";
-import { ALL_PHOTOS, HALL_PREVIEW, photoById, photoSrc } from "@/lib/photos";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 import { venueSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -23,12 +22,14 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
   const t = await getTranslations("Hall");
   const tc = await getTranslations("Common");
   const tg = await getTranslations("Gallery");
-  const gallery = HALL_PREVIEW.map((id): GalleryItem => {
-    const caption = tg(`photos.${id}`);
-    return { ...photoById(id), src: photoSrc(id), alt: caption, caption };
+  const repos = getServerRepos();
+  const [trust, photos] = await Promise.all([repos.trust.get(), repos.photos.listPublic()]);
+  // Admin → Photos: "Show on the hall page".
+  const gallery = photos.filter((p) => p.onHallPage).map((p): GalleryItem => {
+    const caption = tg.has(`photos.${p.id}`) ? tg(`photos.${p.id}`) : "";
+    return { id: p.id, src: p.src, width: p.width, height: p.height, focus: p.focus, alt: caption, caption };
   });
   const labels = { close: tc("close"), previous: tc("previous"), next: tc("next"), of: tc.raw("photoOf") as string };
-  const trust = await getRepos().trust.get();
   const details = [
     ["capacity", "capacityValue"],
     ["facilities", "facilitiesValue"],
@@ -56,7 +57,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
           </dl>
           <PhotoGallery id="hall-gallery" title={t("galleryTitle")} items={gallery} labels={labels} className="max-md:order-2">
             <Link href="/gallery" className="mt-(--space-md) inline-flex min-h-11 items-center font-semibold">
-              {t("seeAll", { count: ALL_PHOTOS.length })} <span aria-hidden="true" className="ms-1">→</span>
+              {t("seeAll", { count: photos.length })} <span aria-hidden="true" className="ms-1">→</span>
             </Link>
           </PhotoGallery>
         </section>
@@ -65,7 +66,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
             <h2 id="avail" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("calendarTitle")}</h2>
             <BrassRule className="mt-(--space-sm)" />
             <p className="mt-(--space-sm) mb-(--space-md) text-center text-ink-soft">{t("enquiryLead")}</p>
-            <HallBooking officePhone={trust.phone} />
+            <HallBooking officePhone={trust.whatsapp || trust.phone} />
           </div>
         </section>
       </div>

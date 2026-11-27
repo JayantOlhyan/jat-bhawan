@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { DeleteButton, PhotoField } from "./MembersAdmin";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { CommitteePost } from "@/lib/data/types";
@@ -54,8 +55,10 @@ function CommitteeForm({ post, nextRank, onDone }: { post: CommitteePost | null;
       ? { ...post, nameHi: post.nameHi ?? "", phone: post.phone ?? "" }
       : { postHi: "", postEn: "", postRank: nextRank, name: "", nameHi: "", fatherName: "", termLabel: "2025–2028", phone: "", phonePublic: false },
   });
+  const [photo, setPhoto] = useState(post?.photo ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const onSubmit = async (v: CommitteeFormValues) => {
-    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: post?.photo };
+    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: photo || undefined };
     const repos = getRepos();
     if (post) await repos.committee.update(post.id, input);
     else await repos.committee.create(input);
@@ -72,7 +75,11 @@ function CommitteeForm({ post, nextRank, onDone }: { post: CommitteePost | null;
       <Field label="Father's name" required error={errors.fatherName?.message}>{(p) => <input {...p} {...register("fatherName")} className="field" />}</Field>
       <Field label="Phone" error={errors.phone?.message}>{(p) => <input {...p} {...register("phone")} type="tel" className="field" />}</Field>
       <label className="flex items-center gap-2 sm:col-span-2"><input type="checkbox" {...register("phonePublic")} className="size-5 accent-maroon" /> Show phone publicly (consent given)</label>
-      <button type="submit" className="btn btn-primary sm:col-span-2" disabled={isSubmitting}>Save</button>
+      <PhotoField photo={photo} setPhoto={setPhoto} folder="committee" />
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>Save</button>
+        {post && <DeleteButton confirm={confirmDelete} setConfirm={setConfirmDelete} onDelete={async () => { await getRepos().committee.remove(post.id); onDone(); }} />}
+      </div>
     </form>
   );
 }

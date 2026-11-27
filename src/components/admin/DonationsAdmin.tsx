@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { DonationMessages } from "./MessagesLog";
 import { toCsv } from "@/lib/csv";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
@@ -37,16 +38,24 @@ export function DonationsAdmin() {
   const [adding, setAdding] = useState(false);
   const [voiding, setVoiding] = useState<Donation | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [messagesFor, setMessagesFor] = useState<Donation | null>(null);
 
-  const funds = useLiveQuery<Fund[]>((r) => r.funds.list(), [], ["donations"], []);
+  const funds = useLiveQuery<Fund[]>((r) => r.funds.listAll(), [], ["settings"], []);
   const rows = useLiveQuery<Donation[] | null>((r) => r.donations.list(filter), [filter], ["donations"], null);
-  const fyOptions = ["2027-28", "2026-27", "2025-26"];
+  // Current FY first, back to the oldest donation on record.
+  const fyOptions = (() => {
+    const now = fyLabel(new Date());
+    const oldest = rows?.length ? fyLabel(new Date(rows[rows.length - 1].donatedAt)) : now;
+    const out: string[] = [];
+    for (let y = Number(now.slice(0, 4)); y >= Number(oldest.slice(0, 4)) && out.length < 30; y--) out.push(`${y}-${String((y + 1) % 100).padStart(2, "0")}`);
+    return out;
+  })();
   const fundName = (id: string) => funds.find((f) => f.id === id)?.nameEn ?? id;
   const set = (patch: Partial<AdminDonationFilter>) => setFilter((f) => ({ ...f, ...patch }));
 
   const verify = async (d: Donation) => {
     const v = await getRepos().donations.verify(d.id);
-    setFlash(`Verified. Receipt ${v.receiptNo} issued to ${v.donorName}.`);
+    setFlash(`Verified. Receipt ${v.receiptNo} issued to ${v.donorName}; it is being sent to ${v.donorMobile}.`);
   };
 
   const exportCsv = () => {
@@ -139,6 +148,9 @@ export function DonationsAdmin() {
                       {d.receiptNo && (
                         <Link href={`/en/receipt/${d.id}`} target="_blank" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">Receipt</Link>
                       )}
+                      {d.status === "verified" && (
+                        <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]" onClick={() => setMessagesFor(d)}>Messages</button>
+                      )}
                       {d.status !== "void" && d.status !== "failed" && (
                         <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem] text-error" onClick={() => setVoiding(d)}>Void</button>
                       )}
@@ -156,9 +168,13 @@ export function DonationsAdmin() {
           funds={funds}
           onDone={(d) => {
             setAdding(false);
-            setFlash(`Saved. Receipt ${d.receiptNo ?? "(pending)"} for ${d.donorName}.`);
+            setFlash(d.receiptNo ? `Saved. Receipt ${d.receiptNo} for ${d.donorName}; it is being sent to ${d.donorMobile}.` : `Saved as pending for ${d.donorName}. Verify it once the UPI payment shows in the bank.`);
           }}
         />
+      </Modal>
+
+      <Modal open={!!messagesFor} title={`E-receipt: ${messagesFor?.receiptNo ?? ""}, ${messagesFor?.donorName ?? ""}`} onClose={() => setMessagesFor(null)} wide>
+        {messagesFor && <DonationMessages donationId={messagesFor.id} />}
       </Modal>
 
       <Modal open={!!voiding} title="Void donation" onClose={() => setVoiding(null)}>

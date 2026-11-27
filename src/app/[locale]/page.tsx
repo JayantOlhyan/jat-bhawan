@@ -11,7 +11,7 @@ import { TierBadge } from "@/components/ui/TierBadge";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Link } from "@/i18n/navigation";
 import { brand, STORY_FOCUS } from "@/lib/brand";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
@@ -40,7 +40,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const tc = await getTranslations("Common");
   const tf = await getTranslations("Footer");
   const tContact = await getTranslations("Contact");
-  const repos = getRepos();
+  const repos = getServerRepos();
   const [latest, funds, tiers, committee, trust] = await Promise.all([
     repos.donations.latestPublic(20),
     repos.funds.list(),

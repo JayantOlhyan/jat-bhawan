@@ -24,6 +24,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
     title: { default: t("siteName"), template: `%s` },
     description: t("description"),
     robots: pageRobots,
+    verification: { google: "1PDR5dmwW4dd93euhU35ctoQZIbEhEZOkBLjGdkesaQ" },
   };
 }
 

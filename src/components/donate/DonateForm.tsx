@@ -11,10 +11,10 @@ import { Field } from "@/components/ui/Field";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ICONS } from "@/lib/brand";
 import { useRouter } from "@/i18n/navigation";
-import { getRepos } from "@/lib/data";
 import type { Fund, TrustSettings } from "@/lib/data/types";
 import { pick, type AppLocale } from "@/lib/format";
 import { DONATION_PRESETS_RUPEES, formatINR, rupeesToPaise } from "@/lib/money";
+import { openCheckout, type StartedOrder } from "@/lib/payments/checkout";
 import {
   donationFormSchema,
   MAX_DONATION_RUPEES,
@@ -22,6 +22,7 @@ import {
   type DonationFormValues,
 } from "@/lib/schemas";
 import { TestPaymentDialog } from "./TestPaymentDialog";
+import { UpiQr } from "./UpiQr";
 
 export function DonateForm({
   funds,
@@ -40,14 +41,8 @@ export function DonateForm({
   const locale = useLocale() as AppLocale;
   const router = useRouter();
 
-  // Demo setting: UPI-manual fallback instead of the test gateway.
-  const [upiManual, setUpiManual] = useState(initialUpiManual);
-  useEffect(() => {
-    const repos = getRepos();
-    const load = () => repos.demo.get().then((s) => setUpiManual(s.upiManual));
-    load();
-    return repos.subscribe("settings", load);
-  }, []);
+  // Trust setting (Admin → Settings): manual UPI (QR + UTR) instead of the online gateway.
+  const upiManual = initialUpiManual;
 
   const schema = donationFormSchema({ has80g: trust.has80g, upiManual });
   const {
@@ -102,42 +97,47 @@ export function DonateForm({
   const fundLabel = fund ? pick(locale, fund.nameHi, fund.nameEn) : "";
   const err = (key?: string) => (key ? tv(key as Parameters<typeof tv>[0]) : undefined);
 
+  const post = async (url: string, body: unknown) => {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+    return json;
+  };
+  const toSuccess = (id: string) => router.push({ pathname: "/donate/success", query: { id } });
+
   const onSubmit = async (v: DonationFormValues) => {
     setError(null);
     setFailed(false);
     try {
-      const repos = getRepos();
-      const created = await repos.donations.create({
-        fundId: v.fundId,
-        amountPaise: rupeesToPaise(v.amountRupees),
-        donorName: v.donorName,
-        donorFatherName: v.donorFatherName,
-        donorVillage: v.donorVillage,
-        donorGotra: v.donorGotra || undefined,
-        donorMobile: v.donorMobile,
-        donorEmail: v.donorEmail || undefined,
-        donorPan: trust.has80g ? v.donorPan || undefined : undefined,
-        display: v.display,
-        source: upiManual ? "upi_manual" : "online",
-        paymentRef: upiManual ? v.utr : undefined,
-      });
-      if (upiManual) {
-        router.push({ pathname: "/donate/success", query: { id: created.id } });
-      } else {
-        setPendingId(created.id);
+      const started = (await post("/api/donate", v)) as { id: string; mode: "upi" | "test" | "razorpay" } & Partial<StartedOrder>;
+      if (started.mode === "upi") return toSuccess(started.id);
+      if (started.mode === "test") return setPendingId(started.id);
+
+      // Razorpay: the server checks the signed response before issuing a receipt.
+      setBusy(true);
+      const resp = await openCheckout({ ...(started as StartedOrder), description: fundLabel });
+      if (!resp) {
+        await post("/api/donate/cancel", { id: started.id }).catch(() => {});
+        setBusy(false);
+        setFailed(true);
+        return;
       }
+      await post("/api/donate/verify", { id: started.id, ...resp });
+      toSuccess(started.id);
     } catch (e) {
       console.error(e);
+      setBusy(false);
       setError(t("error"));
     }
   };
 
+  // Built-in test payment (development, no gateway configured).
   const onPaySuccess = async () => {
     if (!pendingId) return;
     setBusy(true);
     try {
-      await getRepos().donations.verify(pendingId, `TESTPAY${Date.now().toString(36).toUpperCase()}`);
-      router.push({ pathname: "/donate/success", query: { id: pendingId } });
+      await post("/api/donate/test", { id: pendingId, outcome: "success" });
+      toSuccess(pendingId);
     } catch (e) {
       console.error(e);
       setError(t("error"));
@@ -150,7 +150,7 @@ export function DonateForm({
     if (!pendingId) return;
     setBusy(true);
     try {
-      await getRepos().donations.markFailed(pendingId);
+      await post("/api/donate/test", { id: pendingId, outcome: "failure" });
     } finally {
       setBusy(false);
       setPendingId(null);
@@ -318,9 +318,13 @@ export function DonateForm({
             <fieldset className="card space-y-4 p-4 md:p-6" data-testid="upi-manual">
               <legend className="float-left mb-2 w-full font-heading text-xl text-maroon">{t("upiTitle")}</legend>
               <p className="clear-both text-ink-soft">{t("upiHelp")}</p>
-              <div role="img" aria-label={t("qrHere")} className="flex size-48 items-center justify-center rounded-(--radius-card) border-2 border-dashed border-brass bg-sand text-center text-ink-soft">
-                {t("qrHere")}
-              </div>
+              {trust.upiId ? (
+                <UpiQr upiId={trust.upiId} payee={trust.nameEn} amountRupees={amountOk ? amount : undefined} label={t("qrLabel")} payLabel={t("upiPay")} />
+              ) : (
+                <div role="img" aria-label={t("qrHere")} className="flex size-48 items-center justify-center rounded-(--radius-card) border-2 border-dashed border-brass bg-sand text-center text-ink-soft">
+                  {t("qrHere")}
+                </div>
+              )}
               <Field label={t("utr")} error={err(errors.utr?.message)} required>
                 {(p) => <input {...p} {...register("utr")} inputMode="numeric" maxLength={12} className="field max-w-xs tabular-nums" />}
               </Field>
@@ -370,7 +374,7 @@ export function DonateForm({
             <button
               type="submit"
               className="btn btn-primary relative min-h-14 w-full gap-(--space-sm) text-lg md:w-auto md:px-(--space-2xl)"
-              disabled={isSubmitting || overMax}
+              disabled={isSubmitting || busy || overMax}
               data-testid="donate-submit"
             >
               <span>{submitLabel}</span>

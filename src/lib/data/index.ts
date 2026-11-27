@@ -1,23 +1,19 @@
 import type { Repos } from "./repos";
-import { createMockRepos } from "./mock/repos";
+import { createHttpRepos } from "./http/repos";
 
 /**
- * The single swap point for the data layer.
- *
- * Today: MockRepos. On the server it serves seed data only; in the browser it
- * adds a localStorage overlay plus BroadcastChannel live updates.
- * Later: return SupabaseRepos (server client with the user's session on the
- * server, browser client + Realtime in the browser). Nothing else changes.
+ * Browser entry point to the data layer: HttpRepos, which forwards each call
+ * to /api/rpc. Server code (Server Components, route handlers) imports
+ * getServerRepos() from "@/lib/data/server" instead.
  */
 
-let serverRepos: (Repos & { reset(): void }) | null = null;
-let browserRepos: (Repos & { reset(): void }) | null = null;
+let browserRepos: Repos | null = null;
 
-export function getRepos(): Repos & { reset(): void } {
+export function getRepos(): Repos {
   if (typeof window === "undefined") {
-    return (serverRepos ??= createMockRepos(false));
+    throw new Error('getRepos() is for the browser. On the server, import getServerRepos from "@/lib/data/server".');
   }
-  return (browserRepos ??= createMockRepos(true));
+  return (browserRepos ??= createHttpRepos());
 }
 
 export type { Repos } from "./repos";

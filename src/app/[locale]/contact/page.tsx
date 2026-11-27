@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/PageHeader";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
 
@@ -14,7 +14,7 @@ export default async function ContactPage() {
   const t = await getTranslations("Contact");
   const tf = await getTranslations("Footer");
   const tc = await getTranslations("Common");
-  const trust = await getRepos().trust.get();
+  const trust = await getServerRepos().trust.get();
   const rows = [
     [tf("address"), pick(locale, trust.addressHi, trust.addressEn)],
     [tf("phone"), trust.phone],

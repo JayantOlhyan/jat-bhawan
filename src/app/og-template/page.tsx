@@ -1,12 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- a fixed 1200 × 630 canvas for a screenshot; plain <img> loads every layer eagerly at its exact size. */
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { brand, heroBuilding, JHAROKHA_ARCH, JHAROKHA_INNER, JHAROKHA_MASK_STYLE } from "@/lib/brand";
+import { brand, JHAROKHA_ARCH, JHAROKHA_INNER, JHAROKHA_MASK_STYLE } from "@/lib/brand";
 
 /**
  * Dev-only: the composition `npm run og` screenshots to public/brand/og.png
  * (scripts/og.mjs). 404 in production. It never shows a demo/sample photo:
  * a share preview must not pass a sample off as the real building.
+ * It always uses the real front photo in the arch; the hero's building
+ * cut-out (hero-building.webp) is for the home page entry image only.
  */
 export const dynamic = "force-dynamic";
 
@@ -33,22 +35,16 @@ export default async function OgTemplate() {
     <div id="og" className="relative h-[630px] w-[1200px] overflow-hidden">
       <img src={brand.heroBg} alt="" className="absolute inset-0 size-full object-cover object-[75%_50%]" />
 
-      <div className={`absolute left-[84px] top-1/2 flex -translate-y-1/2 flex-col gap-[30px] ${heroBuilding ? "-mt-[24px]" : ""}`}>
+      <div className="absolute left-[84px] top-1/2 flex -translate-y-1/2 flex-col gap-[30px]">
         <Rule />
         <div>
           <p lang="hi" className="font-heading text-[66px] leading-[1.25] text-maroon">{hi("siteName")}</p>
           <p lang="en" className="mt-[10px] font-sans text-[34px] font-semibold leading-tight text-ink">{en("siteName")}</p>
         </div>
-        {!heroBuilding && <Rule />}
+        <Rule />
       </div>
 
-      {heroBuilding ? (
-        <>
-          {/* The façade as the main art, as in the home hero, resting on the bottom edge. */}
-          <img src={heroBuilding} alt="" className="absolute bottom-0 left-[528px] h-[504px] w-[660px] object-contain object-bottom" />
-        </>
-      ) : (
-        <>
+      <>
           {/* The real photo of the front in the brass jharokha, as in the home hero. */}
           <div className="absolute left-[790px] top-[36px] h-[456px] w-[304px]">
             <svg aria-hidden="true" viewBox="0 0 100 150" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible drop-shadow-[0_12px_20px_rgb(94_64_30/0.25)]">
@@ -62,8 +58,7 @@ export default async function OgTemplate() {
             </svg>
           </div>
           <img src={diyas.src} alt="" width={diyaW} height={diyaH} className="absolute bottom-0 right-[-8px]" style={{ width: diyaW, height: diyaH }} />
-        </>
-      )}
+      </>
     </div>
   );
 }

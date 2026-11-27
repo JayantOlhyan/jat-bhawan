@@ -1,0 +1,485 @@
+import "server-only";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { fyLabel, istDateKey, istParts } from "../../fy";
+import { assertPaise } from "../../money";
+import { matchesSearch } from "../../search";
+import { serviceClient } from "../../supabase/server";
+import { toPublicDonation } from "../public";
+import {
+  BookingConflictError,
+  type AdminDonationFilter,
+  type FundTotals,
+  type PublicDonationQuery,
+  type Repos,
+} from "../repos";
+import type {
+  Booking,
+  CommitteePost,
+  ContentOverride,
+  Donation,
+  Fund,
+  Member,
+  OutgoingMessage,
+  PublicDonation,
+  SitePhoto,
+  Tier,
+  TrustSettings,
+} from "../types";
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- rows are mapped field by field below */
+type Row = Record<string, any>;
+
+const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
+
+function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
+  if (res.error) {
+    if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
+    throw new Error(res.error.message);
+  }
+  return res.data as T;
+}
+
+// ── Row mappers (snake_case ↔ camelCase) ────────────────────────────────
+const toFund = (r: Row): Fund => ({ id: r.id, slug: r.slug, nameHi: r.name_hi, nameEn: r.name_en, sortOrder: r.sort_order, active: r.active });
+const fromFund = (f: Omit<Fund, "id">) => ({ slug: f.slug, name_hi: f.nameHi, name_en: f.nameEn, sort_order: f.sortOrder, active: f.active ?? true });
+
+const toTier = (r: Row): Tier => ({ id: r.id, nameHi: r.name_hi, nameEn: r.name_en, minAmountPaise: Number(r.min_amount_paise), sortOrder: r.sort_order });
+const fromTier = (t: Omit<Tier, "id">) => ({ name_hi: t.nameHi, name_en: t.nameEn, min_amount_paise: t.minAmountPaise, sort_order: t.sortOrder });
+
+const toTrust = (r: Row): TrustSettings => ({
+  nameHi: r.name_hi, nameEn: r.name_en, regNo: r.reg_no, addressHi: r.address_hi, addressEn: r.address_en,
+  has80g: r.has_80g, receiptPrefix: r.receipt_prefix, phone: r.phone, email: r.email,
+  whatsapp: r.whatsapp, upiId: r.upi_id, upiManual: r.upi_manual, signatory: r.signatory, receiptsLive: r.receipts_live,
+});
+function fromTrust(p: Partial<TrustSettings>): Row {
+  const map: Record<keyof TrustSettings, string> = {
+    nameHi: "name_hi", nameEn: "name_en", regNo: "reg_no", addressHi: "address_hi", addressEn: "address_en",
+    has80g: "has_80g", receiptPrefix: "receipt_prefix", phone: "phone", email: "email",
+    whatsapp: "whatsapp", upiId: "upi_id", upiManual: "upi_manual", signatory: "signatory", receiptsLive: "receipts_live",
+  };
+  const out: Row = { updated_at: new Date().toISOString() };
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && k in map) out[map[k as keyof TrustSettings]] = v;
+  return out;
+}
+
+const toDonation = (r: Row): Donation => ({
+  id: r.id, fundId: r.fund_id, amountPaise: Number(r.amount_paise),
+  donorName: r.donor_name, donorFatherName: r.donor_father_name, donorVillage: r.donor_village,
+  donorGotra: undef(r.donor_gotra), donorMobile: r.donor_mobile, donorEmail: undef(r.donor_email), donorPan: undef(r.donor_pan),
+  display: r.display, source: r.source, status: r.status, receiptNo: undef(r.receipt_no),
+  paymentRef: undef(r.payment_ref), voidReason: undef(r.void_reason),
+  donatedAt: new Date(r.donated_at).toISOString(), verifiedAt: r.verified_at ? new Date(r.verified_at).toISOString() : undefined,
+});
+
+const toMember = (r: Row): Member => ({
+  id: r.id, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, gotra: r.gotra, village: r.village,
+  memberType: r.member_type, photo: undef(r.photo), phone: undef(r.phone), phonePublic: r.phone_public, consentDisplay: r.consent_display,
+});
+const fromMember = (m: Omit<Member, "id">) => ({
+  name: m.name, name_hi: m.nameHi || null, father_name: m.fatherName, gotra: m.gotra, village: m.village,
+  member_type: m.memberType, photo: m.photo || null, phone: m.phone || null, phone_public: m.phonePublic, consent_display: m.consentDisplay,
+});
+
+const toCommittee = (r: Row): CommitteePost => ({
+  id: r.id, postHi: r.post_hi, postEn: r.post_en, postRank: r.post_rank, name: r.name, nameHi: undef(r.name_hi),
+  fatherName: r.father_name, photo: undef(r.photo), termLabel: r.term_label, phone: undef(r.phone), phonePublic: r.phone_public,
+});
+const fromCommittee = (c: Omit<CommitteePost, "id">) => ({
+  post_hi: c.postHi, post_en: c.postEn, post_rank: c.postRank, name: c.name, name_hi: c.nameHi || null,
+  father_name: c.fatherName, photo: c.photo || null, term_label: c.termLabel, phone: c.phone || null, phone_public: c.phonePublic,
+});
+
+const toBooking = (r: Row): Booking => ({
+  id: r.id, date: r.date, slot: r.slot, status: r.status, name: r.name, mobile: r.mobile, eventType: r.event_type,
+  guests: r.guests, message: r.message, adminNote: r.admin_note,
+  amountPaise: r.amount_paise === null ? null : Number(r.amount_paise),
+  advancePaise: r.advance_paise === null ? null : Number(r.advance_paise),
+  createdAt: new Date(r.created_at).toISOString(),
+});
+
+const toPhoto = (r: Row): SitePhoto => ({
+  id: r.id, section: r.section, src: r.src, width: r.width, height: r.height, focus: undef(r.focus),
+  sortOrder: r.sort_order, visible: r.visible, onHallPage: r.on_hall_page,
+});
+const fromPhoto = (p: Omit<SitePhoto, "id">) => ({
+  section: p.section, src: p.src, width: p.width, height: p.height, focus: p.focus || null,
+  sort_order: p.sortOrder, visible: p.visible, on_hall_page: p.onHallPage,
+});
+
+const toMessage = (r: Row): OutgoingMessage => ({
+  id: r.id, kind: r.kind, donationId: undef(r.donation_id), bookingId: undef(r.booking_id), channel: r.channel,
+  toNumber: r.to_number, status: r.status, providerRef: undef(r.provider_ref), error: undef(r.error),
+  createdAt: new Date(r.created_at).toISOString(),
+});
+
+const byNewest = (a: { donatedAt: string }, b: { donatedAt: string }) => b.donatedAt.localeCompare(a.donatedAt);
+
+/** Supabase returns at most 1000 rows per request; page through everything. */
+async function selectAll(build: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: PostgrestError | null }>): Promise<Row[]> {
+  const out: Row[] = [];
+  for (let from = 0; ; from += 1000) {
+    const rows = check(await build(from, from + 999));
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+}
+
+export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos {
+  const tiersList = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
+
+  // Public projection: only verified rows, and only the columns a public view may use.
+  const publicAll = async (): Promise<PublicDonation[]> => {
+    const [rows, tiers] = await Promise.all([
+      selectAll((a, b) =>
+        db.from("donations")
+          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, display, status, donated_at")
+          .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
+      ),
+      tiersList(),
+    ]);
+    return rows
+      .map((r) => toPublicDonation({ ...toDonation({ ...r, donor_mobile: "" }) }, tiers))
+      .filter((d): d is PublicDonation => d !== null)
+      .sort(byNewest);
+  };
+
+  const publicFiltered = async (q: Omit<PublicDonationQuery, "page" | "pageSize" | "sort">) =>
+    (await publicAll()).filter(
+      (d) =>
+        (!q.fundId || d.fundId === q.fundId) &&
+        (!q.fy || d.fy === q.fy) &&
+        (!q.tierId || (q.tierId === "private" ? d.tierId === null : d.tierId === q.tierId)) &&
+        matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName]),
+    );
+
+  const getDonation = async (id: string): Promise<Donation | null> => {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    const r = check(await db.from("donations").select("*").eq("id", id).maybeSingle());
+    return r ? toDonation(r) : null;
+  };
+
+  const repos: Repos = {
+    donations: {
+      async latestPublic(limit) {
+        return (await publicAll()).slice(0, limit);
+      },
+      async listPublic(q) {
+        const pageSize = q.pageSize ?? 24;
+        const rows = await publicFiltered(q);
+        if (q.sort === "tier") {
+          const rank = new Map((await tiersList()).map((t) => [t.id, t.sortOrder]));
+          rows.sort(
+            (a, b) =>
+              (rank.get(a.tierId ?? "") ?? 99) - (rank.get(b.tierId ?? "") ?? 99) ||
+              (b.amountPaise ?? 0) - (a.amountPaise ?? 0) ||
+              byNewest(a, b),
+          );
+        }
+        const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+        const page = Math.min(Math.max(1, q.page ?? 1), pageCount);
+        return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, pageCount };
+      },
+      async publicTierCounts(q = {}) {
+        const counts: Record<string, number> = {};
+        for (const d of await publicFiltered(q)) {
+          const k = d.tierId ?? "private";
+          counts[k] = (counts[k] ?? 0) + 1;
+        }
+        return counts;
+      },
+      async publicTopByTier(perTier) {
+        const out: Record<string, PublicDonation[]> = {};
+        const sorted = (await publicAll())
+          .filter((d) => d.tierId && d.amountPaise !== null)
+          .sort((a, b) => (b.amountPaise ?? 0) - (a.amountPaise ?? 0) || byNewest(a, b));
+        for (const d of sorted) {
+          const list = (out[d.tierId as string] ??= []);
+          if (list.length < perTier) list.push(d);
+        }
+        return out;
+      },
+      async publicFinancialYears() {
+        return [...new Set((await publicAll()).map((d) => d.fy))].sort().reverse();
+      },
+      async list(f: AdminDonationFilter = {}) {
+        const rows = await selectAll((a, b) => {
+          let q = db.from("donations").select("*").order("donated_at", { ascending: false });
+          if (f.status) q = q.eq("status", f.status);
+          if (f.source) q = q.eq("source", f.source);
+          if (f.fundId) q = q.eq("fund_id", f.fundId);
+          return q.range(a, b);
+        });
+        return rows
+          .map(toDonation)
+          .filter(
+            (d) =>
+              (!f.fy || fyLabel(new Date(d.donatedAt)) === f.fy) &&
+              matchesSearch(f.search, [d.donorName, d.donorVillage, d.donorFatherName, d.receiptNo, d.paymentRef, d.donorMobile]),
+          );
+      },
+      get: getDonation,
+      async getReceipt(id) {
+        const d = await getDonation(id);
+        if (!d) return null;
+        // A receipt link is shared over WhatsApp/SMS: leave out contact details and PAN.
+        return { ...d, donorMobile: d.donorMobile.replace(/\d(?=\d{2})/g, "•"), donorEmail: undefined, donorPan: undefined };
+      },
+      async create(input) {
+        assertPaise(input.amountPaise);
+        const status = input.source === "online" ? "created" : "pending";
+        const row = check<Row>(
+          await db.from("donations").insert({
+            fund_id: input.fundId, amount_paise: input.amountPaise, donor_name: input.donorName,
+            donor_father_name: input.donorFatherName, donor_village: input.donorVillage, donor_gotra: input.donorGotra || null,
+            donor_mobile: input.donorMobile, donor_email: input.donorEmail || null, donor_pan: input.donorPan || null,
+            display: input.display, source: input.source, status, payment_ref: input.paymentRef || null,
+            donated_at: input.donatedAt ?? new Date().toISOString(),
+          }).select("*").single(),
+        );
+        // Cash, cheque and legacy entries are recorded by the office: verified at once, with a receipt.
+        if (input.source === "cash" || input.source === "cheque" || input.source === "legacy") {
+          return repos.donations.verify(row.id, input.paymentRef);
+        }
+        return toDonation(row);
+      },
+      async verify(id, paymentRef) {
+        return toDonation(check(await db.rpc("verify_donation", { p_id: id, p_payment_ref: paymentRef ?? null }).single()) as Row);
+      },
+      async markFailed(id) {
+        const row = check(await db.from("donations").update({ status: "failed" }).eq("id", id).eq("status", "created").select("*").maybeSingle());
+        if (!row) {
+          const d = await getDonation(id);
+          if (!d) throw new Error(`Donation ${id} not found`);
+          if (d.status === "failed") return d;
+          throw new Error(`Cannot fail a ${d.status} donation`);
+        }
+        return toDonation(row);
+      },
+      async void(id, reason) {
+        if (!reason.trim()) throw new Error("A reason is required to void a donation");
+        const row = check(await db.from("donations").update({ status: "void", void_reason: reason.trim() }).eq("id", id).select("*").maybeSingle());
+        if (!row) throw new Error(`Donation ${id} not found`);
+        return toDonation(row);
+      },
+      async totalsByFund(now = new Date()) {
+        const today = istDateKey(now);
+        const { year, month } = istParts(now);
+        const funds = check(await db.from("funds").select("*").order("sort_order")).map(toFund);
+        const totals = new Map<string, FundTotals>(funds.map((f) => [f.id, { fundId: f.id, todayPaise: 0, monthPaise: 0, allTimePaise: 0 }]));
+        const rows = await selectAll((a, b) => db.from("donations").select("fund_id, amount_paise, donated_at").eq("status", "verified").range(a, b));
+        for (const r of rows) {
+          const t = totals.get(r.fund_id);
+          if (!t) continue;
+          const amount = Number(r.amount_paise);
+          const at = new Date(r.donated_at);
+          const p = istParts(at);
+          t.allTimePaise += amount;
+          if (p.year === year && p.month === month) t.monthPaise += amount;
+          if (istDateKey(at) === today) t.todayPaise += amount;
+        }
+        return [...totals.values()];
+      },
+      async pendingCount() {
+        const { count, error } = await db.from("donations").select("id", { count: "exact", head: true }).eq("status", "pending");
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
+      async messages(id) {
+        return check(await db.from("notifications").select("*").eq("donation_id", id).order("created_at", { ascending: false })).map(toMessage);
+      },
+    },
+
+    funds: {
+      async list() {
+        return check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund);
+      },
+      async listAll() {
+        return check(await db.from("funds").select("*").order("sort_order")).map(toFund);
+      },
+      async create(input) {
+        return toFund(check(await db.from("funds").insert(fromFund(input)).select("*").single()));
+      },
+      async update(id, input) {
+        return toFund(check(await db.from("funds").update(fromFund(input)).eq("id", id).select("*").single()));
+      },
+    },
+
+    tiers: {
+      list: tiersList,
+      async create(input) {
+        return toTier(check(await db.from("tiers").insert(fromTier(input)).select("*").single()));
+      },
+      async update(id, input) {
+        return toTier(check(await db.from("tiers").update(fromTier(input)).eq("id", id).select("*").single()));
+      },
+      async remove(id) {
+        check(await db.from("tiers").delete().eq("id", id));
+      },
+    },
+
+    members: {
+      async listPublic(q = {}) {
+        return check(await db.from("members").select("*").eq("consent_display", true))
+          .map(toMember)
+          .filter((m) => (!q.memberType || m.memberType === q.memberType) && matchesSearch(q.search, [m.name, m.nameHi, m.village, m.gotra, m.fatherName]))
+          .map((m) => (m.phonePublic ? m : { ...m, phone: undefined }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+      },
+      async list() {
+        return check(await db.from("members").select("*").order("name")).map(toMember);
+      },
+      async create(input) {
+        return toMember(check(await db.from("members").insert(fromMember(input)).select("*").single()));
+      },
+      async update(id, input) {
+        return toMember(check(await db.from("members").update(fromMember(input)).eq("id", id).select("*").single()));
+      },
+      async remove(id) {
+        check(await db.from("members").delete().eq("id", id));
+      },
+    },
+
+    committee: {
+      async listPublic() {
+        return check(await db.from("committee").select("*").order("post_rank"))
+          .map(toCommittee)
+          .map((c) => (c.phonePublic ? c : { ...c, phone: undefined }));
+      },
+      async list() {
+        return check(await db.from("committee").select("*").order("post_rank")).map(toCommittee);
+      },
+      async create(input) {
+        return toCommittee(check(await db.from("committee").insert(fromCommittee(input)).select("*").single()));
+      },
+      async update(id, input) {
+        return toCommittee(check(await db.from("committee").update(fromCommittee(input)).eq("id", id).select("*").single()));
+      },
+      async remove(id) {
+        check(await db.from("committee").delete().eq("id", id));
+      },
+    },
+
+    bookings: {
+      async publicCalendar(from, to) {
+        return check(
+          await db.from("bookings").select("date, slot, status").in("status", ["confirmed", "tentative"]).gte("date", from).lte("date", to),
+        ).map((r: Row) => ({ date: r.date, slot: r.slot, status: r.status }));
+      },
+      async createEnquiry(input) {
+        return toBooking(
+          check(
+            await db.from("bookings").insert({
+              date: input.date, slot: input.slot, status: "enquiry", name: input.name, mobile: input.mobile,
+              event_type: input.eventType, guests: input.guests, message: input.message,
+            }).select("*").single(),
+          ),
+        );
+      },
+      async list() {
+        return (await selectAll((a, b) => db.from("bookings").select("*").order("date").range(a, b))).map(toBooking);
+      },
+      async createAdmin(input) {
+        return toBooking(
+          check(
+            await db.from("bookings").insert({
+              date: input.date, slot: input.slot, status: input.status, name: input.name, mobile: input.mobile,
+              event_type: input.eventType, guests: input.guests, message: input.message,
+              admin_note: input.adminNote ?? "", amount_paise: input.amountPaise ?? null, advance_paise: input.advancePaise ?? null,
+            }).select("*").single(),
+          ),
+        );
+      },
+      async setStatus(id, status) {
+        return toBooking(check(await db.from("bookings").update({ status }).eq("id", id).select("*").single()));
+      },
+      async updateDetails(id, p) {
+        const patch: Row = {};
+        if (p.date !== undefined) patch.date = p.date;
+        if (p.slot !== undefined) patch.slot = p.slot;
+        if (p.adminNote !== undefined) patch.admin_note = p.adminNote;
+        if (p.amountPaise !== undefined) patch.amount_paise = p.amountPaise;
+        if (p.advancePaise !== undefined) patch.advance_paise = p.advancePaise;
+        return toBooking(check(await db.from("bookings").update(patch).eq("id", id).select("*").single()));
+      },
+      async remove(id) {
+        check(await db.from("bookings").delete().eq("id", id));
+      },
+      async newEnquiryCount() {
+        const { count, error } = await db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "enquiry");
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
+      async messages(id) {
+        return check(await db.from("notifications").select("*").eq("booking_id", id).order("created_at", { ascending: false })).map(toMessage);
+      },
+    },
+
+    trust: {
+      async get() {
+        return toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single()));
+      },
+      async update(patch) {
+        return toTrust(check(await db.from("trust_settings").update(fromTrust(patch)).eq("id", 1).select("*").single()));
+      },
+    },
+
+    content: {
+      async overrides(locale) {
+        const rows = check(await db.from("site_content").select("key, value").eq("locale", locale));
+        return Object.fromEntries(rows.map((r: Row) => [r.key, r.value]));
+      },
+      async listAll() {
+        return check(await db.from("site_content").select("*").order("key")).map(
+          (r: Row): ContentOverride => ({ locale: r.locale, key: r.key, value: r.value, updatedAt: r.updated_at }),
+        );
+      },
+      async set(locale, key, value) {
+        if (value.trim() === "") {
+          check(await db.from("site_content").delete().eq("locale", locale).eq("key", key));
+        } else {
+          check(await db.from("site_content").upsert({ locale, key, value, updated_at: new Date().toISOString() }));
+        }
+      },
+    },
+
+    photos: {
+      async listPublic() {
+        return check(await db.from("photos").select("*").eq("visible", true).order("sort_order")).map(toPhoto);
+      },
+      async listAll() {
+        return check(await db.from("photos").select("*").order("sort_order")).map(toPhoto);
+      },
+      async create(id, input) {
+        return toPhoto(check(await db.from("photos").insert({ id, ...fromPhoto(input) }).select("*").single()));
+      },
+      async update(id, input) {
+        return toPhoto(check(await db.from("photos").update(fromPhoto(input)).eq("id", id).select("*").single()));
+      },
+      async remove(id) {
+        check(await db.from("photos").delete().eq("id", id));
+      },
+    },
+
+    admin: {
+      async sampleCounts() {
+        const count = async (table: string) => {
+          const { count: n, error } = await db.from(table).select("id", { count: "exact", head: true }).eq("is_sample", true);
+          if (error) throw new Error(error.message);
+          return n ?? 0;
+        };
+        const [donations, members, committee, bookings] = await Promise.all(["donations", "members", "committee", "bookings"].map(count));
+        return { donations, members, committee, bookings };
+      },
+      async removeSampleData() {
+        return check(await db.rpc("remove_sample_data").single()) as { donations: number; members: number; committee: number; bookings: number };
+      },
+      async recentMessages(limit) {
+        return check(await db.from("notifications").select("*").order("created_at", { ascending: false }).limit(limit)).map(toMessage);
+      },
+    },
+
+    // Server code never subscribes; the browser repos implement the live feed.
+    subscribe: () => () => {},
+  };
+  return repos;
+}

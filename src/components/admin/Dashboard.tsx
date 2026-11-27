@@ -5,34 +5,41 @@ import { useState } from "react";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { FundTotals } from "@/lib/data/repos";
-import type { Fund } from "@/lib/data/types";
+import type { Fund, OutgoingMessage } from "@/lib/data/types";
+import type { IntegrationStatus } from "@/lib/integrations";
 import { formatINR } from "@/lib/money";
+import { MessageRow } from "./MessagesLog";
+
+type Counts = { donations: number; members: number; committee: number; bookings: number };
 
 interface DashData {
   totals: FundTotals[];
   funds: Fund[];
   pending: number;
   enquiries: number;
-  upiManual: boolean;
+  samples: Counts;
+  messages: OutgoingMessage[];
 }
 
-export function Dashboard() {
+export function Dashboard({ integrations: ix }: { integrations: IntegrationStatus }) {
   const data = useLiveQuery<DashData | null>(
     async (r) => {
-      const [totals, funds, pending, enquiries, demo] = await Promise.all([
+      const [totals, funds, pending, enquiries, samples, messages] = await Promise.all([
         r.donations.totalsByFund(),
-        r.funds.list(),
+        r.funds.listAll(),
         r.donations.pendingCount(),
         r.bookings.newEnquiryCount(),
-        r.demo.get(),
+        r.admin.sampleCounts(),
+        r.admin.recentMessages(8),
       ]);
-      return { totals, funds, pending, enquiries, upiManual: demo.upiManual };
+      return { totals, funds, pending, enquiries, samples, messages };
     },
     [],
-    ["donations", "bookings", "settings"],
+    ["donations", "bookings", "members", "committee", "settings"],
     null,
   );
   const [confirmReset, setConfirmReset] = useState(false);
+  const [removed, setRemoved] = useState<Counts | null>(null);
 
   if (!data) return <p className="text-ink-soft">Loading…</p>;
   const sum = (k: keyof Omit<FundTotals, "fundId">) => data.totals.reduce((s, x) => s + x[k], 0);
@@ -91,41 +98,81 @@ export function Dashboard() {
         </table>
       </section>
 
-      <section className="card space-y-4 p-4">
-        <h2 className="font-sans text-xl font-semibold">Demo settings</h2>
-        <label className="flex cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5 accent-maroon"
-            checked={data.upiManual}
-            onChange={(e) => getRepos().demo.set({ upiManual: e.target.checked })}
-            data-testid="toggle-upi"
-          />
-          <span>
-            Use the <strong>UPI-manual fallback</strong> on the donate page (QR + UTR, creates a pending donation) instead of the test gateway.
-          </span>
-        </label>
-        <div className="border-t border-line pt-4">
-          <p className="text-ink-soft">Reset removes every donation, booking and edit made during the demo (in this browser) and returns to the sample data.</p>
-          {confirmReset ? (
-            <div className="mt-2 flex gap-2">
-              <button
-                type="button"
-                className="btn btn-primary bg-error"
-                onClick={() => {
-                  getRepos().reset();
-                  setConfirmReset(false);
-                }}
-              >
-                Yes, reset demo data
-              </button>
-              <button type="button" className="btn btn-quiet" onClick={() => setConfirmReset(false)}>Cancel</button>
-            </div>
-          ) : (
-            <button type="button" className="btn btn-quiet mt-2" onClick={() => setConfirmReset(true)}>Reset demo data…</button>
-          )}
-        </div>
+      <section className="card space-y-3 p-4">
+        <h2 className="font-sans text-xl font-semibold">Setup</h2>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          <Status ok={ix.razorpay === "live"} warn={ix.razorpay === "test"} label="Online payments (Razorpay)">
+            {ix.razorpay === "live" ? "Live keys" : ix.razorpay === "test" ? "Test mode: no real money moves" : ix.testPayments ? "Not set up: the built-in test dialog is used (development only)" : "Not set up: online donations are off"}
+          </Status>
+          <Status ok={ix.razorpayWebhook} label="Razorpay webhook">
+            {ix.razorpayWebhook ? `Secret set. URL: ${ix.siteUrl}/api/razorpay/webhook` : "RAZORPAY_WEBHOOK_SECRET not set"}
+          </Status>
+          <Status ok={ix.whatsapp} label="WhatsApp receipts (PDF)">
+            {ix.whatsapp ? "WhatsApp Cloud API connected" : "WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID not set"}
+          </Status>
+          <Status ok={ix.smsReceiptTemplate} label="SMS receipts (MSG91)">
+            {ix.smsReceiptTemplate ? "MSG91 connected" : ix.sms ? "MSG91_RECEIPT_TEMPLATE_ID not set" : "MSG91_AUTH_KEY not set"}
+          </Status>
+          <Status ok={ix.whatsappBooking || ix.smsBookingTemplate} label="Booking confirmations">
+            {ix.whatsappBooking || ix.smsBookingTemplate ? "Sent when a booking is confirmed" : "No booking template set (optional)"}
+          </Status>
+        </ul>
+        <p className="text-[0.9rem] text-ink-soft">Keys live in the hosting environment variables (see .env.example). Manual UPI, the UPI id and trust details are in <Link href="/admin/settings">Settings</Link>.</p>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="mb-2 font-sans text-xl font-semibold">Recent messages</h2>
+        {data.messages.length ? <ul>{data.messages.map((m) => <MessageRow key={m.id} m={m} />)}</ul> : <p className="text-ink-soft">No receipts or confirmations sent yet.</p>}
+      </section>
+
+      <section className="card space-y-3 p-4">
+        <h2 className="font-sans text-xl font-semibold">Sample data</h2>
+        {removed && (
+          <p role="status" className="rounded-md border border-success bg-success-tint p-3 text-success">
+            Removed {removed.donations} donations, {removed.members} members, {removed.committee} committee posts and {removed.bookings} bookings.
+          </p>
+        )}
+        {Object.values(data.samples).some(Boolean) ? (
+          <>
+            <p>
+              The site still holds the demo&apos;s sample records: {data.samples.donations} donations, {data.samples.members} members,{" "}
+              {data.samples.committee} committee posts and {data.samples.bookings} bookings. Remove them before launch. Real records you added are kept.
+            </p>
+            {confirmReset ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary bg-error"
+                  onClick={async () => {
+                    setRemoved(await getRepos().admin.removeSampleData());
+                    setConfirmReset(false);
+                  }}
+                >
+                  Yes, delete all sample records permanently
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={() => setConfirmReset(false)}>Cancel</button>
+              </div>
+            ) : (
+              <button type="button" className="btn btn-quiet" onClick={() => setConfirmReset(true)}>Remove sample data…</button>
+            )}
+          </>
+        ) : (
+          <p className="text-ink-soft">No sample records left: everything on the site is real data.</p>
+        )}
       </section>
     </div>
+  );
+}
+
+function Status({ ok, warn = false, label, children }: { ok: boolean; warn?: boolean; label: string; children: React.ReactNode }) {
+  const tone = ok ? "border-success bg-success-tint text-success" : warn ? "border-warn bg-warn-tint text-warn" : "border-line bg-sand text-ink-soft";
+  return (
+    <li className="rounded-md border border-line p-3">
+      <p className="flex items-center gap-2 font-semibold">
+        <span className={`rounded border px-2 text-[0.8rem] ${tone}`}>{ok ? "On" : warn ? "Test" : "Off"}</span>
+        {label}
+      </p>
+      <p className="mt-1 text-[0.9rem] break-words text-ink-soft">{children}</p>
+    </li>
   );
 }

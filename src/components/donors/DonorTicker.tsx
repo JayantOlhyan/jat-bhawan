@@ -7,7 +7,6 @@ import { Link } from "@/i18n/navigation";
 import { ICONS } from "@/lib/brand";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Fund, PublicDonation } from "@/lib/data/types";
-import { startDonationSimulator } from "@/lib/demo/simulator";
 import { formatDate, pick, relativeTime, type AppLocale } from "@/lib/format";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { formatINR } from "@/lib/money";
@@ -76,11 +75,7 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
     // eslint-disable-next-line react-hooks/set-state-in-effect -- clock starts after hydration to avoid mismatch
     setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 30_000);
-    const stop = startDonationSimulator();
-    return () => {
-      clearInterval(id);
-      stop();
-    };
+    return () => clearInterval(id);
   }, []);
 
   // New cards: slide in, one sheen pass, the diya lights, the amount counts up.

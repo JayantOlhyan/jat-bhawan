@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { DonorWall } from "@/components/donors/DonorWall";
 import { FilterSheet } from "@/components/donors/FilterSheet";
 import { PageHeader } from "@/components/site/PageHeader";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import type { PublicDonationQuery } from "@/lib/data/repos";
 import { tierCountQuery } from "@/lib/data/query";
 import { pick, type AppLocale } from "@/lib/format";
@@ -21,7 +21,7 @@ export default async function DonorsPage({ params, searchParams }: PageProps<"/[
   const sp = await searchParams;
   const t = await getTranslations("Donors");
   const tc = await getTranslations("Common");
-  const repos = getRepos();
+  const repos = getServerRepos();
   const [tiersRaw, funds, years] = await Promise.all([repos.tiers.list(), repos.funds.list(), repos.donations.publicFinancialYears()]);
   const tiers = sortTiers(tiersRaw);
 

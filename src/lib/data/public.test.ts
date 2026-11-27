@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { isGapFree } from "../receipt";
-import { createMockRepos } from "./mock/repos";
 import { toPublicDonation } from "./public";
 import { SEED_DONATIONS, SEED_TIERS } from "./seed";
 import type { Donation } from "./types";
@@ -49,45 +48,15 @@ describe("public projection", () => {
   });
 });
 
-describe("mock repo (server mode)", () => {
-  it("seed has ~120 donations with non-public rows that never leak", async () => {
+describe("sample seed", () => {
+  it("has ~120 donations, some never public", () => {
     expect(SEED_DONATIONS.length).toBe(120);
     const hidden = SEED_DONATIONS.filter((d) => d.status !== "verified");
     expect(hidden.length).toBeGreaterThanOrEqual(8);
-    const repos = createMockRepos(false);
-    const all = await repos.donations.listPublic({ pageSize: 1000 });
-    const ids = new Set(all.items.map((d) => d.id));
-    for (const d of hidden) expect(ids.has(d.id)).toBe(false);
-    expect(all.total).toBe(120 - hidden.length);
+    for (const d of hidden) expect(toPublicDonation(d, SEED_TIERS)).toBeNull();
   });
   it("seed receipt numbers are gap-free per FY", () => {
     const issued = SEED_DONATIONS.flatMap((d) => (d.receiptNo ? [d.receiptNo] : []));
     for (const fy of ["2025-26", "2026-27"]) expect(isGapFree("JBN", fy, issued)).toBe(true);
-  });
-  it("failed payments get no receipt and never appear; verify allocates the next number", async () => {
-    const repos = createMockRepos(false);
-    const input = {
-      fundId: "fund-general", amountPaise: 110000, donorName: "Test", donorFatherName: "F",
-      donorVillage: "Kair", donorMobile: "9800000001", display: "full" as const, source: "online" as const,
-    };
-    const failed = await repos.donations.create(input);
-    expect(failed.status).toBe("created");
-    await repos.donations.markFailed(failed.id);
-    const ok = await repos.donations.create(input);
-    const verified = await repos.donations.verify(ok.id, "TEST123");
-    expect(verified.receiptNo).toMatch(/^JBN\/\d{4}-\d{2}\/\d{4}$/);
-    const latest = await repos.donations.latestPublic(5);
-    expect(latest[0].id).toBe(ok.id);
-    expect(latest.some((d) => d.id === failed.id)).toBe(false);
-    const issued = (await repos.donations.list()).flatMap((d) => (d.receiptNo ? [d.receiptNo] : []));
-    const fy = verified.receiptNo!.split("/")[1];
-    expect(isGapFree("JBN", fy, issued)).toBe(true);
-  });
-  it("rejects a second confirm on the same date and slot", async () => {
-    const repos = createMockRepos(false);
-    const b = await repos.bookings.createEnquiry({
-      date: "2026-12-08", slot: "evening", name: "X", mobile: "9800000002", eventType: "Wedding", guests: 100, message: "",
-    });
-    await expect(repos.bookings.setStatus(b.id, "confirmed")).rejects.toThrow(/already confirmed/);
   });
 });

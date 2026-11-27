@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { ImageUpload } from "./ImageUpload";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Member } from "@/lib/data/types";
@@ -65,8 +66,10 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       ? { ...member, nameHi: member.nameHi ?? "", phone: member.phone ?? "" }
       : { name: "", nameHi: "", fatherName: "", gotra: "", village: "", memberType: "general", phone: "", phonePublic: false, consentDisplay: true },
   });
+  const [photo, setPhoto] = useState(member?.photo ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const onSubmit = async (v: MemberFormValues) => {
-    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: member?.photo };
+    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: photo || undefined };
     const repos = getRepos();
     if (member) await repos.members.update(member.id, input);
     else await repos.members.create(input);
@@ -87,8 +90,39 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
         <label className="flex items-center gap-2"><input type="checkbox" {...register("phonePublic")} className="size-5 accent-maroon" /> Show phone publicly (member consented)</label>
         <label className="flex items-center gap-2"><input type="checkbox" {...register("consentDisplay")} className="size-5 accent-maroon" /> List on public members page</label>
       </div>
-      <p className="text-[0.9rem] text-ink-soft sm:col-span-2">Photo upload is not part of the demo; an initials avatar is shown.</p>
-      <button type="submit" className="btn btn-primary sm:col-span-2" disabled={isSubmitting}>Save member</button>
+      <PhotoField photo={photo} setPhoto={setPhoto} folder="members" />
+      <div className="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>Save member</button>
+        {member && <DeleteButton confirm={confirmDelete} setConfirm={setConfirmDelete} onDelete={async () => { await getRepos().members.remove(member.id); onDone(); }} />}
+      </div>
     </form>
+  );
+}
+
+export function PhotoField({ photo, setPhoto, folder }: { photo: string; setPhoto: (v: string) => void; folder: string }) {
+  return (
+    <div className="flex items-end gap-3 sm:col-span-2">
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- admin preview of an uploaded photo
+        <img src={photo} alt="" className="size-16 shrink-0 rounded-full object-cover ring-1 ring-brass" />
+      ) : (
+        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-sand text-[0.8rem] text-ink-soft">No photo</span>
+      )}
+      <div className="flex-1">
+        <ImageUpload folder={folder} label="Photo (square works best)" onUploaded={(u) => setPhoto(u.url)} />
+      </div>
+      {photo && <button type="button" className="btn btn-quiet" onClick={() => setPhoto("")}>Remove photo</button>}
+    </div>
+  );
+}
+
+export function DeleteButton({ confirm, setConfirm, onDelete }: { confirm: boolean; setConfirm: (v: boolean) => void; onDelete: () => Promise<void> }) {
+  return confirm ? (
+    <>
+      <button type="button" className="btn btn-primary bg-error" onClick={onDelete}>Yes, delete permanently</button>
+      <button type="button" className="btn btn-quiet" onClick={() => setConfirm(false)}>Keep</button>
+    </>
+  ) : (
+    <button type="button" className="btn btn-quiet text-error" onClick={() => setConfirm(true)}>Delete…</button>
   );
 }

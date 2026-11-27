@@ -1,0 +1,129 @@
+import "server-only";
+import { z } from "zod";
+import { istDateKey } from "../fy";
+import { bookingSlotSchema, MOBILE_RE, normaliseMobile } from "../schemas";
+import type { Repos } from "./repos";
+
+/**
+ * Which repository methods the browser may call through /api/rpc, and who may
+ * call them. Anything not listed here is refused. "public" methods return
+ * only public projections (or validate their input); "admin" needs a signed-in
+ * admin. Online donations do NOT go through here: /api/donate creates them and
+ * only a verified gateway payment (/api/donate/verify, the webhook) marks them paid.
+ */
+
+export type Access = "public" | "admin";
+
+export const RPC_METHODS = {
+  "donations.latestPublic": "public",
+  "donations.listPublic": "public",
+  "donations.publicTierCounts": "public",
+  "donations.publicTopByTier": "public",
+  "donations.publicFinancialYears": "public",
+  "donations.getReceipt": "public",
+  "donations.list": "admin",
+  "donations.get": "admin",
+  "donations.create": "admin",
+  "donations.verify": "admin",
+  "donations.markFailed": "admin",
+  "donations.void": "admin",
+  "donations.totalsByFund": "admin",
+  "donations.pendingCount": "admin",
+  "donations.messages": "admin",
+
+  "funds.list": "public",
+  "funds.listAll": "admin",
+  "funds.create": "admin",
+  "funds.update": "admin",
+
+  "tiers.list": "public",
+  "tiers.create": "admin",
+  "tiers.update": "admin",
+  "tiers.remove": "admin",
+
+  "members.listPublic": "public",
+  "members.list": "admin",
+  "members.create": "admin",
+  "members.update": "admin",
+  "members.remove": "admin",
+
+  "committee.listPublic": "public",
+  "committee.list": "admin",
+  "committee.create": "admin",
+  "committee.update": "admin",
+  "committee.remove": "admin",
+
+  "bookings.publicCalendar": "public",
+  "bookings.createEnquiry": "public",
+  "bookings.list": "admin",
+  "bookings.createAdmin": "admin",
+  "bookings.setStatus": "admin",
+  "bookings.updateDetails": "admin",
+  "bookings.remove": "admin",
+  "bookings.newEnquiryCount": "admin",
+  "bookings.messages": "admin",
+
+  "trust.get": "public",
+  "trust.update": "admin",
+
+  "content.overrides": "public",
+  "content.listAll": "admin",
+  "content.set": "admin",
+
+  "photos.listPublic": "public",
+  "photos.listAll": "admin",
+  "photos.create": "admin",
+  "photos.update": "admin",
+  "photos.remove": "admin",
+
+  "admin.sampleCounts": "admin",
+  "admin.removeSampleData": "admin",
+  "admin.recentMessages": "admin",
+} as const satisfies Record<string, Access>;
+
+export type RpcMethod = keyof typeof RPC_METHODS;
+
+export function isRpcMethod(m: string): m is RpcMethod {
+  return Object.hasOwn(RPC_METHODS, m);
+}
+
+/** Public writes get their input checked on the server, not just in the form. */
+const enquiryInput = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= istDateKey(new Date()), "date in the past"),
+  slot: bookingSlotSchema,
+  name: z.string().trim().min(2).max(80),
+  mobile: z.string().transform(normaliseMobile).refine((v) => MOBILE_RE.test(v), "mobile"),
+  eventType: z.string().trim().min(1).max(60),
+  guests: z.number().int().min(1).max(2000),
+  message: z.string().trim().max(500),
+});
+
+const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
+  "bookings.createEnquiry": z.tuple([enquiryInput]),
+  "donations.getReceipt": z.tuple([z.string().uuid()]),
+  "donations.latestPublic": z.tuple([z.number().int().min(1).max(100)]),
+  "donations.publicTopByTier": z.tuple([z.number().int().min(1).max(50)]),
+  "content.overrides": z.tuple([z.enum(["hi", "en"])]),
+};
+
+export function parsePublicArgs(method: RpcMethod, args: unknown[]): unknown[] {
+  const schema = PUBLIC_ARG_SCHEMAS[method];
+  return schema ? schema.parse(args) : args;
+}
+
+/** Calls `repos[group][name](...args)` for a whitelisted method name. */
+export async function callRepo(repos: Repos, method: RpcMethod, args: unknown[]): Promise<unknown> {
+  const [group, name] = method.split(".") as [keyof Repos, string];
+  const target = repos[group] as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  return target[name](...args);
+}
+
+/** Admin writes that change what public pages show: those pages are re-rendered. */
+export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
+  "donations.create", "donations.verify", "donations.void",
+  "funds.create", "funds.update", "tiers.create", "tiers.update", "tiers.remove",
+  "members.create", "members.update", "members.remove",
+  "committee.create", "committee.update", "committee.remove",
+  "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove", "bookings.createEnquiry",
+  "trust.update", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
+]);

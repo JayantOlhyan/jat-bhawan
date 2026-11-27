@@ -37,7 +37,7 @@ export function ReceiptView({
   useEffect(() => {
     const repos = getRepos();
     const load = () =>
-      repos.donations.get(id).then((d) => {
+      repos.donations.getReceipt(id).then((d) => {
         setDonation(d);
         setLoading(false);
       });
@@ -84,7 +84,7 @@ export function ReceiptView({
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center select-none">
           <div className="display -rotate-[24deg] text-center text-maroon/15">
             {isVoid && <p className="text-[clamp(2.5rem,10vw,5rem)]">{ui.void}</p>}
-            <p className="text-[clamp(2rem,8vw,4.5rem)]">{ui.watermark}</p>
+            {!trust.receiptsLive && <p className="text-[clamp(2rem,8vw,4.5rem)]">{ui.watermark}</p>}
           </div>
         </div>
 
@@ -129,6 +129,7 @@ export function ReceiptView({
         <footer className="relative mt-(--space-xl) flex justify-end">
           <div className="text-center">
             <div className="flex h-14 w-48 items-end justify-center border-b border-ink text-[0.85rem] text-ink-soft">[{ui.signatureHere}]</div>
+            {trust.signatory && <p className="mt-(--space-2xs) text-[0.9rem]">{trust.signatory}</p>}
             <p className="mt-(--space-2xs) text-[0.9rem] font-medium">{ui.signature}</p>
           </div>
         </footer>

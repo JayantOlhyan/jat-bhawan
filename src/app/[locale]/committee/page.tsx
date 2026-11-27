@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { BrassRule } from "@/components/site/BrassRule";
 import { CommitteeList } from "@/components/people/CommitteeList";
 import { PageHeader } from "@/components/site/PageHeader";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/committee">) {
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/committe
 
 export default async function CommitteePage() {
   const t = await getTranslations("Committee");
-  const committee = await getRepos().committee.listPublic();
+  const committee = await getServerRepos().committee.listPublic();
   return (
     <>
       <PageHeader title={t("title")} lead={t("lead")} scene="committee" />

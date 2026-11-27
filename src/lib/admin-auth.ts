@@ -1,24 +1,55 @@
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase/config";
+
 /**
- * Demo-only admin gate: a shared password from DEMO_ADMIN_PASSWORD, and an
- * httpOnly cookie holding a SHA-256 digest of it. The real version uses
- * Supabase Auth with 2-factor. Works in both the proxy and route handlers.
+ * Admin sign-in is Supabase Auth (email + password). A user is an admin when
+ * their app_metadata.role is "admin"; only the server (secret key) can set
+ * app_metadata, so a user cannot make themself an admin.
  */
 
-export const ADMIN_COOKIE = "jb_demo_admin";
-
-export async function adminToken(password: string): Promise<string> {
-  const data = new TextEncoder().encode(`jat-bhawan-demo:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+export interface AdminUser {
+  id: string;
+  email: string;
 }
 
-export function configuredPassword(): string | null {
-  const p = process.env.DEMO_ADMIN_PASSWORD;
-  return p && p.length >= 6 ? p : null;
+export async function sessionClient() {
+  const store = await cookies();
+  return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => store.set(name, value, options));
+        } catch {
+          // Called from a Server Component: the proxy refreshes the session instead.
+        }
+      },
+    },
+  });
 }
 
-export async function isValidAdminCookie(value: string | undefined): Promise<boolean> {
-  const password = configuredPassword();
-  if (!password || !value) return false;
-  return value === (await adminToken(password));
+/** The signed-in admin, or null. Verifies the JWT (getClaims checks its signature). */
+export async function getAdmin(): Promise<AdminUser | null> {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
+  const supabase = await sessionClient();
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims) return null;
+  const claims = data.claims as { sub: string; email?: string; app_metadata?: { role?: string } };
+  if (claims.app_metadata?.role !== "admin") return null;
+  return { id: claims.sub, email: claims.email ?? "" };
+}
+
+export class NotAdminError extends Error {
+  constructor() {
+    super("Admin sign-in required");
+    this.name = "NotAdminError";
+  }
+}
+
+export async function requireAdmin(): Promise<AdminUser> {
+  const admin = await getAdmin();
+  if (!admin) throw new NotAdminError();
+  return admin;
 }

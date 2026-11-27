@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { MembersGrid } from "@/components/people/MembersGrid";
 import { PageHeader } from "@/components/site/PageHeader";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/members">) {
@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/members"
 
 export default async function MembersPage() {
   const t = await getTranslations("Members");
-  const members = await getRepos().members.listPublic();
+  const members = await getServerRepos().members.listPublic();
   return (
     <>
       <PageHeader title={t("title")} lead={t("lead")} scene="members" />

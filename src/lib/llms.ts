@@ -1,7 +1,7 @@
 import "server-only";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
-import { getRepos } from "./data";
+import { getServerRepos } from "./data/server";
 import { formatINR } from "./money";
 import { PUBLIC_PATHS, siteUrl } from "./site";
 import { sortTiers } from "./tiers";
@@ -40,7 +40,7 @@ ${pages("hi")}
 /** llms-full.txt: the key facts as plain, standalone sentences. Placeholder facts are left out. */
 export async function llmsFullTxt(): Promise<string> {
   const base = siteUrl();
-  const repos = getRepos();
+  const repos = getServerRepos();
   const [trust, tiers, funds] = await Promise.all([repos.trust.get(), repos.tiers.list(), repos.funds.list()]);
   const facts = [
     `${en.Meta.siteName} is a community building (bhawan) in Najafgarh, New Delhi, India, run by the ${trust.nameEn}.`,

@@ -212,6 +212,8 @@
     "upiTitle": "Pay by UPI",
     "upiHelp": "Scan the QR with any UPI app, pay the amount, then enter the 12-digit UTR / reference number below. Your donation will appear after the office verifies it.",
     "qrHere": "UPI QR code here",
+    "qrLabel": "UPI payment QR code",
+    "upiPay": "Pay with a UPI app",
     "utr": "UTR / reference number",
     "submitUpi": "Submit donation details",
     "retryFailed": "The payment did not go through. No money was taken. Please try again.",

@@ -9,9 +9,13 @@ const ITEMS = [
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/members", label: "Members" },
   { href: "/admin/committee", label: "Committee" },
+  { href: "/admin/content", label: "Website text" },
+  { href: "/admin/photos", label: "Photos" },
+  { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/admins", label: "Admins" },
 ];
 
-export function AdminNav() {
+export function AdminNav({ email }: { email: string }) {
   const pathname = usePathname();
   return (
     <header className="border-b border-line bg-surface">
@@ -32,6 +36,7 @@ export function AdminNav() {
             );
           })}
         </nav>
+        <span className="text-sm text-ink-soft">{email}</span>
         <a href="/hi" className="btn btn-quiet" target="_blank" rel="noopener">View site</a>
         <form method="post" action="/api/admin/logout">
           <button type="submit" className="btn btn-quiet">Sign out</button>

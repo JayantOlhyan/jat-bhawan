@@ -1,28 +1,24 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE, adminToken, configuredPassword } from "@/lib/admin-auth";
+import { sessionClient } from "@/lib/admin-auth";
 
+/** Email + password sign-in (Supabase Auth). Only users with the admin role get in. */
 export async function POST(request: NextRequest) {
   const form = await request.formData();
+  const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  const expected = configuredPassword();
-  const back = new URL("/admin/login", request.url);
+  const back = (error: string) => {
+    const url = new URL("/admin/login", request.url);
+    url.searchParams.set("error", error);
+    return NextResponse.redirect(url, 303);
+  };
+  if (!email || !password) return back("1");
 
-  if (!expected) {
-    back.searchParams.set("error", "config");
-    return NextResponse.redirect(back, 303);
+  const supabase = await sessionClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return back("1");
+  if (data.user.app_metadata?.role !== "admin") {
+    await supabase.auth.signOut();
+    return back("role");
   }
-  if (password !== expected) {
-    back.searchParams.set("error", "1");
-    return NextResponse.redirect(back, 303);
-  }
-
-  const res = NextResponse.redirect(new URL("/admin", request.url), 303);
-  res.cookies.set(ADMIN_COOKIE, await adminToken(expected), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 8,
-  });
-  return res;
+  return NextResponse.redirect(new URL("/admin", request.url), 303);
 }

@@ -12,14 +12,23 @@
     "test:e2e": "playwright test smoke",
     "screenshots": "playwright test screenshots",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "db:seed:samples": "tsx --env-file=.env.local scripts/seed.ts --samples",
+    "admin:create": "node --env-file=.env.local scripts/create-admin.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^7.0.6",
+    "@sparticuz/chromium": "^153.0.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "@types/qrcode": "^1.5.6",
     "gsap": "^3.15.1",
     "next": "16.4.6",
     "next-intl": "^4.15.1",
+    "playwright-core": "^1.65.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
@@ -35,6 +44,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.12"
   },

@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getRepos } from "@/lib/data";
+import { getServerRepos } from "@/lib/data/server";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
 import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
@@ -14,7 +14,7 @@ export async function Footer() {
   const tm = await getTranslations("Meta");
   const tc = await getTranslations("Common");
   const th = await getTranslations("Home");
-  const trust = await getRepos().trust.get();
+  const trust = await getServerRepos().trust.get();
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
