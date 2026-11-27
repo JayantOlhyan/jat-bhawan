@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { isLive } from "../supabase/env";
 import { adminSession, serviceClient } from "../supabase/server";
 import { BookingConflictError } from "./repos";
@@ -80,6 +80,10 @@ export async function repoCall(path: string, args: unknown[]): Promise<GatewayRe
         await sb.from("audit_log").insert({ actor: actor.email, table_name: "action", row_id: path, action: path.split(".")[1], after: { args: redact(args) } });
       }
       for (const p of AFFECTS[repo] ?? []) revalidatePath(p, "page");
+      if (path === "content.set") {
+        updateTag("content");
+        revalidatePath("/[locale]", "layout");
+      }
     }
     // Plain JSON across the wire.
     return { ok: true, value: value === undefined ? null : JSON.parse(JSON.stringify(value)) };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { getRepos } from "@/lib/data";
+import { getRepos, isLive } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { FundTotals } from "@/lib/data/repos";
 import type { Fund } from "@/lib/data/types";
@@ -13,23 +13,25 @@ interface DashData {
   funds: Fund[];
   pending: number;
   enquiries: number;
+  applications: number;
   upiManual: boolean;
 }
 
 export function Dashboard() {
   const data = useLiveQuery<DashData | null>(
     async (r) => {
-      const [totals, funds, pending, enquiries, demo] = await Promise.all([
+      const [totals, funds, pending, enquiries, applications, demo] = await Promise.all([
         r.donations.totalsByFund(),
         r.funds.list(),
         r.donations.pendingCount(),
         r.bookings.newEnquiryCount(),
+        r.membership.pendingCount(),
         r.demo.get(),
       ]);
-      return { totals, funds, pending, enquiries, upiManual: demo.upiManual };
+      return { totals, funds, pending, enquiries, applications, upiManual: demo.upiManual };
     },
     [],
-    ["donations", "bookings", "settings"],
+    ["donations", "bookings", "settings", "membership"],
     null,
   );
   const [confirmReset, setConfirmReset] = useState(false);
@@ -56,14 +58,18 @@ export function Dashboard() {
         ))}
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-3">
         <Link href="/admin/donations?status=pending" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
           <span className="text-lg text-ink">Pending verifications</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.pending ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.pending}</span>
         </Link>
         <Link href="/admin/bookings" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
-          <span className="text-lg text-ink">New hall enquiries</span>
+          <span className="text-lg text-ink">Booking requests to answer</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.enquiries ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.enquiries}</span>
+        </Link>
+        <Link href="/admin/membership" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
+          <span className="text-lg text-ink">Membership applications</span>
+          <span className={`rounded-full px-3 text-xl font-bold ${data.applications ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.applications}</span>
         </Link>
       </section>
 
@@ -91,7 +97,7 @@ export function Dashboard() {
         </table>
       </section>
 
-      <section className="card space-y-4 p-4">
+      {!isLive && <section className="card space-y-4 p-4">
         <h2 className="font-sans text-xl font-semibold">Demo settings</h2>
         <label className="flex cursor-pointer items-center gap-3">
           <input
@@ -125,7 +131,7 @@ export function Dashboard() {
             <button type="button" className="btn btn-quiet mt-2" onClick={() => setConfirmReset(true)}>Reset demo data…</button>
           )}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

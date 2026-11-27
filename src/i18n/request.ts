@@ -1,6 +1,7 @@
 import * as rootParams from "next/root-params";
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { applyOverrides, loadOverrides } from "./overrides";
 import { routing } from "./routing";
 
 export default getRequestConfig(async ({ locale }) => {
@@ -13,6 +14,6 @@ export default getRequestConfig(async ({ locale }) => {
   return {
     locale,
     timeZone: "Asia/Kolkata",
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: applyOverrides((await import(`../../messages/${locale}.json`)).default, await loadOverrides(), locale),
   };
 });

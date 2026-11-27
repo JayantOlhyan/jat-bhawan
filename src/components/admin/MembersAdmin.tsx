@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
+import { PhotoPicker } from "./PhotoPicker";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Member } from "@/lib/data/types";
@@ -65,8 +66,9 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
       ? { ...member, nameHi: member.nameHi ?? "", phone: member.phone ?? "" }
       : { name: "", nameHi: "", fatherName: "", gotra: "", village: "", memberType: "general", phone: "", phonePublic: false, consentDisplay: true },
   });
+  const [photo, setPhoto] = useState<string[]>(member?.photo ? [member.photo] : []);
   const onSubmit = async (v: MemberFormValues) => {
-    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: member?.photo };
+    const input = { ...v, nameHi: v.nameHi || undefined, phone: v.phone || undefined, photo: photo[0] };
     const repos = getRepos();
     if (member) await repos.members.update(member.id, input);
     else await repos.members.create(input);
@@ -88,6 +90,7 @@ function MemberForm({ member, onDone }: { member: Member | null; onDone: () => v
         <label className="flex items-center gap-2"><input type="checkbox" {...register("consentDisplay")} className="size-5 accent-maroon" /> List on public members page</label>
       </div>
       <p className="text-[0.9rem] text-ink-soft sm:col-span-2">Photo upload is not part of the demo; an initials avatar is shown.</p>
+      <div className="sm:col-span-2"><p className="field-label">Photo</p><PhotoPicker value={photo} onChange={setPhoto} folder="members" max={1} /></div>
       <button type="submit" className="btn btn-primary sm:col-span-2" disabled={isSubmitting}>Save member</button>
     </form>
   );
