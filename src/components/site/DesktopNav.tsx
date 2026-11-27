@@ -13,7 +13,7 @@ export function DesktopNav() {
         {NAV_ITEMS.slice(1).map((item) => {
           const active = pathname.startsWith(item.href);
           return (
-            <li key={item.href}>
+            <li key={item.href} className={"xlOnly" in item ? "hidden xl:list-item" : undefined}>
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}

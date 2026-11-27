@@ -4,9 +4,10 @@ import { BrassRule } from "@/components/site/BrassRule";
 import { PageHeader } from "@/components/site/PageHeader";
 import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
-import { HallGallery, type GalleryItem } from "@/components/hall/HallGallery";
+import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
+import { Link } from "@/i18n/navigation";
+import { ALL_PHOTOS, HALL_PREVIEW, photoById, photoSrc } from "@/lib/photos";
 import { getRepos } from "@/lib/data";
-import { demoImage } from "@/lib/demo-images";
 import { pageMetadata } from "@/lib/meta";
 import { venueSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/site/JsonLd";
@@ -21,12 +22,12 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
   const { locale } = await params;
   const t = await getTranslations("Hall");
   const tc = await getTranslations("Common");
-  const gallery = (["stage", "dining", "entrance"] as const).flatMap((k): GalleryItem[] => {
-    const img = demoImage(`hall-${k}`);
-    if (!img) return [];
-    const caption = t(`gallery.${k}`);
-    return [{ slot: `hall-${k}`, ...img, caption, alt: img.isSample ? tc("sampleAlt", { alt: caption }) : caption }];
+  const tg = await getTranslations("Gallery");
+  const gallery = HALL_PREVIEW.map((id): GalleryItem => {
+    const caption = tg(`photos.${id}`);
+    return { ...photoById(id), src: photoSrc(id), alt: caption, caption };
   });
+  const labels = { close: tc("close"), previous: tc("previous"), next: tc("next"), of: tc.raw("photoOf") as string };
   const trust = await getRepos().trust.get();
   const details = [
     ["capacity", "capacityValue"],
@@ -53,7 +54,11 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
               </div>
             ))}
           </dl>
-          <HallGallery title={t("galleryTitle")} items={gallery} sampleLabel={tc("sampleImage")} closeLabel={tc("close")} className="max-md:order-2" />
+          <PhotoGallery id="hall-gallery" title={t("galleryTitle")} items={gallery} labels={labels} className="max-md:order-2">
+            <Link href="/gallery" className="mt-(--space-md) inline-flex min-h-11 items-center font-semibold">
+              {t("seeAll", { count: ALL_PHOTOS.length })} <span aria-hidden="true" className="ms-1">→</span>
+            </Link>
+          </PhotoGallery>
         </section>
         <section aria-labelledby="avail" className="min-w-0 lg:order-2">
           <div className="card-raised p-(--space-md) sm:p-(--space-lg)">

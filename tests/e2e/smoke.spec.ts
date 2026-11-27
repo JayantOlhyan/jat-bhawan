@@ -5,7 +5,7 @@ const ADMIN_PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "e2e-demo-pass";
 const sampleReceiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
 
 const ROUTES = [
-  "", "/donate", "/donate/success", `/receipt/${sampleReceiptId}`, "/donors", "/members",
+  "", "/donate", "/donate/success", `/receipt/${sampleReceiptId}`, "/donors", "/gallery", "/members",
   "/committee", "/hall", "/about", "/contact", "/privacy", "/terms", "/refund",
 ];
 

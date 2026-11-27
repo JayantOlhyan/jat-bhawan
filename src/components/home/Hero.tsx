@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { brand, heroBuilding, JHAROKHA_ARCH } from "@/lib/brand";
+import { brand, heroBuilding, JHAROKHA_ARCH, JHAROKHA_INNER, JHAROKHA_MASK_STYLE } from "@/lib/brand";
 import { HeroMotion } from "./HeroMotion";
 
 const ARCH = JHAROKHA_ARCH;
@@ -56,9 +56,14 @@ export async function Hero() {
               <div data-hero-frame className="absolute left-[60%] top-[20%] h-[70%] w-[26%]">
                 <svg aria-hidden="true" viewBox="0 0 100 150" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible drop-shadow-[0_10px_18px_rgb(94_64_30/0.22)]">
                   <path d={ARCH} fill="var(--color-sand)" stroke="var(--color-brass)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-                  <path d={ARCH} transform="translate(50 76) scale(0.9) translate(-50 -76)" fill="none" stroke="var(--color-brass)" strokeWidth="1" strokeOpacity="0.7" vectorEffect="non-scaling-stroke" />
                 </svg>
-                <p className="absolute inset-x-[14%] top-[40%] text-center text-[clamp(0.85rem,1.2cqw,1.1rem)] font-medium text-muted">{t("heroPhoto")}</p>
+                {/* The real photo of the front, cut to the inner arch (the mask stretches with the box; the photo keeps its shape). */}
+                <div className="absolute inset-0" style={JHAROKHA_MASK_STYLE}>
+                  <Image src={brand.heroPhoto} alt={t("buildingAlt")} fill preload sizes="(min-width: 1024px) 26vw, 50vw" className="object-cover object-[50%_35%]" />
+                </div>
+                <svg aria-hidden="true" viewBox="0 0 100 150" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                  <path d={ARCH} transform={JHAROKHA_INNER} fill="none" stroke="var(--color-brass)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                </svg>
               </div>
             )}
           </div>

@@ -15,7 +15,7 @@ export async function Footer() {
   const tc = await getTranslations("Common");
   const th = await getTranslations("Home");
   const trust = await getRepos().trust.get();
-  const links = ["donors", "hall", "committee", "members", "about", "contact"] as const;
+  const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
   return (

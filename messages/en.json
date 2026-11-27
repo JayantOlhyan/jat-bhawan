@@ -10,6 +10,7 @@
     "members": "Members",
     "committee": "Committee",
     "hall": "Hall booking",
+    "gallery": "Photos",
     "about": "About",
     "contact": "Contact",
     "privacy": "Privacy policy",
@@ -32,6 +33,10 @@
       "hall": {
         "title": "Wedding & Function Hall Booking | Jat Bhawan, Najafgarh",
         "description": "Book the Jat Bhawan hall in Najafgarh for weddings, engagements, bhaat and community events. See free dates on the calendar and send an enquiry; the office calls back."
+      },
+      "gallery": {
+        "title": "Photos of the Bhawan: Hall, Rooms & Terrace | Jat Bhawan, Najafgarh",
+        "description": "Real photos of Jat Bhawan, Najafgarh: the main hall, guest rooms, lifts, terrace, washrooms and the samaj's wall of honour."
       },
       "committee": {
         "title": "Managing Committee | Jat Bhawan Trust, Najafgarh",
@@ -72,6 +77,7 @@
     "members": "Members",
     "committee": "Committee",
     "hall": "Hall",
+    "gallery": "Photos",
     "about": "About",
     "contact": "Contact",
     "donate": "Donate",
@@ -124,7 +130,8 @@
     "pagination": "Pages",
     "sampleImage": "Sample image",
     "sampleAlt": "{alt} (sample image)",
-    "close": "Close"
+    "close": "Close",
+    "photoOf": "Photo {n} of {count}"
   },
   "Home": {
     "heroPhoto": "Bhawan photo here",
@@ -167,8 +174,8 @@
     "titleLine1": "Jat Bhawan",
     "titleLine2": "Najafgarh",
     "harvestAlt": "A woman carrying cut wheat sheaves across a harvested field",
-    "storyPhoto": "The foundation stone with a marigold garland, a kalash and a lit diya",
-    "buildingAlt": "The Jat Bhawan building, Najafgarh: three storeys, an arched porch and a steel gate"
+    "storyPhoto": "Jat Bhawan, Najafgarh, its entrance decorated with saffron and green drapes",
+    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh"
   },
   "Ticker": {
     "empty": "Donations will appear here",
@@ -330,13 +337,9 @@
     "calendarTitle": "Availability",
     "enquiryTitle": "Send an enquiry",
     "enquiryLead": "The office will call you back to confirm availability and the rate",
-    "photoAlt": "The Jat Bhawan hall, with the stage and round tables",
+    "photoAlt": "The Jat Bhawan main hall: a carpeted open floor with sofas, chairs and ceiling fans",
     "galleryTitle": "A look inside",
-    "gallery": {
-      "stage": "The wedding stage, decked with marigold strings",
-      "dining": "The dining hall, with long tables and a jaali window",
-      "entrance": "The main entrance, with diyas and a flower rangoli"
-    }
+    "seeAll": "See all {count} photos of the Bhawan"
   },
   "Calendar": {
     "prev": "Previous month",
@@ -481,5 +484,59 @@
     "title": "Something went wrong",
     "body": "This page could not load just now. Please try again, or contact the office.",
     "retry": "Try again"
+  },
+  "Gallery": {
+    "title": "Photos of the Bhawan",
+    "lead": "The building, the hall, the rooms and the terrace, as they are today",
+    "intro": "Tap any photo to see it full size.",
+    "bookCta": "Book the hall",
+    "sections": {
+      "building": "The building and entrance",
+      "mural": "Wall of honour",
+      "hall": "The main hall",
+      "rooms": "Guest rooms",
+      "floors": "Lobbies, lifts and corridors",
+      "terrace": "The terrace",
+      "washrooms": "Washrooms",
+      "community": "The samaj"
+    },
+    "photos": {
+      "building-front-2": "Jat Bhawan from the road, its entrance hung with saffron and green drapes",
+      "building-front-tall": "The front of the Bhawan, all floors, with the decorated entrance below",
+      "building-front": "The Bhawan on the main road, Najafgarh",
+      "signboard": "The Jat Bhawan signboard: Jai Jawan, Jai Kisan, Najafgarh, New Delhi 43",
+      "entrance": "Through the decorated entrance into the ground floor",
+      "entrance-sign": "The front gate with the Jat Bhawan board and the samaj wall above",
+      "entrance-banner": "The entrance, with the booking banner and the wall of honour",
+      "entrance-banner-2": "The booking banner by the front gate",
+      "mural-close": "Jat Samaj Najafgarh: portraits of the community's leaders and heroes",
+      "mural-wide": "The wall of honour above the entrance: Jat Balwan, Jai Bhagwan",
+      "mural": "Raja Surajmal, Mahendra Pratap, Chhotu Ram and others on the wall",
+      "hall-wide": "The main hall: one open floor with carpet, sofas and ceiling fans",
+      "hall-seating": "Sofas and chairs set out along the hall",
+      "hall-floor": "The carpeted hall floor, ready for a function",
+      "hall-windows": "The side of the hall: a row of windows for daylight and air",
+      "room-twin": "A guest room with two beds, a table and a curtained window",
+      "room-bed": "A guest room for the families",
+      "room-single": "A guest room with a ceiling fan",
+      "room-bath": "A room's attached bathroom, with a water heater",
+      "room-washbasin": "Washbasin and mirror in a room's bathroom",
+      "room-doors-4-5": "Rooms 4 and 5",
+      "room-door-6": "Room 6",
+      "corridor-rooms": "The corridor to the guest rooms",
+      "lobby-lifts": "The lobby on an upper floor, with two lifts",
+      "lobby-stairs": "Lifts and the staircase in the lobby",
+      "lifts": "Two lifts serve every floor",
+      "lobby-terrace-view": "The landing opens onto the terrace through glass doors",
+      "corridor-upper": "An upper-floor corridor",
+      "corridor-upper-2": "Rooms along the upper corridor",
+      "terrace-panorama": "The terrace, a full view over Najafgarh",
+      "terrace": "The terrace, decorated with drapes along the railing",
+      "terrace-corner": "A corner of the open terrace",
+      "washroom-basins": "Separate gents' and ladies' washrooms",
+      "washroom-gents": "The gents' washroom",
+      "washroom-doors": "Washroom doors on the hall floor",
+      "elders": "Elders of the samaj at the Bhawan"
+    }
   }
 }

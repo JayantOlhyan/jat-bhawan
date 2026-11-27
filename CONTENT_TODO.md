@@ -8,16 +8,14 @@ Every image slot on the public site. Photos go into `public/demo/` and are picke
 
 | File | Where it shows | Current state |
 |---|---|---|
-| `public/demo/story.sample.webp` → send `story.jpg` (an old photo of the foundation stone / village elders, or the Bhawan; square or 4:3, ≥ 1600 px) | Home "idea" section (4:3 crop) and About column (3:4 crop) | **AI sample: must be replaced with a real photo before launch.** Labelled "नमूना चित्र / Sample image" on the page. |
-| `public/demo/hall.sample.webp` → send `hall.jpg` (hall interior, 4:3, ≥ 1600 px) | Hall page main photo; thumbnail in the home "hall" card | **AI sample: must be replaced with a real photo before launch.** |
-| `public/demo/hall-stage.sample.webp` → `hall-stage.jpg` (4:3) | Hall page gallery, "A look inside" | **AI sample: must be replaced with a real photo before launch.** Caption `Hall.gallery.stage` describes the sample; adjust it to the real photo. |
-| `public/demo/hall-dining.sample.webp` → `hall-dining.jpg` (4:3) | Hall page gallery | **AI sample: must be replaced with a real photo before launch.** Caption `Hall.gallery.dining`. |
-| `public/demo/hall-entrance.sample.webp` → `hall-entrance.jpg` (4:3) | Hall page gallery | **AI sample: must be replaced with a real photo before launch.** Caption `Hall.gallery.entrance`. |
-| `public/brand/hero-building.webp` (cut-out of the Bhawan façade, transparent background) | Home hero (right side, diyas in front); also the share image | **AI-assisted cut-out based on a Google Street View screenshot.** Replace with a venue-owned photo cut-out before publication, then rebuild and run `npm run og`. Picked up at build time (`next.config.ts`); without it the hero shows the empty brass arch. |
+| `public/demo/story.webp` (real photo, 23 Nov 2026: the building front) | Home "idea" section (4:3 crop) and About column (3:4 crop) | **Done: real photo.** Copy of `public/photos/building-front-2.webp`; crop set by `STORY_FOCUS` in `src/lib/brand.ts`. |
+| `public/demo/hall.webp` (real photo: the main hall) | Hall page main photo | **Done: real photo.** Copy of `public/photos/hall-wide.webp`. |
+| `public/photos/*.webp` (36 real photos, 23 Nov 2026, web-sized, location data stripped) | Hall page "A look inside" (6) and the Photos page `/gallery` (all 36, by section); the hero arch and share image use `hero-front.webp` | **Done.** Listed in `src/lib/photos.ts`; captions in `Gallery.photos.*` (both languages). Originals stay outside the repo. |
+| `public/brand/hero-building.webp` (optional transparent cut-out of the façade) | Home hero, in place of the arched photo frame; also the share image | **Removed** (it was an AI-assisted cut-out from a Street View screenshot). The hero now shows the real front photo in the brass arch. A cut-out made from a venue photo can still be dropped in later; then rebuild and run `npm run og`. |
 | `public/brand/hall-icon.webp` | Home "hall" card, beside the heading | Decorative miniature of the Bhawan, based on the same exterior. Keep (update if the façade photo shows different details). |
 | `public/brand/scenes/{donors,hall,committee,members,about,contact}.webp` | Right of the page title on those pages (≥ 768 px only) | Decorative brand illustration. Keep. |
 | `public/brand/scenes/not-found.webp` | 404 page, above the title | Decorative brand illustration. Keep. |
-| `public/brand/og.png` | Share preview (WhatsApp, Facebook, X) for every public page | Built from the site's own fonts and art, with the façade cut-out as the main art. **Regenerate with `npm run og` whenever `hero-building.webp` changes.** |
+| `public/brand/og.png` | Share preview (WhatsApp, Facebook, X) for every public page | Built from the site's own fonts and art, with the real front photo in the arch. **Regenerate with `npm run og` whenever the hero art changes.** |
 | `public/brand/hero-*.webp`, `icons/`, `tiers/` | Hero, icons, tier medals | Decorative brand art. Keep. |
 | Committee member photos (square, head and shoulders) | later → Supabase Storage; field `photo` | A neutral portrait figure shows where each photo goes. |
 | Member photos (optional, with consent) | later → Supabase Storage; field `photo` | Initials avatars until then. |
