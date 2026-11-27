@@ -4,7 +4,8 @@ import { pageRobots, siteUrl } from "./site";
 
 type MetaKey =
   | "home" | "donate" | "success" | "receipt" | "donors" | "members" | "committee"
-  | "hall" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound";
+  | "hall" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound"
+  | "rooms" | "membership" | "verify" | "invite";
 
 /** Pages with their own search title and description (Meta.seo.*); the rest use the generic ones. */
 const SEO_KEYS = ["home", "donate", "donors", "hall", "committee", "members", "about", "contact", "privacy", "terms", "refund"] as const;

@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   env: { NEXT_PUBLIC_HERO_BUILDING: heroBuilding },
+  // Photos uploaded through the admin live in Supabase Storage (public bucket only).
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/public-media/**" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

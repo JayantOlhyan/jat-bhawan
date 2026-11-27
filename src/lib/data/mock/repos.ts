@@ -278,7 +278,7 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
         .map((b) => ({ date: b.date, dateTo: b.dateTo, resourceId: b.resourceId, units: b.units, slot: b.slot, status: b.status as "confirmed" | "tentative" }));
     },
     async quote(input) { return extras.quote(input); },
-    async request(input) { return extras.requestBooking(input, "tentative"); },
+    async request(input) { return extras.requestBooking(input, "enquiry"); },
     async createAdmin(input) { return extras.requestBooking(input, input.status); },
     async setNote(id, note) {
       return store.mutate("bookings", (o) => {

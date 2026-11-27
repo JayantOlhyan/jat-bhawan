@@ -6,6 +6,9 @@ import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
 import { HallGallery, type GalleryItem } from "@/components/hall/HallGallery";
 import { getRepos } from "@/lib/data";
+import { rateFor } from "@/lib/data/pricing";
+import { pick, type AppLocale } from "@/lib/format";
+import { formatINR } from "@/lib/money";
 import { demoImage } from "@/lib/demo-images";
 import { pageMetadata } from "@/lib/meta";
 import { venueSchema } from "@/lib/schema";
@@ -27,7 +30,17 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
     const caption = t(`gallery.${k}`);
     return [{ slot: `hall-${k}`, ...img, caption, alt: img.isSample ? tc("sampleAlt", { alt: caption }) : caption }];
   });
-  const trust = await getRepos().trust.get();
+  const repos = getRepos();
+  const [trust, halls] = await Promise.all([repos.trust.get(), repos.resources.listPublic("hall")]);
+  const hall = halls[0];
+  const rates = hall ? await repos.resources.ratesPublic(hall.id) : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const tcal = await getTranslations("Calendar");
+  const liveRate = (["full", "morning", "evening"] as const)
+    .map((slot) => ({ slot, rate: hall ? rateFor(rates, hall.id, slot, today) : null }))
+    .filter((x) => x.rate)
+    .map((x) => `${tcal(`slots.${x.slot}`)}: ${formatINR(x.rate!.amountPaise)}`)
+    .join(" · ");
   const details = [
     ["capacity", "capacityValue"],
     ["facilities", "facilitiesValue"],
@@ -49,7 +62,13 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
             {details.map(([k, v]) => (
               <div key={k} className="grid gap-(--space-2xs) py-(--space-md) sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-(--space-lg)">
                 <dt className="font-semibold text-maroon">{t(k)}</dt>
-                <dd className="text-ink-soft"><PlaceholderText text={t(v)} /></dd>
+                <dd className="text-ink-soft">
+                  {k === "rate" && liveRate ? liveRate
+                    : k === "capacity" && hall?.capacity ? String(hall.capacity)
+                    : k === "facilities" && hall && pick(locale as AppLocale, hall.facilitiesHi, hall.facilitiesEn).length ? pick(locale as AppLocale, hall.facilitiesHi, hall.facilitiesEn).join(", ")
+                    : k === "rules" && hall && pick(locale as AppLocale, hall.rulesHi, hall.rulesEn) ? pick(locale as AppLocale, hall.rulesHi, hall.rulesEn)
+                    : <PlaceholderText text={t(v)} />}
+                </dd>
               </div>
             ))}
           </dl>
@@ -60,7 +79,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
             <h2 id="avail" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("calendarTitle")}</h2>
             <BrassRule className="mt-(--space-sm)" />
             <p className="mt-(--space-sm) mb-(--space-md) text-center text-ink-soft">{t("enquiryLead")}</p>
-            <HallBooking officePhone={trust.phone} />
+            <HallBooking officePhone={trust.phone} hallId={hall?.id} />
           </div>
         </section>
       </div>

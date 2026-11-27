@@ -192,7 +192,7 @@ export function createMockExtras(deps: {
 
   const requestBooking = (input: Parameters<typeof quoteFor>[0]["request"] & Omit<Booking, "id" | "date" | "status" | "createdAt" | "slot" | "units" | "guests" | "eventType" | "message"> & { eventType?: string; guests?: number; message?: string }, status: Booking["status"]) => {
     const q = quote(input);
-    if (!q.available && status !== "enquiry") throw new BookingConflictError();
+    if (!q.available) throw new BookingConflictError();
     return deps.addBooking({
       id: id("bk"), resourceId: input.resourceId, date: input.dateFrom, dateTo: input.dateTo, slot: input.slot, units: input.units,
       status, name: input.name, mobile: input.mobile, email: input.email, eventType: input.eventType ?? "", guests: input.guests ?? 0,

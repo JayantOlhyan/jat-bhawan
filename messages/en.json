@@ -61,7 +61,11 @@
         "title": "Refund & Cancellation Policy | Jat Bhawan, Najafgarh",
         "description": "Rules for donation refunds and hall booking cancellations at Jat Bhawan, Najafgarh: when and how to make a request."
       }
-    }
+    },
+    "rooms": "Room booking",
+    "membership": "Membership",
+    "verify": "Verify",
+    "invite": "Invitation"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -81,7 +85,9 @@
     "language": "हिंदी",
     "languageLabel": "Change language",
     "skip": "Skip to content",
-    "languageSelf": "English"
+    "languageSelf": "English",
+    "rooms": "Rooms",
+    "membership": "Membership"
   },
   "Footer": {
     "address": "Address",
@@ -361,7 +367,8 @@
     "slots": {
       "full": "Full day",
       "morning": "Morning",
-      "evening": "Evening"
+      "evening": "Evening",
+      "night": "Night"
     }
   },
   "Enquiry": {
@@ -481,5 +488,95 @@
     "title": "Something went wrong",
     "body": "This page could not load just now. Please try again, or contact the office.",
     "retry": "Try again"
+  },
+  "Booking": {
+    "price": "Price",
+    "total": "Total",
+    "advance": "Advance to confirm",
+    "deposit": "Refundable security deposit",
+    "perNight": "per night",
+    "perSlot": "per slot",
+    "nights": "{count, plural, =1 {1 night} other {# nights}}",
+    "rooms": "{count, plural, =1 {1 room} other {# rooms}}",
+    "noRate": "The rate for this is not published yet. Please send a request and the office will tell you the price.",
+    "checking": "Checking availability…",
+    "available": "Available",
+    "unavailable": "Not available for these dates. Please choose other dates.",
+    "requestTitle": "Request sent",
+    "requestBody": "Your request number is {no}. The office will call you to confirm and collect the advance.",
+    "requestNote": "Your dates are confirmed only after the office confirms and the advance is received.",
+    "submit": "Send booking request",
+    "another": "Make another request",
+    "waText": "Namaste, I sent booking request {no} for {what}."
+  },
+  "Rooms": {
+    "title": "Room booking",
+    "lead": "Rooms at the Bhawan for families and guests attending functions",
+    "capacity": "Up to {count} persons",
+    "available": "{count} rooms of this type",
+    "facilities": "Facilities",
+    "formTitle": "Request rooms",
+    "roomType": "Room type",
+    "checkIn": "Check-in date",
+    "nights": "Number of nights",
+    "count": "Number of rooms",
+    "name": "Your name",
+    "mobile": "Mobile number",
+    "email": "Email (optional)",
+    "purpose": "Purpose of stay (optional)",
+    "message": "Message (optional)",
+    "none": "Room details will be published soon. Please contact the office.",
+    "checkout": "Check-out: morning of {date}"
+  },
+  "Membership": {
+    "title": "Membership",
+    "lead": "Become a member of Jat Bhawan, Najafgarh",
+    "plans": "Membership plans",
+    "lifetime": "Lifetime",
+    "months": "{count, plural, =12 {1 year} other {# months}}",
+    "fee": "Fee",
+    "apply": "Apply for membership",
+    "formTitle": "Application form",
+    "plan": "Plan",
+    "name": "Full name",
+    "nameHi": "Name in Hindi (optional)",
+    "father": "Father's / husband's name",
+    "gotra": "Gotra",
+    "village": "Village / area",
+    "dob": "Date of birth (optional)",
+    "address": "Address (optional)",
+    "phone": "Mobile number",
+    "email": "Email (optional)",
+    "proposer": "Proposed by (existing member, optional)",
+    "photo": "Your photo (JPG or PNG, up to 3 MB)",
+    "consent": "Show my name, village and photo in the public member list once approved.",
+    "declaration": "I confirm the details above are true.",
+    "submit": "Submit application",
+    "sentTitle": "Application received",
+    "sentBody": "Your application number is {no}. The committee will review it. The office will contact you about the fee and your member card.",
+    "photoError": "Please choose a JPG, PNG or WebP photo up to 3 MB.",
+    "uploading": "Uploading photo…",
+    "none": "Membership plans will be published soon."
+  },
+  "Verify": {
+    "title": "Verify a certificate or member card",
+    "lead": "Scan the QR code on a certificate or member card, or enter its code.",
+    "code": "Code",
+    "check": "Check",
+    "certificate": "Donation certificate",
+    "member": "Member card",
+    "valid": "Genuine",
+    "notFound": "No certificate or card has this code.",
+    "ref": "Number",
+    "name": "Name",
+    "date": "Date",
+    "anonymous": "Anonymous donor"
+  },
+  "Invite": {
+    "when": "When",
+    "where": "Where",
+    "map": "Open in Google Maps",
+    "share": "Share on WhatsApp",
+    "shareText": "You are invited: {title}"
   }
 }

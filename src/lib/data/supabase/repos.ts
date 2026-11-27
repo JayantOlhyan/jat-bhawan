@@ -435,7 +435,8 @@ export function createSupabaseRepos(sb: SupabaseClient, actor: AdminUser | null)
     const resource = await loadResource(input.resourceId);
     const rates = check(await sb.from("rates").select("*").eq("resource_id", resource.id)).map(toRate);
     const q = quoteFor({ request: input, resource, rates, existing: await activeBookings(resource.id, input.dateFrom, input.dateTo) });
-    if (!q.available && status !== "enquiry") throw new BookingConflictError();
+    // Public requests are enquiries, but we still refuse dates that are already taken.
+    if (!q.available) throw new BookingConflictError();
     const row = check(await sb.from("bookings").insert({
       resource_id: resource.id, date_from: input.dateFrom, date_to: input.dateTo, slot: input.slot, units: input.units, status,
       total_paise: q.totalPaise, advance_paise: q.advancePaise, name: input.name, mobile: input.mobile, email: input.email ?? null,
@@ -467,7 +468,7 @@ export function createSupabaseRepos(sb: SupabaseClient, actor: AdminUser | null)
       const rates = check(await sb.from("rates").select("*").eq("resource_id", resource.id)).map(toRate);
       return quoteFor({ request: input, resource, rates, existing: await activeBookings(resource.id, input.dateFrom, input.dateTo) });
     },
-    async request(input) { return insertBooking(input, "tentative"); },
+    async request(input) { return insertBooking(input, "enquiry"); },
     async createAdmin(input) { need("super"); return insertBooking(input, input.status, input.adminNote); },
     async list() { need("viewer"); return check(await sb.from("bookings").select("*").order("date_from").limit(2000)).map(toBooking); },
     async setStatus(id, status) {
