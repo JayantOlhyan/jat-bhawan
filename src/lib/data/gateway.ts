@@ -1,0 +1,97 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isLive } from "../supabase/env";
+import { adminSession, serviceClient } from "../supabase/server";
+import { BookingConflictError } from "./repos";
+import { QuoteError } from "./pricing";
+import { createSupabaseRepos, ForbiddenError } from "./supabase/repos";
+
+/**
+ * The only door from the browser to the live database.
+ *
+ * Every call names a repo method from the allow-list below. The caller is
+ * resolved from the Supabase session on the server (2-factor required for
+ * admins); each admin method also checks the role itself inside the repo.
+ * Public methods are the ones an anonymous visitor may call.
+ */
+
+const PUBLIC = new Set([
+  "donations.latestPublic", "donations.listPublic", "donations.publicTierCounts", "donations.publicTopByTier", "donations.publicFinancialYears",
+  "donations.get", "donations.create",
+  "funds.list", "tiers.list", "trust.get", "demo.get",
+  "members.listPublic", "committee.listPublic",
+  "bookings.publicCalendar", "bookings.createEnquiry", "bookings.quote", "bookings.request",
+  "resources.listPublic", "resources.getPublic", "resources.ratesPublic",
+  "membership.plansPublic", "membership.apply",
+  "content.all", "content.invitationPublic",
+  "verify.lookup", "admin.me",
+]);
+
+const ADMIN = new Set([
+  "donations.list", "donations.verify", "donations.markFailed", "donations.void", "donations.totalsByFund", "donations.pendingCount",
+  "members.list", "members.get", "members.create", "members.update",
+  "committee.list", "committee.create", "committee.update",
+  "bookings.list", "bookings.setStatus", "bookings.setNote", "bookings.createAdmin", "bookings.newEnquiryCount",
+  "resources.list", "resources.save", "resources.rates", "resources.saveRate", "resources.deleteRate",
+  "membership.plans", "membership.savePlan", "membership.applications", "membership.approve", "membership.reject", "membership.pendingCount",
+  "content.set", "content.invitations", "content.saveInvitation",
+  "trust.update",
+  "admin.users", "admin.setUser", "admin.removeUser", "admin.audit", "admin.saveFund", "admin.saveTier",
+]);
+
+const WRITES = /\.(create|verify|markFailed|void|update|setStatus|setNote|createAdmin|save|saveRate|deleteRate|savePlan|approve|reject|set|saveInvitation|setUser|removeUser|saveFund|saveTier|request|createEnquiry|apply)$/;
+
+/** Public pages that show data an admin write can change. */
+const AFFECTS: Record<string, string[]> = {
+  donations: ["/[locale]", "/[locale]/donors"],
+  members: ["/[locale]/members"],
+  committee: ["/[locale]", "/[locale]/committee"],
+  resources: ["/[locale]/hall", "/[locale]/rooms"],
+  membership: ["/[locale]/members", "/[locale]/membership"],
+  content: ["/[locale]", "/[locale]/about"],
+  trust: ["/[locale]", "/[locale]/contact", "/[locale]/donate"],
+  admin: ["/[locale]/donors", "/[locale]/donate"],
+};
+
+export type GatewayResult = { ok: true; value: unknown } | { ok: false; error: string; code?: "forbidden" | "conflict" | "quote" | "auth" };
+
+export async function repoCall(path: string, args: unknown[]): Promise<GatewayResult> {
+  if (!isLive) return { ok: false, error: "The live database is not configured." };
+  if (!PUBLIC.has(path) && !ADMIN.has(path)) return { ok: false, error: "Unknown operation.", code: "forbidden" };
+  if (!Array.isArray(args) || args.length > 4) return { ok: false, error: "Bad request." };
+
+  const session = await adminSession();
+  const actor = session.state === "ok" ? session.admin : null;
+  if (ADMIN.has(path) && !actor) {
+    return { ok: false, error: session.state === "needs_mfa" ? "Finish 2-step sign-in first." : "Please sign in again.", code: "auth" };
+  }
+
+  const sb = serviceClient();
+  const repos = createSupabaseRepos(sb, actor) as unknown as Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>;
+  const [repo, method] = path.split(".");
+  const fn = repos[repo]?.[method];
+  if (typeof fn !== "function") return { ok: false, error: "Unknown operation.", code: "forbidden" };
+
+  try {
+    const value = await fn(...args);
+    if (WRITES.test(path)) {
+      if (actor) {
+        await sb.from("audit_log").insert({ actor: actor.email, table_name: "action", row_id: path, action: path.split(".")[1], after: { args: redact(args) } });
+      }
+      for (const p of AFFECTS[repo] ?? []) revalidatePath(p, "page");
+    }
+    // Plain JSON across the wire.
+    return { ok: true, value: value === undefined ? null : JSON.parse(JSON.stringify(value)) };
+  } catch (e) {
+    if (e instanceof ForbiddenError) return { ok: false, error: e.message, code: "forbidden" };
+    if (e instanceof BookingConflictError) return { ok: false, error: e.message, code: "conflict" };
+    if (e instanceof QuoteError) return { ok: false, error: e.message, code: "quote" };
+    console.error(`[gateway] ${path}`, e);
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+  }
+}
+
+function redact(args: unknown[]): unknown {
+  return JSON.parse(JSON.stringify(args, (k, v) => (/pan|password|secret/i.test(k) ? "[redacted]" : v)));
+}

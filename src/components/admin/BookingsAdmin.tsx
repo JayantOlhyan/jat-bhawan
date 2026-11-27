@@ -13,8 +13,10 @@ const NEXT: Record<BookingStatus, BookingStatus[]> = {
   enquiry: ["tentative", "confirmed", "rejected"],
   tentative: ["confirmed", "rejected", "cancelled"],
   confirmed: ["cancelled"],
+  hold: ["confirmed", "cancelled"],
   rejected: [],
   cancelled: [],
+  expired: [],
 };
 const STYLE: Record<BookingStatus, string> = {
   enquiry: "bg-sand text-ink border-line",
@@ -22,9 +24,11 @@ const STYLE: Record<BookingStatus, string> = {
   confirmed: "bg-success-tint text-success border-success",
   rejected: "bg-error-tint text-error border-error",
   cancelled: "bg-ink text-ivory border-ink",
+  hold: "bg-warn-tint text-warn border-warn",
+  expired: "bg-sand text-ink-soft border-line",
 };
-const SLOT = { full: "Full day", morning: "Morning", evening: "Evening" } as const;
-const ACTION: Record<BookingStatus, string> = { enquiry: "", tentative: "Mark tentative", confirmed: "Confirm", rejected: "Reject", cancelled: "Cancel" };
+const SLOT = { full: "Full day", morning: "Morning", evening: "Evening", night: "Night" } as const;
+const ACTION: Record<BookingStatus, string> = { enquiry: "", tentative: "Mark tentative", confirmed: "Confirm", rejected: "Reject", cancelled: "Cancel", hold: "", expired: "" };
 
 export function BookingsAdmin() {
   const bookings = useLiveQuery<Booking[] | null>((r) => r.bookings.list(), [], ["bookings"], null);

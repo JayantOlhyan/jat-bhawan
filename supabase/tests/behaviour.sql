@@ -5,9 +5,9 @@ insert into funds(slug,name_hi,name_en) values ('bhawan','भवन निर्
 -- receipts: gap-free, idempotent
 insert into payments(id,purpose,amount_paise,source,payer_name,payer_mobile) values ('00000000-0000-0000-0000-0000000000a1','donation',110000,'online','A','9');
 insert into donations(id,payment_id,fund_id,amount_paise,donor_name,source,donated_at)
-  select '00000000-0000-0000-0000-0000000000d1','00000000-0000-0000-0000-0000000000a1',id,110000,'Ram','online','2026-12-08' from funds;
+  select '00000000-0000-0000-0000-0000000000d1','00000000-0000-0000-0000-0000000000a1',id,110000,'Ram','online','2026-12-08' from funds where slug='bhawan';
 insert into donations(id,fund_id,amount_paise,donor_name,source,display,donated_at)
-  select '00000000-0000-0000-0000-0000000000d2',id,500000,'Shyam','cash','anonymous','2026-12-08' from funds;
+  select '00000000-0000-0000-0000-0000000000d2',id,500000,'Shyam','cash','anonymous','2026-12-08' from funds where slug='bhawan';
 do $$ declare r1 text; r2 text; r3 text; begin
   r1 := (verify_donation('00000000-0000-0000-0000-0000000000d1','pay_X')).receipt_no;
   r2 := (verify_donation('00000000-0000-0000-0000-0000000000d1','pay_X')).receipt_no;
@@ -70,3 +70,23 @@ do $$ begin begin perform verify_donation(gen_random_uuid()); assert false,'anon
 reset role;
 select count(*) as audit_rows from audit_log;
 \echo ALL_BEHAVIOUR_TESTS_PASSED
+
+-- ───── migration 2 ─────
+begin;
+do $$ declare b1 text; b2 text; a membership_applications; begin
+  insert into resources(id,kind,slug,name_hi,name_en,units) values ('00000000-0000-0000-0000-0000000000f9','hall','second','दूसरा','Second',1);
+  insert into bookings(resource_id,date_from,date_to,slot,status,name,mobile) values ('00000000-0000-0000-0000-0000000000f9','2027-01-05','2027-01-05','full','enquiry','N1','1') returning booking_no into b1;
+  insert into bookings(resource_id,date_from,date_to,slot,status,name,mobile) values ('00000000-0000-0000-0000-0000000000f9','2027-01-06','2027-01-06','full','enquiry','N2','1') returning booking_no into b2;
+  assert b1 ~ '^JBN-B-\d{4}-\d{4}$' and b2 > b1, 'booking numbers '||b1||' '||b2;
+  insert into membership_applications(id,plan_id,status,name,father_name,village,phone) values ('00000000-0000-0000-0000-0000000000c2','00000000-0000-0000-0000-0000000000b1','pending_approval','Jai','Ram','Dwarka','97');
+  begin perform reject_application('00000000-0000-0000-0000-0000000000c2','x',' '); assert false,'empty reason'; exception when raise_exception then null; end;
+  a := reject_application('00000000-0000-0000-0000-0000000000c2','admin@x','Not eligible');
+  assert a.status='rejected';
+  begin perform approve_application('00000000-0000-0000-0000-0000000000c2','x'); assert false,'approved a rejected app'; exception when raise_exception then null; end;
+  insert into members(name, member_type) values ('Manual','general');
+  assert (select card_code from members where name='Manual') ~ '^[0-9a-f]{12}$', 'card code';
+  assert next_member_no() = 'JBN-M-0002', 'manual member no';
+  assert (select count(*) from funds) >= 3 and (select count(*) from tiers) >= 5, 'seed';
+end $$;
+commit;
+\echo MIGRATION2_TESTS_PASSED

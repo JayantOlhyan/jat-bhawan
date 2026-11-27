@@ -21,6 +21,7 @@ import {
 import { SEED_FUNDS, SEED_TIERS, SEED_TRUST } from "../seed";
 import type { Booking, Donation, PublicDonation } from "../types";
 import { MockStore } from "./store";
+import { createMockExtras } from "./extra";
 
 const clone = <T,>(v: T): T => structuredClone(v);
 const byNewest = (a: { donatedAt: string }, b: { donatedAt: string }) => b.donatedAt.localeCompare(a.donatedAt);
@@ -194,7 +195,11 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
 
   const funds: FundsRepo = { async list() { return clone(SEED_FUNDS); } };
   const tiers: TiersRepo = { async list() { return clone(SEED_TIERS); } };
-  const trust: TrustSettingsRepo = { async get() { return clone(SEED_TRUST); } };
+  let trustData = clone(SEED_TRUST);
+  const trust: TrustSettingsRepo = {
+    async get() { return clone(trustData); },
+    async update(patch) { trustData = { ...trustData, ...patch }; return clone(trustData); },
+  };
 
   const members: MembersRepo = {
     async listPublic(q = {}) {
@@ -258,12 +263,31 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
 
   const slotsClash = (a: Booking["slot"], b: Booking["slot"]) => a === "full" || b === "full" || a === b;
 
+  const extras = createMockExtras({
+    bookings: () => store.all("bookings"),
+    addBooking: (b) => store.mutate("bookings", (o) => { o.bookings[b.id] = b; return clone(b); }),
+    addMember: (m) => members.create(m),
+  });
+
   const bookings: BookingsRepo = {
-    async publicCalendar(from, to) {
+    async publicCalendar(from, to, resourceId) {
       return store
         .all("bookings")
-        .filter((b) => (b.status === "confirmed" || b.status === "tentative") && b.date >= from && b.date <= to)
-        .map((b) => ({ date: b.date, slot: b.slot, status: b.status as "confirmed" | "tentative" }));
+        .filter((b) => (b.status === "confirmed" || b.status === "tentative") && (b.dateTo ?? b.date) >= from && b.date <= to)
+        .filter((b) => !resourceId || b.resourceId === resourceId || (!b.resourceId && resourceId === "res-main-hall"))
+        .map((b) => ({ date: b.date, dateTo: b.dateTo, resourceId: b.resourceId, units: b.units, slot: b.slot, status: b.status as "confirmed" | "tentative" }));
+    },
+    async quote(input) { return extras.quote(input); },
+    async request(input) { return extras.requestBooking(input, "tentative"); },
+    async createAdmin(input) { return extras.requestBooking(input, input.status); },
+    async setNote(id, note) {
+      return store.mutate("bookings", (o) => {
+        const current = store.all("bookings").find((b) => b.id === id);
+        if (!current) throw new Error("Booking not found");
+        const next = { ...current, adminNote: note };
+        o.bookings[id] = next;
+        return clone(next);
+      });
     },
     async createEnquiry(input) {
       return store.mutate("bookings", (o) => {
@@ -282,7 +306,9 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
         if (!current) throw new Error("Booking not found");
         if (status === "confirmed") {
           const clash = all.find(
-            (b) => b.id !== id && b.status === "confirmed" && b.date === current.date && slotsClash(b.slot, current.slot),
+            (b) => b.id !== id && b.status === "confirmed" && (b.resourceId ?? "") === (current.resourceId ?? "") &&
+              b.date <= (current.dateTo ?? current.date) && (b.dateTo ?? b.date) >= current.date && slotsClash(b.slot, current.slot) &&
+              (current.units ?? 1) + (b.units ?? 1) > (current.resourceId && current.resourceId !== "res-main-hall" ? 99 : 1),
           );
           if (clash) throw new BookingConflictError();
         }
@@ -310,6 +336,7 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
 
   return {
     donations, funds, tiers, members, committee, bookings, trust, demo,
+    resources: extras.resources, membership: extras.membership, content: extras.content, admin: extras.admin, verify: extras.verify,
     subscribe: (topic, cb) => store.subscribe(topic, cb),
     reset: () => store.reset(),
   };
