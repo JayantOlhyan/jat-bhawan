@@ -512,7 +512,15 @@ export function createSupabaseRepos(sb: SupabaseClient, actor: AdminUser | null)
       need("viewer");
       let q = sb.from("membership_applications").select("*").order("created_at", { ascending: false });
       if (status) q = q.eq("status", status);
-      return check(await q).map(toApplication);
+      const apps: MembershipApplication[] = check(await q).map(toApplication);
+      // Private applicant photos: short-lived signed URLs for the admin screen only.
+      const paths = apps.flatMap((a) => (a.photo ? [a.photo] : []));
+      if (paths.length) {
+        const { data } = await sb.storage.from(PRIVATE_BUCKET).createSignedUrls(paths, 3600);
+        const byPath = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
+        for (const a of apps) if (a.photo) a.photo = byPath.get(a.photo) ?? undefined;
+      }
+      return apps;
     },
     async approve(id) {
       const me = need("approver");
