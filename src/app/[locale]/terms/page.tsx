@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/terms">)
 
 export default async function TermsPage() {
   const t = await getTranslations("Terms");
-  const body = t.raw("body") as string[];
+  const body = Object.values(t.raw("body") as Record<string, string>);
   return (
     <>
       <PageHeader title={t("title")} />

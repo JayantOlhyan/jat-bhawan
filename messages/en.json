@@ -247,7 +247,9 @@
     "pendingTitle": "Thank you, your details are received",
     "pendingLead": "Your UPI payment will be checked by the office. The receipt will be issued once it is verified.",
     "notFound": "We could not find this donation",
-    "donateAgain": "Donate again"
+    "donateAgain": "Donate again",
+    "receiptPdf": "Download receipt (PDF)",
+    "certificatePdf": "Certificate of appreciation (PDF)"
   },
   "Receipt": {
     "title": "Donation receipt",
@@ -432,53 +434,66 @@
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: [placeholder]",
-    "intro": "[placeholder] This policy explains how the Jat Bhawan Trust, Najafgarh handles personal data under the Digital Personal Data Protection Act, 2023 (DPDP Act).",
+    "updated": "Last updated: 27 November 2026",
+    "intro": "This policy explains how the Jat Bhawan Trust, Najafgarh collects and uses personal data, under the Digital Personal Data Protection Act, 2023.",
     "sections": {
       "collect": {
         "title": "What we collect",
-        "body": "[placeholder] For donations: name, father's or husband's name, village, gotra (optional), mobile number, email (optional), PAN (only if an 80G receipt is issued), amount, fund and payment reference. For hall enquiries: name, mobile number, event details. For members: name, father's name, gotra, village, member type, and phone number (only with consent)."
+        "body": "Donations: name, father's or husband's name, village, gotra (optional), mobile, email (optional), PAN (only if the Trust issues 80G receipts), amount, fund and payment reference. Hall and room requests: name, mobile, email (optional), dates and event details. Membership applications: name, father's or husband's name, gotra, village, date of birth and address (optional), mobile, email, proposer and photo."
       },
       "use": {
         "title": "Why we use it",
-        "body": "[placeholder] To issue receipts, keep the Trust's accounts, show the donor wall as each donor chooses, respond to hall enquiries and maintain the member list. We do not sell personal data or use it for advertising."
+        "body": "To issue receipts and certificates, keep the Trust's accounts and meet legal requirements, show the donor wall as each donor chooses, handle bookings, decide membership applications, issue member cards and contact you about these. We do not sell personal data or use it for advertising."
       },
       "display": {
         "title": "Your donor wall choice",
-        "body": "[placeholder] When you donate you choose one of: show name and amount; show name but hide the amount; or anonymous, where \"Anonymous\" is shown instead of your name. Your mobile number, email and PAN are never shown publicly."
+        "body": "When you donate you choose: show name and amount; show name but hide the amount; or anonymous. Your mobile, email and PAN are never shown publicly."
       },
       "members": {
-        "title": "Member phone numbers",
-        "body": "[placeholder] A member's phone number is shown on the website only if the member has given clear consent. Members can withdraw consent at any time and the number will be removed."
+        "title": "Member list and photos",
+        "body": "A member's name, village and photo are shown in the public member list only if the member agreed on the application. A phone number is shown only with separate consent. Applicant photos stay private until the application is approved. Consent can be withdrawn at any time."
       },
       "rights": {
         "title": "Your rights and removal requests",
-        "body": "[placeholder] You may ask to see, correct or remove your personal data, or withdraw consent, by contacting the office. Some records (such as receipts) must be kept for the period required by law, but they can be hidden from public pages. Grievance officer: [placeholder name, phone, email]."
+        "body": "You may ask to see, correct or remove your personal data, or withdraw consent, by contacting the office. Some records (such as receipts) must be kept for the period required by law, but they can be hidden from public pages. Grievance officer: [placeholder name, phone, email]."
       },
       "retention": {
         "title": "Storage and security",
-        "body": "[placeholder] Data is stored with reputable service providers in secure systems with restricted access. It is kept only as long as needed for the purposes above or as required by law."
+        "body": "Data is stored with reputable service providers in secure systems with restricted access. It is kept only as long as needed for the purposes above or as required by law."
+      },
+      "storage": {
+        "title": "Where your data is kept",
+        "body": "Data is stored with Supabase (database, servers in Mumbai, India). Online payments are processed by Razorpay and emails are sent through Resend; they receive only what they need for that task. Records needed for the Trust's accounts are kept as long as the law requires; other data is deleted when no longer needed."
       }
     }
   },
   "Terms": {
     "title": "Terms of use",
-    "updated": "Last updated: [placeholder]",
-    "body": [
-      "[placeholder] This website is run by the Jat Bhawan Trust, Najafgarh.",
-      "[placeholder] Information on the website is provided in good faith. The Trust may update it at any time.",
-      "[placeholder] Hall bookings are confirmed only after the office confirms in writing and the advance is received.",
-      "[placeholder] Any dispute is subject to the jurisdiction of the courts of New Delhi."
-    ]
+    "updated": "Last updated: 27 November 2026",
+    "body": {
+      "p1": "This website is run by the Jat Bhawan Trust, Najafgarh, New Delhi (\"the Trust\"). By using it you agree to these terms.",
+      "p2": "Donations made through this website are voluntary contributions to the Trust. Only Indian payment methods in Indian rupees are accepted. The Trust does not accept foreign contributions.",
+      "p3": "Hall and room requests sent through the website are requests only. A booking is confirmed only when the office confirms it and the advance is received. The office may decline a request.",
+      "p4": "Bookings must follow the rules of the hall or room shown on the website and given at the time of booking. Damage to Trust property may be recovered from the security deposit or charged separately.",
+      "p5": "Membership is granted at the discretion of the Trust's committee. Applicants must give true information; membership obtained with false information can be cancelled.",
+      "p6": "Information on this website is provided in good faith and may change. Photos of halls and rooms are for guidance.",
+      "p7": "The Trust may update these terms. The version on this page applies from its date.",
+      "p8": "Any dispute is subject to the jurisdiction of the courts at New Delhi."
+    }
   },
   "Refund": {
     "title": "Refund & cancellation policy",
-    "updated": "Last updated: [placeholder]",
-    "body": [
-      "[placeholder] Donations are voluntary and are generally not refundable.",
-      "[placeholder] If an amount was deducted by mistake or twice, contact the office within 7 days with the payment reference. Verified errors are refunded to the original payment method within 7 to 10 working days.",
-      "[placeholder] Hall booking cancellations and advance refunds follow the rules given at the time of booking."
-    ]
+    "updated": "Last updated: 27 November 2026",
+    "body": {
+      "p1": "Donations: donations are voluntary and are not refundable once received, except where money was deducted by mistake (for example twice, or the wrong amount).",
+      "p2": "Mistaken payments: contact the office within 7 days with the payment reference. After the Trust verifies the error, the amount is refunded to the original payment method within 7 to 10 working days. Any receipt issued for that amount is cancelled.",
+      "p3": "Hall bookings: if you cancel 30 days or more before the event, 90% of the advance is refunded; 15 to 29 days before, 50% is refunded; less than 15 days before, the advance is not refunded. A date can be changed once without charge if the new date is free.",
+      "p4": "Rooms: cancellations made 48 hours or more before check-in are refunded in full. Later cancellations or no-shows are charged one night per room.",
+      "p5": "Security deposit: refunded within 7 working days after the event, after the hall or room is inspected. Deductions for damage or extra cleaning are explained in writing.",
+      "p6": "Membership fee: refunded in full if the application is not approved. Once membership is approved, the fee is not refundable.",
+      "p7": "If the Trust has to cancel a booking (for example for an emergency or a Trust event), all money paid for that booking is refunded in full.",
+      "p8": "Refunds are made to the original payment method, or by bank transfer for cash payments. For any refund, contact the office with your receipt or booking number."
+    }
   },
   "NotFound": {
     "title": "Page not found",

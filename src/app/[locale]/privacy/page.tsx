@@ -7,7 +7,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/privacy"
   return pageMetadata(locale, "privacy", "/privacy");
 }
 
-const SECTIONS = ["collect", "use", "display", "members", "rights", "retention"] as const;
+const SECTIONS = ["collect", "use", "display", "members", "storage", "rights", "retention"] as const;
 
 export default async function PrivacyPage() {
   const t = await getTranslations("Privacy");

@@ -147,6 +147,7 @@ export function BookingsAdmin() {
                     {!!b.totalPaise && <p className="tabular-nums">Total {formatINR(b.totalPaise)} · advance {formatINR(b.advancePaise ?? 0)}</p>}
                     {b.message && <p className="mt-1 text-[0.95rem] italic text-ink-soft">“{b.message}”</p>}
                     <NoteEditor booking={b} />
+                    {b.status !== "enquiry" && <a className="mt-1 inline-block text-[0.95rem]" href={`/api/pdf/booking/${b.id}`} target="_blank" rel="noopener">Confirmation PDF</a>}
                   </div>
                   <span className={`rounded border px-2 text-[0.85rem] font-semibold ${STYLE[b.status]}`}>{b.status}</span>
                 </div>

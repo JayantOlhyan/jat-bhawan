@@ -34,19 +34,20 @@ export function MembersAdmin() {
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[48rem] text-left text-[0.95rem]">
           <thead className="border-b border-line bg-sand/60">
-            <tr>{["Name", "Father", "Gotra", "Village", "Type", "Phone", "Listed", ""].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
+            <tr>{["Name", "No.", "Father", "Gotra", "Village", "Type", "Phone", "Listed", ""].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
           </thead>
           <tbody>
             {shown.map((m) => (
               <tr key={m.id} className="border-b border-line/60">
                 <td className="px-3 py-2"><span className="font-semibold">{m.name}</span>{m.nameHi && <span className="block text-ink-soft" lang="hi">{m.nameHi}</span>}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{m.memberNo ?? "—"}</td>
                 <td className="px-3 py-2">{m.fatherName}</td>
                 <td className="px-3 py-2">{m.gotra}</td>
                 <td className="px-3 py-2">{m.village}</td>
                 <td className="px-3 py-2">{TYPE_LABEL[m.memberType]}</td>
                 <td className="px-3 py-2">{m.phone ?? "—"} <span className="block text-[0.85rem] text-ink-soft">{m.phonePublic ? "public" : "private"}</span></td>
                 <td className="px-3 py-2">{m.consentDisplay ? "Yes" : "No"}</td>
-                <td className="px-3 py-2"><button type="button" className="btn btn-quiet min-h-9 px-3" onClick={() => setEditing(m)}>Edit</button></td>
+                <td className="px-3 py-2"><span className="flex gap-1"><button type="button" className="btn btn-quiet min-h-9 px-3" onClick={() => setEditing(m)}>Edit</button>{m.cardCode && <a className="btn btn-quiet min-h-9 px-3" href={`/api/pdf/member-card/${m.cardCode}`} target="_blank" rel="noopener">Card</a>}</span></td>
               </tr>
             ))}
           </tbody>

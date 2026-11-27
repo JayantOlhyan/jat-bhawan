@@ -139,6 +139,12 @@ export function DonationsAdmin() {
                       {d.receiptNo && (
                         <Link href={`/en/receipt/${d.id}`} target="_blank" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">Receipt</Link>
                       )}
+                      {d.receiptNo && (
+                        <a href={`/api/pdf/receipt/${d.id}`} target="_blank" rel="noopener" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">PDF</a>
+                      )}
+                      {d.status === "verified" && (
+                        <a href={`/api/pdf/certificate/${d.id}`} target="_blank" rel="noopener" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">सम्मान पत्र</a>
+                      )}
                       {d.status !== "void" && d.status !== "failed" && (
                         <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem] text-error" onClick={() => setVoiding(d)}>Void</button>
                       )}

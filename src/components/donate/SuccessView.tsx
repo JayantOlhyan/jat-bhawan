@@ -9,7 +9,7 @@ import { BrassRule } from "@/components/site/BrassRule";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { Link } from "@/i18n/navigation";
 import { ICONS } from "@/lib/brand";
-import { getRepos } from "@/lib/data";
+import { getRepos, isLive } from "@/lib/data";
 import type { Donation } from "@/lib/data/types";
 import { whatsappLink } from "@/lib/format";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -152,6 +152,12 @@ export function SuccessView() {
         <Link href={`/receipt/${d.id}`} className="btn btn-primary min-h-14 text-lg" data-testid="view-receipt">
           {t("viewReceipt")}
         </Link>
+        {isLive && d.status === "verified" && (
+          <div className="grid gap-(--space-sm) sm:grid-cols-2">
+            <a href={`/api/pdf/receipt/${d.id}`} target="_blank" rel="noopener" className="btn btn-outline min-h-12">{t("receiptPdf")}</a>
+            <a href={`/api/pdf/certificate/${d.id}`} target="_blank" rel="noopener" className="btn btn-outline min-h-12">{t("certificatePdf")}</a>
+          </div>
+        )}
         <a href={whatsappLink(shareText)} target="_blank" rel="noopener noreferrer" className="btn btn-outline min-h-14 text-lg">
           <LineIcon name="chat" className="size-6 text-success" />
           {t("share")}

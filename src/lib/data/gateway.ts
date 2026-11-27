@@ -6,6 +6,7 @@ import { adminSession, serviceClient } from "../supabase/server";
 import { BookingConflictError } from "./repos";
 import { QuoteError } from "./pricing";
 import { createSupabaseRepos, ForbiddenError } from "./supabase/repos";
+import { notifyBookingConfirmed, notifyDonationVerified, notifyMemberApproved } from "../notify";
 
 /**
  * The only door from the browser to the live database.
@@ -85,6 +86,16 @@ export async function repoCall(path: string, args: unknown[]): Promise<GatewayRe
         revalidatePath("/[locale]", "layout");
       }
     }
+    // Best-effort emails; never fail the action.
+    const first = args[0];
+    const rec = value as { id?: string; status?: string } | null;
+    const jobs: Promise<unknown>[] = [];
+    if (path === "donations.verify" && typeof first === "string") jobs.push(notifyDonationVerified(sb, first));
+    if (path === "donations.create" && rec?.id && rec.status === "verified") jobs.push(notifyDonationVerified(sb, rec.id));
+    if (path === "membership.approve" && typeof first === "string") jobs.push(notifyMemberApproved(sb, first));
+    if (path === "bookings.setStatus" && typeof first === "string" && args[1] === "confirmed") jobs.push(notifyBookingConfirmed(sb, first));
+    if (jobs.length) await Promise.allSettled(jobs);
+
     // Plain JSON across the wire.
     return { ok: true, value: value === undefined ? null : JSON.parse(JSON.stringify(value)) };
   } catch (e) {

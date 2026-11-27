@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/refund">
 
 export default async function RefundPage() {
   const t = await getTranslations("Refund");
-  const body = t.raw("body") as string[];
+  const body = Object.values(t.raw("body") as Record<string, string>);
   return (
     <>
       <PageHeader title={t("title")} />
