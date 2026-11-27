@@ -44,7 +44,18 @@ export async function adminSession(): Promise<AdminSession> {
   const sb = await sessionClient();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return { state: "anonymous" };
-  const { data: row } = await serviceClient().from("admins").select("user_id,email,role").eq("user_id", user.id).maybeSingle();
+  const svc = serviceClient();
+  let { data: row } = await svc.from("admins").select("user_id,email,role").eq("user_id", user.id).maybeSingle();
+  if (!row) {
+    // First-run bootstrap: while there are no admins at all, the login whose
+    // email matches BOOTSTRAP_ADMIN_EMAIL becomes the first super admin.
+    const boot = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
+    const email = user.email?.toLowerCase();
+    const { count } = await svc.from("admins").select("user_id", { count: "exact", head: true });
+    if (boot && email === boot && count === 0 && user.email_confirmed_at) {
+      ({ data: row } = await svc.from("admins").insert({ user_id: user.id, email, role: "super" }).select("user_id,email,role").single());
+    }
+  }
   if (!row) return { state: "not_admin", email: user.email ?? "" };
   const admin: AdminUser = { userId: row.user_id, email: row.email, role: row.role as AdminRole };
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
