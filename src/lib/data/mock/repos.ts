@@ -305,12 +305,14 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
         const current = all.find((b) => b.id === id);
         if (!current) throw new Error("Booking not found");
         if (status === "confirmed") {
-          const clash = all.find(
-            (b) => b.id !== id && b.status === "confirmed" && (b.resourceId ?? "") === (current.resourceId ?? "") &&
-              b.date <= (current.dateTo ?? current.date) && (b.dateTo ?? b.date) >= current.date && slotsClash(b.slot, current.slot) &&
-              (current.units ?? 1) + (b.units ?? 1) > (current.resourceId && current.resourceId !== "res-main-hall" ? 99 : 1),
-          );
-          if (clash) throw new BookingConflictError();
+          // Old sample bookings have no resource id: they belong to the main hall.
+          const rid = (b: Booking) => b.resourceId ?? "res-main-hall";
+          const capacity = extras.unitsOf(rid(current));
+          const used = all
+            .filter((b) => b.id !== id && b.status === "confirmed" && rid(b) === rid(current) &&
+              b.date <= (current.dateTo ?? current.date) && (b.dateTo ?? b.date) >= current.date && slotsClash(b.slot, current.slot))
+            .reduce((n, b) => n + (b.units ?? 1), 0);
+          if (used + (current.units ?? 1) > capacity) throw new BookingConflictError();
         }
         const next = { ...current, status };
         o.bookings[id] = next;

@@ -20,7 +20,7 @@ let browserRepos: (Repos & { reset(): void }) | null = null;
 
 export function getRepos(): Repos & { reset(): void } {
   if (isLive) {
-    if (typeof window === "undefined") return createRemoteRepos();
+    if (typeof window === "undefined") return createRemoteRepos({ server: true });
     return (browserRepos ??= createRemoteRepos());
   }
   if (typeof window === "undefined") {

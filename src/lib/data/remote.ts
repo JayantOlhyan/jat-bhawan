@@ -1,6 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "../supabase/env";
-import { repoCall } from "./gateway";
+import { publicRead, repoCall } from "./gateway";
 import { QuoteError } from "./pricing";
 import { BookingConflictError, type ChangeTopic, type Repos } from "./repos";
 
@@ -42,12 +42,13 @@ function startRealtime() {
   }, 30_000);
 }
 
-export function createRemoteRepos(): Repos & { reset(): void } {
+/** `server`: Server Components — public reads only, no cookies (keeps pages static). */
+export function createRemoteRepos(opts: { server?: boolean } = {}): Repos & { reset(): void } {
   const proxy = (repo: string) =>
     new Proxy({}, {
       get: (_t, method: string) => async (...args: unknown[]) => {
         const path = `${repo}.${method}`;
-        const res = await repoCall(path, args);
+        const res = opts.server ? await publicRead(path, args) : await repoCall(path, args);
         if (!res.ok) {
           if (res.code === "conflict") throw new BookingConflictError(res.error);
           if (res.code === "quote") throw new QuoteError("dates", res.error);

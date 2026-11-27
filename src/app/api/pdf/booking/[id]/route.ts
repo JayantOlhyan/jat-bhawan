@@ -9,5 +9,5 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/pdf/booking/[id
   const b = (await repos.bookings.list()).find((x) => x.id === id);
   if (!b) return notFound();
   const [resources, trust] = await Promise.all([repos.resources.list(), repos.trust.get()]);
-  return pdfResponse(BookingPdf({ b, resource: resources.find((r) => r.id === b.resourceId), trust }), `booking-${b.bookingNo ?? id}.pdf`, { private: true });
+  return pdfResponse(BookingPdf({ b, resource: resources.find((r) => r.id === b.resourceId) ?? (b.resourceId ? undefined : resources.find((r) => r.kind === "hall")), trust }), `booking-${b.bookingNo ?? id}.pdf`, { private: true });
 }

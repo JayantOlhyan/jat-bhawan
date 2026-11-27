@@ -57,6 +57,15 @@ const AFFECTS: Record<string, string[]> = {
 
 export type GatewayResult = { ok: true; value: unknown } | { ok: false; error: string; code?: "forbidden" | "conflict" | "quote" | "auth" };
 
+/**
+ * Server-side public reads (Server Components). No cookies are read, so
+ * public pages stay static/ISR. Only read-only public methods are allowed.
+ */
+export async function publicRead(path: string, args: unknown[]): Promise<GatewayResult> {
+  if (!isLive || !PUBLIC.has(path) || WRITES.test(path)) return { ok: false, error: "Unknown operation.", code: "forbidden" };
+  return dispatch(path, args, null);
+}
+
 export async function repoCall(path: string, args: unknown[]): Promise<GatewayResult> {
   if (!isLive) return { ok: false, error: "The live database is not configured." };
   if (!PUBLIC.has(path) && !ADMIN.has(path)) return { ok: false, error: "Unknown operation.", code: "forbidden" };
@@ -68,6 +77,10 @@ export async function repoCall(path: string, args: unknown[]): Promise<GatewayRe
     return { ok: false, error: session.state === "needs_mfa" ? "Finish 2-step sign-in first." : "Please sign in again.", code: "auth" };
   }
 
+  return dispatch(path, args, actor);
+}
+
+async function dispatch(path: string, args: unknown[], actor: import("./types").AdminUser | null): Promise<GatewayResult> {
   const sb = serviceClient();
   const repos = createSupabaseRepos(sb, actor) as unknown as Record<string, Record<string, (...a: unknown[]) => Promise<unknown>>>;
   const [repo, method] = path.split(".");

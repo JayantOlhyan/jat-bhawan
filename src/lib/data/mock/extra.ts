@@ -200,5 +200,7 @@ export function createMockExtras(deps: {
     });
   };
 
-  return { resources, membership, content, admin, verify, quote, requestBooking };
+  const unitsOf = (resourceId: string) => resourcesData.find((r) => r.id === resourceId)?.units ?? 1;
+
+  return { resources, membership, content, admin, verify, quote, requestBooking, unitsOf };
 }
