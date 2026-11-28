@@ -7,8 +7,10 @@
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
 
-# Demo: keep the whole site out of search engines (robots.txt + meta tags also say noindex).
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
+# One address for search engines: the netlify.app host (production only; deploy
+# previews use other hosts) sends everything to the real domain.
+[[redirects]]
+  from = "https://jat-bhawan.netlify.app/*"
+  to = "https://jat-samaj-najafgarh.in/:splat"
+  status = 301
+  force = true

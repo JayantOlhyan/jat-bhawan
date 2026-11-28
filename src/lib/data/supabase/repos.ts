@@ -7,6 +7,7 @@ import { serviceClient } from "../../supabase/server";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
+  InputError,
   type AdminDonationFilter,
   type FundTotals,
   type PublicDonationQuery,
@@ -34,6 +35,8 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
+    // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
+    if (/^Cannot verify|not found$/.test(res.error.message) || res.error.code === "23514") throw new InputError(res.error.message);
     throw new Error(res.error.message);
   }
   return res.data as T;
@@ -251,12 +254,12 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           const d = await getDonation(id);
           if (!d) throw new Error(`Donation ${id} not found`);
           if (d.status === "failed") return d;
-          throw new Error(`Cannot fail a ${d.status} donation`);
+          throw new InputError(`Cannot fail a ${d.status} donation`);
         }
         return toDonation(row);
       },
       async void(id, reason) {
-        if (!reason.trim()) throw new Error("A reason is required to void a donation");
+        if (!reason?.trim()) throw new InputError("A reason is required to void a donation");
         const row = check(await db.from("donations").update({ status: "void", void_reason: reason.trim() }).eq("id", id).select("*").maybeSingle());
         if (!row) throw new Error(`Donation ${id} not found`);
         return toDonation(row);

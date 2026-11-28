@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/PageHeader";
+import { SectionSchema } from "@/components/site/SectionSchema";
 import { getServerRepos } from "@/lib/data/server";
 import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
@@ -23,6 +24,7 @@ export default async function ContactPage() {
   ];
   return (
     <>
+      <SectionSchema section="contact" page="ContactPage" />
       <PageHeader title={t("title")} lead={t("lead")} scene="contact" />
       <div className="container-site pt-(--space-md)">
         <dl className="ledger-rows card-raised px-(--space-lg)">

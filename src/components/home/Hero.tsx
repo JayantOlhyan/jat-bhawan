@@ -35,11 +35,12 @@ export async function Hero() {
           </h1>
           <p className="lead mt-(--space-md) text-ink">{t("purpose")}</p>
           <div data-hero-sub className="mt-(--space-lg) flex flex-wrap gap-(--space-sm)">
-            <Link href="/donate" className="btn btn-primary px-(--space-xl) text-lg">
-              {t("donate")}
-            </Link>
-            <Link href="/hall" className="btn btn-outline bg-ivory/70 px-(--space-xl) text-lg">
+            {/* Hall first: families looking for a venue are most of the search traffic. */}
+            <Link href="/hall" className="btn btn-primary px-(--space-xl) text-lg">
               {t("bookHall")}
+            </Link>
+            <Link href="/donate" className="btn btn-outline bg-ivory/70 px-(--space-xl) text-lg">
+              {t("donate")}
             </Link>
           </div>
         </div>

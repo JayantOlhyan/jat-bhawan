@@ -5,7 +5,7 @@
  *    bookings, flagged is_sample (Admin → Dashboard → "Remove sample data").
  * Each table is filled only when it is empty, so running it twice is safe.
  *
- * Run: npx tsx --env-file=.env.local scripts/seed.ts [--samples]
+ * Run: npx tsx --env-file=.env.local scripts/seed.mts [--samples]
  */
 import { createClient } from "@supabase/supabase-js";
 import { SEED_BOOKINGS, SEED_COMMITTEE, SEED_DONATIONS, SEED_FUNDS, SEED_MEMBERS, SEED_TIERS, SEED_TRUST } from "../src/lib/data/seed";

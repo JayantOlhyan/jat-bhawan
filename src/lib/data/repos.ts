@@ -194,6 +194,14 @@ export interface BookingDetailsPatch {
   advancePaise?: number | null;
 }
 
+/** A request the data rules refuse (bad input or wrong state): a 4xx, not a server fault. */
+export class InputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InputError";
+  }
+}
+
 export class BookingConflictError extends Error {
   constructor(message = "That date and slot is already confirmed for another booking.") {
     super(message);

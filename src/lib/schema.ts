@@ -1,9 +1,7 @@
 import "server-only";
 import type { TrustSettings } from "./data/types";
+import { indianE164, real } from "./real";
 import { siteUrl } from "./site";
-
-/** Placeholder trust data is never published as structured data. */
-const real = (s?: string | null) => (s && !/placeholder|प्लेसहोल्डर|XXXX|example\.org/i.test(s) ? s : undefined);
 
 /** The postal parts that are known for certain; the street line is added once it is real. */
 function address(trust: TrustSettings, locale: string) {
@@ -18,21 +16,31 @@ function address(trust: TrustSettings, locale: string) {
   };
 }
 
-/** Organization for the Trust (home page). */
+/** Phone and email, each only once the office has supplied a real one. */
+function contact(trust: TrustSettings) {
+  const telephone = indianE164(trust.phone);
+  const email = real(trust.email);
+  return { ...(telephone ? { telephone } : {}), ...(email ? { email } : {}) };
+}
+
+/**
+ * The Trust (home page): a non-profit, so NGO as well as Organization. The other-language
+ * name and "Jat Samaj Najafgarh" (the domain's name) are alternate names, so searches for
+ * either resolve to this one entity.
+ */
 export function organizationSchema(trust: TrustSettings, locale: string) {
   const base = siteUrl();
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": ["NGO", "Organization"],
     "@id": `${base}/#organization`,
     name: locale === "hi" ? trust.nameHi : trust.nameEn,
-    alternateName: locale === "hi" ? trust.nameEn : trust.nameHi,
+    alternateName: [locale === "hi" ? trust.nameEn : trust.nameHi, "Jat Samaj Najafgarh", "जाट समाज नजफगढ़"],
     url: `${base}/${locale}`,
     logo: `${base}/icons/icon-512.png`,
     image: `${base}/brand/og.png`,
     address: address(trust, locale),
-    ...(real(trust.phone) ? { telephone: trust.phone } : {}),
-    ...(real(trust.email) ? { email: trust.email } : {}),
+    ...contact(trust),
     areaServed: { "@type": "Place", name: "Najafgarh, New Delhi" },
   };
 }
@@ -56,18 +64,54 @@ export function websiteSchema(locale: string, name: string) {
   };
 }
 
-/** The hall as an event venue (hall page). */
+/**
+ * The hall (hall page): an event venue that is also a local business, so it can be matched
+ * to its map listing, run by the Trust. Capacity, hours, geo and price are added here once
+ * the office confirms them (they are placeholders today, and schema never carries those).
+ */
 export function venueSchema(trust: TrustSettings, locale: string, name: string, description: string) {
+  const base = siteUrl();
+  const url = `${base}/${locale}/hall`;
+  return {
+    "@context": "https://schema.org",
+    "@type": ["EventVenue", "LocalBusiness"],
+    "@id": `${base}/#hall`,
+    name,
+    description,
+    url,
+    image: [`${base}/photos/building-front-2.webp`],
+    address: address(trust, locale),
+    ...contact(trust),
+    parentOrganization: { "@id": `${base}/#organization` },
+  };
+}
+
+/** Breadcrumb trail from the home page to a section page. */
+export function breadcrumbSchema(locale: string, homeName: string, crumbs: { name: string; path: string }[]) {
+  const base = siteUrl();
+  const items = [{ name: homeName, path: "" }, ...crumbs];
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((c, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: c.name,
+      item: `${base}/${locale}${c.path}`,
+    })),
+  };
+}
+
+/** The About or Contact page, both about the Trust. */
+export function webPageSchema(type: "AboutPage" | "ContactPage", locale: string, path: string, name: string) {
   const base = siteUrl();
   return {
     "@context": "https://schema.org",
-    "@type": "EventVenue",
+    "@type": type,
+    url: `${base}/${locale}${path}`,
     name,
-    description,
-    url: `${base}/${locale}/hall`,
-    image: `${base}/photos/building-front-2.webp`,
-    address: address(trust, locale),
-    ...(real(trust.phone) ? { telephone: trust.phone } : {}),
-    containedInPlace: { "@id": `${base}/#organization` },
+    inLanguage: locale === "hi" ? "hi-IN" : "en-IN",
+    isPartOf: { "@id": `${base}/#website` },
+    about: { "@id": `${base}/#organization` },
   };
 }

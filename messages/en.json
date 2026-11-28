@@ -540,5 +540,11 @@
       "washroom-doors": "Washroom doors on the hall floor",
       "elders": "Elders of the samaj at the Bhawan"
     }
+  },
+  "QuickBar": {
+    "label": "Quick contact",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "hall": "Check a date"
   }
 }

@@ -6,9 +6,18 @@
  */
 export const SITE_INDEXABLE = process.env.NEXT_PUBLIC_SITE_INDEXABLE === "true";
 
-/** Absolute site address: NEXT_PUBLIC_SITE_URL, else Netlify's URL, else localhost. */
+/**
+ * Absolute site address: NEXT_PUBLIC_SITE_URL, else Netlify's URL, else localhost.
+ * Once the site is indexable the real domain is required: falling back to the
+ * netlify.app host would put that host in every canonical, hreflang, sitemap
+ * and schema URL, so the build fails instead.
+ */
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || process.env.URL || "http://localhost:3000").replace(/\/$/, "");
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!explicit && SITE_INDEXABLE) {
+    throw new Error("NEXT_PUBLIC_SITE_URL must be set (e.g. https://jat-samaj-najafgarh.in) when NEXT_PUBLIC_SITE_INDEXABLE=true.");
+  }
+  return (explicit || process.env.URL || "http://localhost:3000").replace(/\/$/, "");
 }
 
 /** Public, indexable pages (both locales). Receipts, the payment success page and admin stay out. */

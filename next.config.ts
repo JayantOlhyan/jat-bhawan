@@ -36,12 +36,20 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // "/" always opens Hindi (localeDetection is off), so say so permanently (308) instead of the
+  // locale middleware's temporary 307: search engines then credit /hi rather than "/".
+  async redirects() {
+    return [{ source: "/", destination: "/hi", permanent: true }];
+  },
   async headers() {
     const indexable = process.env.NEXT_PUBLIC_SITE_INDEXABLE === "true";
     return [
       { source: "/:path*", headers: [...SECURITY_HEADERS, ...(indexable ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }])] },
       // Admin, API and the share-image template are never indexed.
       { source: "/(admin|api|og-template)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Receipts carry donor names and the success page is per payment: never indexed, even if linked from elsewhere.
+      { source: "/:locale(hi|en)/receipt/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/:locale(hi|en)/donate/success", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
 };

@@ -11,6 +11,8 @@ const SEO_KEYS = ["home", "donate", "donors", "hall", "gallery", "committee", "m
 type SeoKey = (typeof SEO_KEYS)[number];
 const isSeoKey = (k: MetaKey): k is SeoKey => (SEO_KEYS as readonly string[]).includes(k);
 
+const PRIVATE_KEYS: readonly MetaKey[] = ["success", "receipt", "notFound"];
+
 /** The share image (public/brand/og.png, made by `npm run og`). */
 export const OG_IMAGE = { url: "/brand/og.png", width: 1200, height: 630 } as const;
 
@@ -46,7 +48,8 @@ export async function pageMetadata(locale: string, key: MetaKey, path: string): 
       images: [image],
     },
     twitter: { card: "summary_large_image", title, description, images: [image] },
-    robots: pageRobots,
+    // Receipts (donor names), the per-payment success page and 404s are never indexed, launch or not.
+    robots: PRIVATE_KEYS.includes(key) ? { index: false, follow: false, nocache: true } : pageRobots,
     alternates: {
       canonical: url,
       languages: { hi: `/hi${path}`, en: `/en${path}`, "x-default": `/hi${path}` },

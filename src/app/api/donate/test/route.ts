@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
   const repos = createSupabaseRepos();
   const d = await repos.donations.get(id);
   if (!d || d.source !== "online") return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (d.status !== "created" && d.status !== "failed") return NextResponse.json({ error: `This donation is already ${d.status}` }, { status: 409 });
   if (outcome === "failure") {
     await repos.donations.markFailed(id);
     return NextResponse.json({ id, status: "failed" });

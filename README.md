@@ -46,6 +46,28 @@ Demo data lives in each viewer's browser (localStorage). Two different phones do
 
 CLI alternative: `npx netlify-cli deploy --build` (needs `netlify login` first).
 
+## Backend (Supabase, Razorpay, WhatsApp/SMS)
+Real backend, replacing the earlier browser-only mock. Supabase project **jat-bhawan-prod** (Jat Bhawan account, Mumbai, `geojuiasluxfdderhiar`).
+
+- **Database:** `supabase/migrations/*.sql` (already applied). Every table has RLS on with no public policies; the browser never reads tables. All access goes through the Next.js server with `SUPABASE_SECRET_KEY`.
+- **Data layer:** server code uses `getServerRepos()` (`src/lib/data/server.ts` → `src/lib/data/supabase/repos.ts`); browser code uses `getRepos()` (`src/lib/data/http/repos.ts`), which posts to `/api/rpc`. `src/lib/data/rpc.ts` lists every method the browser may call and whether it needs an admin.
+- **Live updates:** database triggers send a content-free ping on the Realtime channel `jb-changes`; open pages refetch.
+- **Receipt numbers:** `verify_donation()` in Postgres allocates `PREFIX/FY/0001` under a row lock: gap-free, no duplicates.
+- **Hall clashes:** a trigger refuses a confirmed booking that overlaps another (full day clashes with both halves).
+- **Admin:** Supabase Auth (email + password); an admin has `app_metadata.role = "admin"`. Admin can edit donations, bookings (rent, advance, notes, office entries), members and committee (with photos), **all website text** in Hindi and English (`/admin/content`), photos (`/admin/photos`), trust details, funds, tiers, payment mode and receipt settings (`/admin/settings`), and other admins (`/admin/admins`).
+- **Donations:** `/api/donate` → Razorpay order → Checkout → `/api/donate/verify` checks the signature; `/api/razorpay/webhook` catches payments whose browser closed. Manual UPI (QR + UTR, verified by the office) is a switch in Settings. Without Razorpay keys, development uses the built-in test dialog.
+- **E-receipts:** when a receipt is issued (online payment, office verify, cash/cheque entry) it is sent to the donor's mobile: WhatsApp Cloud API with the receipt PDF (`/api/receipts/[id]/pdf`, printed by headless Chromium), then MSG91 SMS with a link as the fallback. Every attempt is logged and shown per donation, with "Send receipt now".
+
+### First-time setup
+```bash
+# 1. .env.local: set SUPABASE_SECRET_KEY (Supabase → Project Settings → API Keys → Secret keys)
+npm run db:seed:samples          # photos + sample records (or: npm run db:seed for reference data only)
+npm run admin:create -- you@example.org 'a-long-password'
+npx playwright install chromium  # receipt PDFs in local dev
+npm run dev                      # http://localhost:3000/admin
+```
+Then add the Razorpay, WhatsApp and MSG91 variables from `.env.example` as each account is ready; Admin → Dashboard → Setup shows what is connected. On Netlify, set the same variables (plus `NEXT_PUBLIC_SITE_URL`).
+
 ## Data layer and the Supabase swap
 Pages and components use only the repository interfaces in [`src/lib/data/repos.ts`](src/lib/data/repos.ts), through `getRepos()` in [`src/lib/data/index.ts`](src/lib/data/index.ts). The steps to replace `MockRepos` with Supabase:
 

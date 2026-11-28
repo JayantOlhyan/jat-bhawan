@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { getAdmin } from "@/lib/admin-auth";
-import { BookingConflictError } from "@/lib/data/repos";
+import { BookingConflictError, InputError } from "@/lib/data/repos";
 import { callRepo, isRpcMethod, parsePublicArgs, REVALIDATES_SITE, RPC_METHODS } from "@/lib/data/rpc";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
 import type { Booking, Donation } from "@/lib/data/types";
@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     if (e instanceof BookingConflictError) return NextResponse.json({ error: e.message, code: "booking_conflict" }, { status: 409 });
     if (e instanceof ZodError) return NextResponse.json({ error: "Invalid input", code: "invalid" }, { status: 400 });
+    if (e instanceof InputError) return NextResponse.json({ error: e.message, code: "invalid" }, { status: 400 });
     console.error(`rpc ${method} failed:`, e);
     return NextResponse.json({ error: e instanceof Error ? e.message : "Server error" }, { status: 500 });
   }
