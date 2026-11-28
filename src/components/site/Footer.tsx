@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
 import { getServerRepos } from "@/lib/data/server";
 import { LineIcon } from "@/components/ui/LineIcon";
@@ -76,7 +77,11 @@ export async function Footer() {
         <div className="border-t border-ivory/25">
           <div className="container-site flex flex-col gap-(--space-2xs) py-(--space-md) text-sm text-ivory/90 md:flex-row md:justify-between md:gap-x-(--space-lg)">
             <span>{t("rights", { year: 2026 })}</span>
-            <span>{t("credit")}</span>
+            <span className="flex gap-(--space-md)">
+              <span>{t("credit")}</span>
+              {/* next/link, not the locale Link: /admin has no locale prefix. */}
+              <NextLink href="/admin/login" prefetch={false} rel="nofollow" className={linkCls}>{t("admin")}</NextLink>
+            </span>
           </div>
         </div>
       </footer>

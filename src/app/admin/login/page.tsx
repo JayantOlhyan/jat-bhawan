@@ -3,10 +3,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-const ERRORS: Record<string, string> = {
-  "1": "Wrong email or password. Try again.",
-  role: "This account is not an admin. Ask an existing admin to add you (Admin → Admins).",
-};
+const ERRORS: Record<string, string> = { "1": "Wrong password. Try again." };
 
 export default async function AdminLogin({ searchParams }: PageProps<"/admin/login">) {
   const { error } = await searchParams;
@@ -14,7 +11,7 @@ export default async function AdminLogin({ searchParams }: PageProps<"/admin/log
   const message = typeof error === "string" ? ERRORS[error] : undefined;
   return (
     <main className="container-site flex max-w-md flex-col py-16">
-      <h1 className="text-[2rem]">Admin sign in</h1>
+      <h1 className="text-[2rem]">Admin</h1>
       <hr className="rule-mark mt-2" />
       {missing && (
         <p role="alert" className="mt-6 rounded-md border border-error bg-error-tint p-3 text-error">
@@ -25,13 +22,11 @@ export default async function AdminLogin({ searchParams }: PageProps<"/admin/log
         <p role="alert" className="mt-6 rounded-md border border-error bg-error-tint p-3 text-error">{message}</p>
       )}
       <form method="post" action="/api/admin/login" className="card mt-6 space-y-4 p-6">
-        <div>
-          <label htmlFor="email" className="field-label">Email</label>
-          <input id="email" name="email" type="email" required autoComplete="username" className="field" />
-        </div>
+        {/* Lets password managers file the saved password under a name. */}
+        <input type="text" name="username" value="admin" autoComplete="username" readOnly hidden />
         <div>
           <label htmlFor="password" className="field-label">Password</label>
-          <input id="password" name="password" type="password" required autoComplete="current-password" className="field" />
+          <input id="password" name="password" type="password" required autoFocus autoComplete="current-password" className="field" />
         </div>
         <button type="submit" className="btn btn-primary w-full">Sign in</button>
       </form>

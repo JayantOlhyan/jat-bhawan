@@ -1,10 +1,12 @@
-// Creates (or promotes) an admin account. Needs SUPABASE_SECRET_KEY in .env.local.
-// Usage: node --env-file=.env.local scripts/create-admin.mjs you@example.org 'a-long-password'
+// Sets (or resets) the admin password. The admin signs in with the password only;
+// behind it is one Supabase Auth user with a fixed address (see src/lib/admin-account.ts).
+// Usage: npm run admin:create -- 'the-password'   (needs SUPABASE_SECRET_KEY in .env.local)
 import { createClient } from "@supabase/supabase-js";
 
-const [email, password] = process.argv.slice(2);
-if (!email || !password || password.length < 10) {
-  console.error("Usage: node --env-file=.env.local scripts/create-admin.mjs <email> <password, 10+ characters>");
+const email = process.env.ADMIN_ACCOUNT_EMAIL || "admin@jat-samaj-najafgarh.in";
+const password = process.argv[2];
+if (!password || password.length < 10) {
+  console.error("Usage: npm run admin:create -- '<password, 10+ characters>'");
   process.exit(1);
 }
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,9 +16,9 @@ if (!url || !key) {
   process.exit(1);
 }
 const auth = createClient(url, key, { auth: { persistSession: false } }).auth.admin;
-const { data, error } = await auth.createUser({ email, password, email_confirm: true, app_metadata: { role: "admin" } });
+const { error } = await auth.createUser({ email, password, email_confirm: true, app_metadata: { role: "admin" } });
 if (!error) {
-  console.log(`Admin created: ${data.user.email}`);
+  console.log("Admin password set. Sign in at /admin/login.");
   process.exit(0);
 }
 const { data: list } = await auth.listUsers({ perPage: 1000 });
@@ -25,9 +27,9 @@ if (!user) {
   console.error(error.message);
   process.exit(1);
 }
-const { error: e2 } = await auth.updateUserById(user.id, { password, app_metadata: { role: "admin" } });
+const { error: e2 } = await auth.updateUserById(user.id, { password, app_metadata: { role: "admin" }, ban_duration: "none" });
 if (e2) {
   console.error(e2.message);
   process.exit(1);
 }
-console.log(`Existing user promoted to admin (password updated): ${email}`);
+console.log("Admin password changed. Sign in at /admin/login.");

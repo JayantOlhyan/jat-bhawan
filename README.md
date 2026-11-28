@@ -54,7 +54,7 @@ Real backend, replacing the earlier browser-only mock. Supabase project **jat-bh
 - **Live updates:** database triggers send a content-free ping on the Realtime channel `jb-changes`; open pages refetch.
 - **Receipt numbers:** `verify_donation()` in Postgres allocates `PREFIX/FY/0001` under a row lock: gap-free, no duplicates.
 - **Hall clashes:** a trigger refuses a confirmed booking that overlaps another (full day clashes with both halves).
-- **Admin:** Supabase Auth (email + password); an admin has `app_metadata.role = "admin"`. Admin can edit donations, bookings (rent, advance, notes, office entries), members and committee (with photos), **all website text** in Hindi and English (`/admin/content`), photos (`/admin/photos`), trust details, funds, tiers, payment mode and receipt settings (`/admin/settings`), and other admins (`/admin/admins`).
+- **Admin:** password only. The footer's "Admin" link opens `/admin/login`; behind it is one Supabase Auth user with a fixed address (`src/lib/admin-account.ts`) and `app_metadata.role = "admin"`. Change the password at `/admin/password`. Admin can edit donations, bookings (rent, advance, notes, office entries), members and committee (with photos), **all website text** in Hindi and English (`/admin/content`), photos (`/admin/photos`), trust details, funds, tiers, payment mode and receipt settings (`/admin/settings`).
 - **Donations:** `/api/donate` → Razorpay order → Checkout → `/api/donate/verify` checks the signature; `/api/razorpay/webhook` catches payments whose browser closed. Manual UPI (QR + UTR, verified by the office) is a switch in Settings. Without Razorpay keys, development uses the built-in test dialog.
 - **E-receipts:** when a receipt is issued (online payment, office verify, cash/cheque entry) it is sent to the donor's mobile: WhatsApp Cloud API with the receipt PDF (`/api/receipts/[id]/pdf`, printed by headless Chromium), then MSG91 SMS with a link as the fallback. Every attempt is logged and shown per donation, with "Send receipt now".
 
@@ -62,7 +62,7 @@ Real backend, replacing the earlier browser-only mock. Supabase project **jat-bh
 ```bash
 # 1. .env.local: set SUPABASE_SECRET_KEY (Supabase → Project Settings → API Keys → Secret keys)
 npm run db:seed:samples          # photos + sample records (or: npm run db:seed for reference data only)
-npm run admin:create -- you@example.org 'a-long-password'
+npm run admin:create -- 'the-admin-password'   # sets or resets the admin password
 npx playwright install chromium  # receipt PDFs in local dev
 npm run dev                      # http://localhost:3000/admin
 ```

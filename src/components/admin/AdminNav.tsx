@@ -12,7 +12,7 @@ const ITEMS = [
   { href: "/admin/content", label: "Website text" },
   { href: "/admin/photos", label: "Photos" },
   { href: "/admin/settings", label: "Settings" },
-  { href: "/admin/admins", label: "Admins" },
+  { href: "/admin/password", label: "Password" },
 ];
 
 export function AdminNav({ email }: { email: string }) {
