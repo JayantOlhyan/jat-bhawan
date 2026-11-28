@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DemoBanner } from "@/components/site/DemoBanner";
 import { fontVariables } from "../fonts";
 import "../globals.css";
 
@@ -13,7 +12,6 @@ export default function AdminRootLayout({ children }: { children: React.ReactNod
   return (
     <html lang="en" className={`${fontVariables} overflow-x-clip`}>
       <body className="min-h-dvh overflow-x-clip bg-ivory">
-        <DemoBanner locale="en" />
         {children}
       </body>
     </html>

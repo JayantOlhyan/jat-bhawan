@@ -6,7 +6,6 @@ import Script from "next/script";
 import { routing } from "@/i18n/routing";
 import { pageRobots } from "@/lib/site";
 import { Analytics } from "@/components/site/Analytics";
-import { DemoBanner } from "@/components/site/DemoBanner";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { SiteMotion } from "@/components/motion/SiteMotion";
@@ -54,7 +53,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {t("skip")}
         </a>
         <NextIntlClientProvider>
-          <DemoBanner />
           <Header />
           <main id="main" className="flex-1">
             {children}
