@@ -176,7 +176,7 @@ export function HallCalendar({
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
           {(["available", "booked", "partial", "tentative"] as const).map((s) => (
             <li key={s} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-[0.7rem] ${STATUS_STYLE[s]}`}>
+              <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
                 {STATUS_MARK[s]}
               </span>
               {label(s)}

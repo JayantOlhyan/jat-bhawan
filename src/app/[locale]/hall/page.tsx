@@ -64,7 +64,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
           </PhotoGallery>
         </section>
         <section aria-labelledby="avail" className="min-w-0 lg:order-2">
-          <div className="card-raised p-(--space-md) sm:p-(--space-lg)">
+          <div className="card-raised p-(--space-md) max-[23rem]:px-(--space-xs) sm:p-(--space-lg)">
             <h2 id="avail" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("calendarTitle")}</h2>
             <BrassRule className="mt-(--space-sm)" />
             <p className="mt-(--space-sm) mb-(--space-md) text-center text-ink-soft">{t("enquiryLead")}</p>

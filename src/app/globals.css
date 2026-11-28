@@ -228,6 +228,8 @@
   body { background: #fff; }
 }
 
+/* Past 1920px the art box stops widening and stays centred (Hero.tsx), so on 2560px and ultra-wide
+ * screens the building keeps its place beside the text instead of drifting to the far edge. */
 /* Hero planes: every layer is a box in the fg image's own aspect (2880 × 1621), sized and
  * cropped like object-cover, anchored right and 80% down, so the art and its glows line up. */
 .hero-art { container-type: size; }

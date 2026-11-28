@@ -44,7 +44,7 @@ export function TestPaymentDialog({
     <dialog
       ref={ref}
       aria-labelledby="pay-title"
-      className="well m-auto w-[min(30rem,calc(100vw-2rem))] p-0 text-ink"
+      className="well m-auto max-h-[calc(100dvh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto p-0 text-ink"
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onCancel();
