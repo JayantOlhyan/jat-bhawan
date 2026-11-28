@@ -63,6 +63,8 @@ for (const locale of ["hi", "en"] as const) {
 }
 
 test("a donor who types in the other script is shown in the page's script", async ({ page }) => {
+  // Submits a donation: only against a throwaway database (see smoke.spec.ts).
+  test.skip(process.env.E2E_ALLOW_WRITES !== "1", "writes to the database");
   await page.goto("/hi/donate?sim=0");
   await page.getByRole("radio", { name: "₹2,100" }).click();
   await page.getByLabel(/^पूरा नाम/).fill("Amit Dahiya");

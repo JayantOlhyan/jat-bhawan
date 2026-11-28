@@ -8,6 +8,7 @@ import { pageRobots } from "@/lib/site";
 import { Analytics } from "@/components/site/Analytics";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
+import { PageTransition } from "@/components/motion/PageTransition";
 import { SiteMotion } from "@/components/motion/SiteMotion";
 import { fontVariables } from "../fonts";
 import "../globals.css";
@@ -59,6 +60,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           </main>
           <Footer />
           <SiteMotion />
+          <PageTransition />
           <Analytics />
         </NextIntlClientProvider>
       </body>

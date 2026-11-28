@@ -70,13 +70,21 @@ export function DonateForm({
     shouldFocusError: false,
   });
 
-  // On a failed submit, focus the first invalid field in page order, once the errors have rendered.
   const formRef = useRef<HTMLFormElement>(null);
-  const [invalidSubmits, setInvalidSubmits] = useState(0);
-  const focusFirstError = () => setInvalidSubmits((n) => n + 1);
+  // After a failed submit, focus the first field in error. The error markers can paint a render
+  // after onInvalid runs (react-hook-form updates its errors on its own schedule), so wait until
+  // one is on screen rather than looking once and finding nothing.
+  const errorCount = Object.keys(errors).length;
+  const [focusPending, setFocusPending] = useState(0);
+  const handled = useRef(0);
+  const focusFirstError = () => setFocusPending((n) => n + 1);
   useEffect(() => {
-    if (invalidSubmits) formRef.current?.querySelector<HTMLElement>("[aria-invalid=\"true\"]")?.focus();
-  }, [invalidSubmits]);
+    if (!focusPending || handled.current === focusPending) return;
+    const el = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!el) return;
+    handled.current = focusPending;
+    el.focus();
+  }, [focusPending, errorCount]);
 
   const amount = useWatch({ control, name: "amountRupees" });
   const fundId = useWatch({ control, name: "fundId" });

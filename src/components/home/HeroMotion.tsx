@@ -25,7 +25,7 @@ export function HeroMotion() {
       if (intro) {
         const tl = gsap.timeline({ defaults: { ease: EASE.enter } });
         if (desktop) {
-          const split = SplitText.create(q("[data-hero-title] > span.block"), { type: "lines", mask: "lines", linesClass: "hero-line" });
+          const split = SplitText.create(q("[data-hero-title] > span.block"), { type: "lines", mask: "lines", linesClass: "hero-line", aria: "none" });
           tl.from(split.lines, { yPercent: 105, duration: DUR.medium, stagger: STAGGER.lines });
         }
         tl.from(q("[data-hero-sub]"), { y: 16, opacity: 0, duration: DUR.medium, stagger: STAGGER.cards, clearProps: "opacity,transform" }, desktop ? "-=0.35" : 0);

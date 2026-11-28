@@ -1,13 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SEED_DONATIONS } from "../../src/lib/data/seed/donations";
 
-const ADMIN_PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "e2e-demo-pass";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 const sampleReceiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
 
 const ROUTES = [
   "", "/donate", "/donate/success", `/receipt/${sampleReceiptId}`, "/donors", "/gallery", "/members",
   "/committee", "/hall", "/about", "/contact", "/privacy", "/terms", "/refund",
 ];
+
+/**
+ * These tests create donations and bookings. The app now runs on the live Supabase project, so
+ * they would put test donors on the real wall: they run only against a throwaway database, with
+ * E2E_ALLOW_WRITES=1 (and E2E_ADMIN_PASSWORD for the admin ones).
+ */
+const WRITES = process.env.E2E_ALLOW_WRITES === "1";
+const writeSkip = "writes to the database: set E2E_ALLOW_WRITES=1 against a throwaway project";
 
 function trackErrors(page: Page) {
   const errors: string[] = [];
@@ -25,8 +33,6 @@ for (const locale of ["hi", "en"]) {
       const res = await page.goto(`/${locale}${route}?sim=0`);
       expect(res?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      // The demo notice is in the page's own language only.
-      await expect(page.getByRole("note").first()).toContainText(locale === "hi" ? "डेमो साइट" : "Demo site");
       await page.waitForLoadState("networkidle");
       expect(errors).toEqual([]);
     });
@@ -59,6 +65,7 @@ async function fillDonateForm(page: Page, name: string) {
 }
 
 test("donate → test success → receipt, visible live in another tab", async ({ context }) => {
+  test.skip(!WRITES, writeSkip);
   const watcher = await context.newPage();
   await watcher.goto("/en?sim=0");
   await expect(watcher.getByTestId("ticker")).toBeVisible();
@@ -99,6 +106,7 @@ test("donate → test success → receipt, visible live in another tab", async (
 });
 
 test("a failed payment never shows on the wall or ticker", async ({ page }) => {
+  test.skip(!WRITES, writeSkip);
   await page.goto("/en/donate?sim=0");
   const name = `Failed Payer ${Date.now() % 100000}`;
   await fillDonateForm(page, name);
@@ -117,12 +125,13 @@ test("a failed payment never shows on the wall or ticker", async ({ page }) => {
 async function adminLogin(page: Page) {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
-  await page.getByLabel("Demo password").fill(ADMIN_PASSWORD);
+  await page.getByLabel("Password").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
 
 test("admin offline donation appears on the public wall", async ({ page }) => {
+  test.skip(!WRITES, writeSkip);
   await adminLogin(page);
   await page.goto("/admin/donations");
   await page.getByTestId("add-offline").click();
@@ -143,6 +152,7 @@ test("admin offline donation appears on the public wall", async ({ page }) => {
 });
 
 test("confirming a booking blocks the date on /hall; a clashing confirm is rejected", async ({ page }) => {
+  test.skip(!WRITES, writeSkip);
   // 1. A public enquiry for 20 Dec 2026 (evening) — the seed already has another enquiry for that slot.
   await page.goto("/en/hall");
   await page.getByLabel(/^Date/).fill("2026-12-20");
