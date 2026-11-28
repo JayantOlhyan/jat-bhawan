@@ -24,7 +24,10 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_HERO_BUILDING: heroBuilding },
   // Headless Chromium for receipt PDFs: load from node_modules at run time, and ship its binary.
   serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
-  outputFileTracingIncludes: { "/api/receipts/[id]/pdf": ["./node_modules/@sparticuz/chromium/bin/**"] },
+  // Ship the whole playwright-core package: it reads browsers.json at run time, which tracing misses.
+  outputFileTracingIncludes: {
+    "/api/receipts/\\[id\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./node_modules/playwright-core/**"],
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
