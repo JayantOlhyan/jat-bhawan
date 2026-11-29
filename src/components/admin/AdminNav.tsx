@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 const ITEMS = [
   { href: "/admin", label: "Dashboard" },
@@ -17,11 +18,27 @@ const ITEMS = [
 
 export function AdminNav({ email }: { email: string }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  // On phones the sections scroll sideways: keep the current one in view.
+  useEffect(() => {
+    const nav = navRef.current;
+    const cur = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && cur && nav.scrollWidth > nav.clientWidth) {
+      const left = cur.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
+      nav.scrollLeft = left - (nav.clientWidth - cur.offsetWidth) / 2;
+    }
+  }, [pathname]);
   return (
     <header className="border-b border-line bg-surface">
-      <div className="container-site flex max-w-7xl flex-wrap items-center gap-2 py-2">
-        <span className="mr-4 font-serif text-lg">Jat Bhawan admin</span>
-        <nav aria-label="Admin" className="flex flex-1 flex-wrap gap-1">
+      {/* Phones: title and actions on one row, the sections as a single swipeable row under them.
+          ≥ 1024px: everything on one wrapping row. */}
+      <div className="container-site flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 py-2">
+        <span className="mr-auto font-serif text-lg lg:mr-4">Jat Bhawan admin</span>
+        <nav
+          ref={navRef}
+          aria-label="Admin"
+          className="order-last -mx-(--gutter) flex w-[calc(100%+2*var(--gutter))] gap-1 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:thin] lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0"
+        >
           {ITEMS.map((i) => {
             const active = i.href === "/admin" ? pathname === "/admin" : pathname.startsWith(i.href);
             return (
@@ -29,17 +46,17 @@ export function AdminNav({ email }: { email: string }) {
                 key={i.href}
                 href={i.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-md px-3 no-underline hover:bg-sand ${active ? "bg-sand font-semibold text-maroon" : "text-ink"}`}
+                className={`inline-flex min-h-11 shrink-0 items-center rounded-md px-3 whitespace-nowrap no-underline hover:bg-sand ${active ? "bg-sand font-semibold text-maroon" : "text-ink"}`}
               >
                 {i.label}
               </Link>
             );
           })}
         </nav>
-        <span className="text-sm text-ink-soft">{email}</span>
-        <a href="/hi" className="btn btn-quiet" target="_blank" rel="noopener">View site</a>
+        <span className="max-w-full truncate text-sm text-ink-soft max-md:hidden">{email}</span>
+        <a href="/hi" className="btn btn-quiet max-sm:px-3" target="_blank" rel="noopener">View site</a>
         <form method="post" action="/api/admin/logout">
-          <button type="submit" className="btn btn-quiet">Sign out</button>
+          <button type="submit" className="btn btn-quiet max-sm:px-3">Sign out</button>
         </form>
       </div>
     </header>

@@ -16,7 +16,6 @@ export async function Footer() {
   const tn = await getTranslations("Nav");
   const tm = await getTranslations("Meta");
   const tc = await getTranslations("Common");
-  const th = await getTranslations("Home");
   const trust = await getServerRepos().trust.get();
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
@@ -30,21 +29,21 @@ export async function Footer() {
         <div className="container-site grid gap-(--space-xl) pt-(--space-2xl) pb-(--space-xl) lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-(--gap-columns)">
           <address className="not-italic">
             <div className="flex items-center gap-(--space-sm)">
-              <SiteLogo letter={th("titleLine1").slice(0, 1)} size={48} tone="ivory" />
+              <SiteLogo size={48} tone="ivory" />
               <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
             </div>
-            <ul className="mt-(--space-lg) space-y-(--space-xs) text-[1.02rem]">
-              <li className="flex gap-(--space-sm)">
+            <ul className="mt-(--space-lg) space-y-(--space-2xs) text-[1.02rem]">
+              <li className="flex items-start gap-(--space-sm)">
                 <LineIcon name="pin" className="mt-1 size-5 shrink-0 text-brass-light" />
                 <span><span className="sr-only">{t("address")}: </span><PlaceholderText text={pick(locale, trust.addressHi, trust.addressEn)} /></span>
               </li>
-              <li className="flex gap-(--space-sm)">
-                <LineIcon name="phone" className="mt-1 size-5 shrink-0 text-brass-light" />
-                <span><span className="sr-only">{t("phone")}: </span><a href={`tel:${trust.phone}`} className="text-ivory">{trust.phone}</a></span>
+              <li className="flex items-center gap-(--space-sm)">
+                <LineIcon name="phone" className="size-5 shrink-0 text-brass-light" />
+                <span className="min-w-0"><span className="sr-only">{t("phone")}: </span><a href={`tel:${trust.phone}`} className="inline-flex min-h-11 items-center text-ivory">{trust.phone}</a></span>
               </li>
-              <li className="flex gap-(--space-sm)">
-                <LineIcon name="mail" className="mt-1 size-5 shrink-0 text-brass-light" />
-                <span><span className="sr-only">{t("email")}: </span><a href={`mailto:${trust.email}`} className="text-ivory">{trust.email}</a></span>
+              <li className="flex items-center gap-(--space-sm)">
+                <LineIcon name="mail" className="size-5 shrink-0 text-brass-light" />
+                <span className="min-w-0"><span className="sr-only">{t("email")}: </span><a href={`mailto:${trust.email}`} className="inline-flex min-h-11 items-center text-ivory break-all">{trust.email}</a></span>
               </li>
             </ul>
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${linkCls} mt-(--space-xs) font-semibold underline`}>

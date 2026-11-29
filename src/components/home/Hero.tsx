@@ -36,17 +36,17 @@ export async function Hero() {
           <p className="lead mt-(--space-md) text-ink">{t("purpose")}</p>
           <div data-hero-sub className="mt-(--space-lg) flex flex-wrap gap-(--space-sm)">
             {/* Hall first: families looking for a venue are most of the search traffic. */}
-            <Link href="/hall" className="btn btn-primary px-(--space-xl) text-lg">
+            <Link href="/hall" className="btn btn-primary px-(--space-xl) text-lg max-sm:w-full">
               {t("bookHall")}
             </Link>
-            <Link href="/donate" className="btn btn-outline bg-ivory/70 px-(--space-xl) text-lg">
+            <Link href="/donate" className="btn btn-outline bg-ivory/70 px-(--space-xl) text-lg max-sm:w-full">
               {t("donate")}
             </Link>
           </div>
         </div>
       </div>
 
-      <div data-hero-art className="hero-art pointer-events-none relative aspect-[4/3] w-full sm:aspect-[16/10] lg:absolute lg:inset-0 lg:aspect-auto">
+      <div data-hero-art className="hero-art pointer-events-none relative aspect-[4/3] w-full sm:aspect-[16/10] lg:absolute lg:inset-y-0 lg:inset-x-[max(0px,calc((100%-1920px)/2))] lg:w-auto lg:aspect-auto">
         <div data-hero-tilt className="absolute inset-0">
           <div data-hero-mid className="hero-plane">
             {heroBuilding ? (

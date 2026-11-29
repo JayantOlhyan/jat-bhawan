@@ -69,9 +69,9 @@ export function DonorWall({
   return (
     <div>
       {/* Tier counts */}
-      <ul className="mb-6 flex flex-wrap gap-2" aria-label={t("tier")}>
+      <ul className="mb-6 flex flex-wrap gap-(--space-xs) max-sm:text-sm" aria-label={t("tier")}>
         {[...tiers.map((tier) => ({ id: tier.id, name: pick(locale, tier.nameHi, tier.nameEn) })), { id: "private", name: t("privateGroup") }].map((x) => (
-          <li key={x.id} className="rounded-(--radius-pill) border border-line bg-surface px-(--space-sm) py-(--space-2xs) text-[0.95rem]">
+          <li key={x.id} className="rounded-(--radius-pill) border border-line bg-surface px-(--space-sm) py-(--space-2xs) sm:text-[0.95rem]">
             <span className="font-medium">{x.name}</span>: <span className="tabular-nums">{t("count", { count: data.counts[x.id] ?? 0 })}</span>
           </li>
         ))}

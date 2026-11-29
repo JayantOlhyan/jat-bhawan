@@ -219,6 +219,22 @@
   background: linear-gradient(90deg, transparent, rgb(255 236 190 / 0.65), transparent);
 }
 
+/* Page transition (PageTransition.tsx): the logo draws itself in one line in 0.5s. */
+.page-transition { animation: pt-in 80ms linear both; }
+.page-transition-lift { animation: pt-out 180ms var(--ease-out) both; }
+.page-transition-logo .pt-ring,
+.page-transition-logo .pt-disc { stroke-dasharray: 1; stroke-dashoffset: 1; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-linecap: round; }
+.page-transition-logo .pt-ring { animation: pt-draw 260ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.page-transition-logo .pt-disc { animation: pt-draw 200ms cubic-bezier(0.65, 0, 0.35, 1) 60ms forwards; }
+.page-transition-logo .pt-fill { opacity: 0; animation: pt-fade 120ms ease-out 200ms forwards; }
+.page-transition-logo .pt-letter { fill: transparent; stroke-dasharray: 260; stroke-dashoffset: 260; animation: pt-letter-draw 190ms ease-in-out 240ms forwards, pt-letter-fill 100ms ease-out 400ms forwards; }
+@keyframes pt-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pt-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes pt-draw { to { stroke-dashoffset: 0; } }
+@keyframes pt-fade { to { opacity: 1; } }
+@keyframes pt-letter-draw { to { stroke-dashoffset: 0; } }
+@keyframes pt-letter-fill { to { fill: var(--color-ivory); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
@@ -228,6 +244,8 @@
   body { background: #fff; }
 }
 
+/* Past 1920px the art box stops widening and stays centred (Hero.tsx), so on 2560px and ultra-wide
+ * screens the building keeps its place beside the text instead of drifting to the far edge. */
 /* Hero planes: every layer is a box in the fg image's own aspect (2880 × 1621), sized and
  * cropped like object-cover, anchored right and 80% down, so the art and its glows line up. */
 .hero-art { container-type: size; }
