@@ -9,6 +9,9 @@ import { indianE164 } from "@/lib/real";
 import { QuickBar } from "./QuickBar";
 import { SiteLogo } from "./SiteLogo";
 
+/** The studio that built and maintains the site. */
+const STUDIO_URL = "https://jayant-systems.online";
+
 /** Maroon footer, ivory text: the Trust, its address and phone, the links, the policies, the credit. */
 export async function Footer() {
   const locale = (await getLocale()) as AppLocale;
@@ -50,7 +53,7 @@ export async function Footer() {
               {tc("openMaps")}
             </a>
           </address>
-          <div className="grid gap-(--space-lg) border-t border-ivory/25 pt-(--space-lg) min-[25rem]:grid-cols-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-(--gap-columns)">
+          <div className="grid gap-(--space-lg) grid-cols-2 gap-x-(--space-md) border-t border-ivory/25 pt-(--space-lg) lg:border-t-0 lg:border-l lg:pt-0 lg:pl-(--gap-columns)">
             <nav aria-label={t("quickLinks")}>
               <p className="text-sm font-semibold text-brass-light">{t("quickLinks")}</p>
               <ul className="mt-(--space-xs)">
@@ -74,12 +77,27 @@ export async function Footer() {
           </div>
         </div>
         <div className="border-t border-ivory/25">
-          <div className="container-site flex flex-col gap-(--space-2xs) py-(--space-md) text-sm text-ivory/90 md:flex-row md:justify-between md:gap-x-(--space-lg)">
-            <span>{t("rights", { year: 2026 })}</span>
-            <span className="flex gap-(--space-md)">
-              <span>{t("credit")}</span>
+          <div className="container-site flex flex-col gap-x-(--space-lg) gap-y-(--space-2xs) py-(--space-sm) text-sm text-ivory/90 md:flex-row md:items-center md:justify-between">
+            <span className="py-(--space-2xs)">{t("rights", { year: 2026 })}</span>
+            <span className="flex flex-wrap items-center gap-x-(--space-md)">
+              <span className="inline-flex items-center gap-1">
+                {t("credit")}{" "}
+                {/* The studio's name stays in Latin script in both languages. */}
+                <a
+                  href={STUDIO_URL}
+                  target="_blank"
+                  rel="noopener"
+                  lang="en"
+                  className={`${linkCls} font-semibold underline`}
+                >
+                  Jayant Systems
+                </a>
+              </span>
+              <span aria-hidden="true" className="h-4 w-px bg-ivory/30" />
               {/* next/link, not the locale Link: /admin has no locale prefix. */}
-              <NextLink href="/admin/login" prefetch={false} rel="nofollow" className={linkCls}>{t("admin")}</NextLink>
+              <NextLink href="/admin/login" prefetch={false} rel="nofollow" className={`${linkCls} text-ivory/75`}>
+                {t("admin")}
+              </NextLink>
             </span>
           </div>
         </div>
