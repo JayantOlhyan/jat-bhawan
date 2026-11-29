@@ -160,3 +160,40 @@ From `reference/jat-bhawan-photo-based-assets/`, matched to its `layout-previews
 - Note: Next caches optimized images by URL. Replacing a file under the same name needs `.next/cache/images` cleared (a fresh deploy does this).
 - Lighthouse mobile after this change: `/hi` Performance 79–84 (LCP 4.6–5.7 s simulated; observed ~0.1 s), A11y 100, CLS 0; `/hi/hall` 100. The façade is now the phone LCP and the simulation charges it with every font and script fetched first. **Decision (Nov 2026): accepted for the demo**, to keep the hero as in `hero-mobile`. Revisit before launch: a smaller building on phones would bring text back as the LCP.
 - Hero simplified (Nov 2026): the diya row, the marigold strand and their flicker glows are removed from the home hero; the building is the main art (box 43% / 15%, 56% × 79% of the plane, base at the hero's bottom edge; centred at x ≈ 0.71 below 1024 px). Parallax keeps the sky (0.2×) and the building (0.5×) plus the desktop tilt. The share image matches: title and rule on the left, the façade alone on the right, resting on the bottom edge (diya row and strand removed; they return only in the no-façade fallback with the arch).
+
+
+## Brand and Instagram extension — 29 November 2026
+
+This file remains the canonical design specification. Existing sections describe historical passes; current code in `src/app/globals.css`, `src/app/fonts.ts`, `src/components/site/SiteLogo.tsx` and `src/lib/brand.ts` supplies implementation truth. [Visual board](../../design/brand-board.html) · [handover index](../brand-instagram/README.md). Status: proposed identity extension, no committee sign-off. Existing site is unchanged.
+
+### Direction and constraints
+
+Hindi-first, recognizable local architecture, dignified community communication and legibility for a phone-first audience. Primary action is understanding the hall enquiry process. The main risk is publishing unverified facts with polished artwork, so creative avoids capacity, rates, legal/tax claims and fabricated proof. Use actual building photography; the illustrated/AI-assisted hero is not used in this social pack.
+
+### Logo rules
+
+Extend the current maroon disc + brass ring + ज with the project's jharokha arch as an optional internal architectural frame. New SVG artwork is a proposal, not a replacement for an official trust seal. Primary horizontal lockup is bilingual; stacked for centered portrait applications; icon only for circular avatars. Primary/reverse and monochrome variants live in `design/instagram/logos`. Clear space: at least 16/128 of icon height all around; 1/4 of icon height around full lockups. Minimum icon 32 px digitally (use 44 px where space allows); horizontal 320 px, stacked 240 px. Below these sizes use icon only. Print minimum size must be proofed with the selected stock/process; no untested mm minimum is asserted.
+
+Never stretch, rotate, crop the ring, change glyph, use brass letters on ivory, add bevel/shadow, put over a busy photo, or represent the mark as a registered seal. Use supplied reverse on a solid maroon plate; monochrome for one-ink applications. SVG outputs contain outlined letterforms for portable rendering; editable text source and original licensed fonts are also delivered.
+
+### Social colour and type
+
+Reuse ivory #F7F1E6 (247,241,230), maroon #7A1F1F (122,31,31), brass #B08D57 (176,141,87), ink #1E1A17 (30,26,23), sand #E9DCC4 (233,220,196), surface #FBF7EF (251,247,239). Main poster target proportions: ivory/surface 60%, real photograph 25%, maroon 10%, brass up to 5%; announcement/support may reverse to a maroon ground with ivory text. No discount price is invented in the promo template. CMYK N/A for this digital pack; request a printer ICC profile before conversion.
+
+Tiro Devanagari Hindi regular 400 for major headlines, Mukta regular 400 and semibold 600 for body/subtitles/labels. No accent font. Source: Google Fonts `ofl/mukta` and `ofl/tirodevanagarihindi`; original TTFs and full SIL OFL licences in `design/instagram/fonts`. Website uses next/font-generated self-hosted subsets; social templates use bundled original files offline. Fallbacks: Noto Serif Devanagari/Georgia for headings, Noto Sans Devanagari/system sans for body; do not approve fallback output in place of the selected fonts.
+
+At 1080 px artwork width: feed headline 78 px/1.35, story headline 86 px/1.35; body 38 px/1.55; label 30 px; footer 26 px. Titles 2–3 short lines, left-aligned, tracking 0; no artificial bold or condensed Hindi. Reel subtitles 52 px/1.45 minimum. Website retains existing responsive type and 17 px body. A correct Hindi example is “हॉल की जानकारी”; incorrect examples include broken conjuncts, stretched text, 3+ tiny subtitle lines or letter-spacing that separates matras. Test phone previews before publishing.
+
+### Composition, imagery and components
+
+Feed masters 1080×1350, stories/Reel covers 1080×1920. Grid: 80 px feed outer inset, 24 px base rhythm; 380 px feed photos and 420 px story photos; story 90 px horizontal inset with core content between y=300–1450. Building photos keep straight verticals, daylight white balance and unaltered facilities; crop deliberately without implying a wider room. Arch crop is an architectural accent, not a mask on every image. Original line pictograms have round caps, one consistent stroke and no emoji. No stock visitors, fake events or AI testimonial portraits. AI concept work must be labelled when it could be mistaken for actual facilities; this pack uses real photos only.
+
+Logo at upper left inside safe area, footer locality at bottom feed inset; no watermark over people or signs. Poster one headline + one supporting idea + one CTA. Carousel cover promises the guide, interior provides 4 questions, final explains the next step and enquiry boundary. Story and feedback layouts follow the same tokens. No invented quote appears in the feedback invitation.
+
+CTA maroon/ivory pair; button-like shapes in artwork are visual prompts, not clickable controls. HTML review board includes actual file links and visible browser focus. Web states/motion remain specified above; this pack adds no live app controls or animation. On narrow review screens swatches wrap and creative previews stack; production canvases retain their exact export dimensions. Reduced motion: no animation in the board or templates.
+
+### Contrast and validation
+
+Measured pairs are recorded in `docs/brand-instagram/VERIFICATION.md`; intended small-text pairs must reach 4.5:1. Use ink or maroon on ivory; ivory on maroon. Brass is decorative on ivory, not body text. Do not communicate booking status by colour alone. Actual render/font/overflow checks, asset dimensions and limitations are recorded in the verification file; historical Lighthouse results above are not reruns for this handover.
+
+Change log: 2026-11-29 — social identity rules, bilingual logo exports, eight highlight covers, 13 editable creative templates, board, copy and handover documentation prepared. Approval pending.

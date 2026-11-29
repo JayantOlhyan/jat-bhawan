@@ -81,3 +81,7 @@ Pages and components use only the repository interfaces in [`src/lib/data/repos.
 8. **Revisit Cache Components** for the public pages (see PLAN.md).
 
 No page or component changes are needed for the swap.
+
+## Brand and Instagram assets
+
+[Visual board](design/brand-board.html) · [asset handover](docs/brand-instagram/README.md) · [full checklist status](docs/brand-instagram/CHECKLIST.md). Editable logo SVGs, eight highlight covers, 13 creative templates and PNG exports preserve the existing website identity. Committee approval, real business facts, publication rights and live Instagram setup remain pending.
