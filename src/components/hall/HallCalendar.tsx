@@ -77,7 +77,9 @@ export function HallCalendar({
   const slotLabel = (list: PublicBookingDay[]) =>
     list.map((e) => `${t(`slots.${e.slot}`)}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`).join(", ");
 
-  const moveTo = (key: string) => {
+  const moveTo = (target: string) => {
+    // Past days are disabled and can't hold focus; stop at today rather than dropping focus to <body>.
+    const key = target < today ? today : target;
     const [y, m] = key.split("-").map(Number);
     if (y !== year || m - 1 !== month) onMonthChange(y, m - 1);
     onFocusDay(key);

@@ -1,8 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { LOGO_LETTER } from "@/components/site/SiteLogo";
 
 /** How long the logo takes to draw itself; the next page is shown only after this. */
 const DRAW_MS = 500;
@@ -22,8 +22,6 @@ type Phase = "idle" | "drawing" | "lifting";
  * sites, same-page anchors, /admin, and for anyone who has asked their device for reduced motion.
  */
 export function PageTransition() {
-  const t = useTranslations("Home");
-  const letter = t("titleLine1").slice(0, 1);
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
   const [isPending, startTransition] = useTransition();
@@ -97,22 +95,23 @@ export function PageTransition() {
       className={`page-transition fixed inset-0 z-[1000] flex items-center justify-center bg-ivory ${phase === "lifting" ? "page-transition-lift" : ""}`}
     >
       <svg viewBox="0 0 120 120" className="page-transition-logo size-28 sm:size-32" fill="none">
-        {/* Outer brass ring, then the maroon disc's edge, each drawn as one line. */}
-        <circle className="pt-ring" cx="60" cy="60" r="56" stroke="var(--color-brass)" strokeWidth="3" pathLength="1" />
+        {/* SiteLogo's proportions: disc r48, an ivory gap, then the brass ring. Each drawn as one line. */}
+        <circle className="pt-ring" cx="60" cy="60" r="54.5" stroke="var(--color-brass)" strokeWidth="4.4" pathLength="1" />
         <circle className="pt-disc" cx="60" cy="60" r="48" stroke="var(--color-maroon)" strokeWidth="3" pathLength="1" />
         <circle className="pt-fill" cx="60" cy="60" r="48" fill="var(--color-maroon)" />
         <text
+          lang="hi"
           className="pt-letter"
           x="60"
-          y="62"
+          y="63"
           textAnchor="middle"
           dominantBaseline="central"
           fontFamily="var(--font-heading)"
-          fontSize="54"
+          fontSize="46"
           stroke="var(--color-ivory)"
           strokeWidth="1.2"
         >
-          {letter}
+          {LOGO_LETTER}
         </text>
       </svg>
     </div>

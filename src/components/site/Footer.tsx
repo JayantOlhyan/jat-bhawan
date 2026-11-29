@@ -16,7 +16,6 @@ export async function Footer() {
   const tn = await getTranslations("Nav");
   const tm = await getTranslations("Meta");
   const tc = await getTranslations("Common");
-  const th = await getTranslations("Home");
   const trust = await getServerRepos().trust.get();
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
@@ -30,7 +29,7 @@ export async function Footer() {
         <div className="container-site grid gap-(--space-xl) pt-(--space-2xl) pb-(--space-xl) lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-(--gap-columns)">
           <address className="not-italic">
             <div className="flex items-center gap-(--space-sm)">
-              <SiteLogo letter={th("titleLine1").slice(0, 1)} size={48} tone="ivory" />
+              <SiteLogo size={48} tone="ivory" />
               <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
             </div>
             <ul className="mt-(--space-lg) space-y-(--space-2xs) text-[1.02rem]">
