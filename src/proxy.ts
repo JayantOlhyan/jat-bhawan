@@ -1,10 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
+import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./lib/supabase/config";
 
 const intl = createMiddleware(routing);
+
+/** First path segments of the public pages under app/[locale]. */
+const PAGES = new Set(["hall", "gallery", "about", "contact", "donate", "donors", "members", "committee", "privacy", "terms", "refund", "receipt"]);
 
 /**
  * /admin: refreshes the Supabase Auth session cookies and lets through only a
@@ -45,6 +49,16 @@ export default async function proxy(request: NextRequest) {
 
   // Dev-only social-image template (404 in production); no locale prefix.
   if (pathname === "/og-template") return NextResponse.next();
+
+  // A path without a language: a real page gets a permanent redirect to its Hindi page
+  // (/hall → /hi/hall); anything else is answered with the 404 page at once, instead of a
+  // temporary redirect that then 404s.
+  const first = pathname.split("/")[1] ?? "";
+  if (pathname !== "/" && !hasLocale(routing.locales, first)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${routing.defaultLocale}${pathname}`;
+    return PAGES.has(first) ? NextResponse.redirect(url, 308) : NextResponse.rewrite(url);
+  }
 
   return intl(request);
 }

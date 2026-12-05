@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/PageHeader";
-import { SectionSchema } from "@/components/site/SectionSchema";
 import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
 import { Link } from "@/i18n/navigation";
 import { pageMetadata } from "@/lib/meta";
@@ -23,8 +22,7 @@ export default async function GalleryPage() {
   const sections = [...new Set(photos.map((p) => p.section))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   return (
     <>
-      <SectionSchema section="gallery" />
-      <PageHeader title={t("title")} lead={t("lead")} scene="hall" />
+      <PageHeader path="/gallery" title={t("title")} lead={t("lead")} scene="hall" />
       <div className="container-site pt-(--space-md)">
         <p className="text-ink-soft">{t("intro")}</p>
         {sections.map((section) => {

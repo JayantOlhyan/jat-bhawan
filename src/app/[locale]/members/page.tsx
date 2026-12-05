@@ -14,7 +14,7 @@ export default async function MembersPage() {
   const members = await getServerRepos().members.listPublic();
   return (
     <>
-      <PageHeader title={t("title")} lead={t("lead")} scene="members" />
+      <PageHeader path="/members" title={t("title")} lead={t("lead")} scene="members" />
       <div className="container-site pt-(--space-md)">
         <MembersGrid initial={members} />
       </div>
