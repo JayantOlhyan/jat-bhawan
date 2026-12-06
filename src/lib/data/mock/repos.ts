@@ -2,6 +2,7 @@ import { fyLabel, istDateKey, istParts } from "../../fy";
 import { assertPaise } from "../../money";
 import { nextReceiptNo } from "../../receipt";
 import { matchesSearch } from "../../search";
+import { DUPLICATE_UTR } from "../../upi";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
@@ -125,6 +126,11 @@ export function createMockRepos(persistent: boolean): Repos & { reset(): void } 
     },
     async create(input) {
       assertPaise(input.amountPaise);
+      if (input.source === "upi_manual" && input.paymentRef) {
+        const ref = input.paymentRef.trim();
+        const taken = store.all("donations").some((d) => d.source === "upi_manual" && d.paymentRef === ref && (d.status === "pending" || d.status === "verified"));
+        if (taken) throw new Error(DUPLICATE_UTR);
+      }
       const now = new Date();
       const donation: Donation = {
         id: newId("don"),

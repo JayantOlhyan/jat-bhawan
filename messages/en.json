@@ -219,7 +219,14 @@
     "stepAmount": "Choose an amount",
     "stepDisplay": "How it is shown",
     "summaryTitle": "Your donation",
-    "reassure": "Payment is secure. Your mobile number and email are never shown publicly."
+    "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
+    "qrPending": "The trust's UPI QR will appear here soon. Please use the office counter until then.",
+    "qrAlt": "UPI QR code for the trust, with the amount filled in",
+    "upiIdLabel": "Or pay to this UPI ID:",
+    "copy": "Copy",
+    "copied": "Copied",
+    "openUpiApp": "Open UPI app to pay",
+    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app."
   },
   "Payment": {
     "title": "Test payment: no money will be charged",

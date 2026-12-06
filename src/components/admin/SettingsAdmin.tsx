@@ -5,6 +5,8 @@ import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Fund, Tier, TrustSettings } from "@/lib/data/types";
 import { formatINR } from "@/lib/money";
+import { isValidUpiId } from "@/lib/upi";
+import { UpiPreview } from "./UpiPreview";
 import { rupees, toPaise, useAction } from "./useAction";
 
 export function SettingsAdmin() {
@@ -29,7 +31,7 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
     <section className="card space-y-4 p-5">
       <h2 className="text-[1.5rem]">Trust details (receipts, footer, contact page)</h2>
       {banner}
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => getRepos().trust.update({ ...v, pan: v.pan.toUpperCase().trim() || undefined }), "Settings saved."); }}>
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void run(() => getRepos().trust.update({ ...v, upiId: v.upiId.trim() || undefined, pan: v.pan.toUpperCase().trim() || undefined }), "Settings saved."); }}>
         {text("nameHi", "Trust name (Hindi)", true)}
         {text("nameEn", "Trust name (English)")}
         {text("regNo", "Registration number")}
@@ -43,14 +45,18 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
         {v.has80g && text("reg80gNo", "80G registration number")}
         {v.has80g && <div><label htmlFor="ts-80v" className="field-label">80G valid till</label><input id="ts-80v" type="date" className="field" value={v.reg80gValidTill} onChange={(e) => setV({ ...v, reg80gValidTill: e.target.value })} /></div>}
         {text("receiptPrefix", "Receipt number prefix (e.g. JBN)")}
-        {text("upiId", "Trust UPI ID (for the manual UPI mode)")}
+        <div>
+          {text("upiId", "Trust UPI ID (must be the trust's own bank account, not a personal ID)")}
+          {v.upiId.trim() && !isValidUpiId(v.upiId) && <p className="mt-1 text-[0.9rem] text-error">This does not look like a UPI ID (expected name@bank).</p>}
+        </div>
         <div><label htmlFor="ts-gw" className="field-label">Online payments</label>
           <select id="ts-gw" className="field" value={v.gatewayMode ?? "upi_manual"} onChange={(e) => setV({ ...v, gatewayMode: e.target.value as TrustSettings["gatewayMode"] })}>
             <option value="upi_manual">UPI QR + office verifies (until Razorpay is live)</option>
             <option value="razorpay" disabled>Razorpay (after setup)</option>
           </select></div>
         <div><label htmlFor="ts-hold" className="field-label">Booking hold while paying (minutes)</label><input id="ts-hold" type="number" min={5} max={60} className="field" value={v.bookingHoldMinutes} onChange={(e) => setV({ ...v, bookingHoldMinutes: Number(e.target.value) })} /></div>
-        <div className="sm:col-span-2"><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button></div>
+        <div className="sm:col-span-2"><UpiPreview upiId={v.upiId} payeeName={v.nameEn} /></div>
+        <div className="sm:col-span-2"><button type="submit" className="btn btn-primary" disabled={busy || (!!v.upiId.trim() && !isValidUpiId(v.upiId))}>{busy ? "Saving…" : "Save settings"}</button></div>
       </form>
     </section>
   );

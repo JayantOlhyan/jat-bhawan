@@ -22,6 +22,8 @@ import {
   type DonationFormValues,
 } from "@/lib/schemas";
 import { TestPaymentDialog } from "./TestPaymentDialog";
+import { UpiPayBox } from "./UpiPayBox";
+import { DUPLICATE_UTR } from "@/lib/upi";
 
 export function DonateForm({
   funds,
@@ -128,7 +130,7 @@ export function DonateForm({
       }
     } catch (e) {
       console.error(e);
-      setError(t("error"));
+      setError(e instanceof Error && e.message.includes(DUPLICATE_UTR) ? t("utrUsed") : t("error"));
     }
   };
 
@@ -318,9 +320,12 @@ export function DonateForm({
             <fieldset className="card space-y-4 p-4 md:p-6" data-testid="upi-manual">
               <legend className="float-left mb-2 w-full font-heading text-xl text-maroon">{t("upiTitle")}</legend>
               <p className="clear-both text-ink-soft">{t("upiHelp")}</p>
-              <div role="img" aria-label={t("qrHere")} className="flex size-48 items-center justify-center rounded-(--radius-card) border-2 border-dashed border-brass bg-sand text-center text-ink-soft">
-                {t("qrHere")}
-              </div>
+              <UpiPayBox
+                upiId={trust.upiId}
+                payeeName={trust.nameEn}
+                amountRupees={amountOk ? amount : undefined}
+                note={fund ? `Donation ${fund.nameEn}` : "Donation"}
+              />
               <Field label={t("utr")} error={err(errors.utr?.message)} required>
                 {(p) => <input {...p} {...register("utr")} inputMode="numeric" maxLength={12} className="field max-w-xs tabular-nums" />}
               </Field>

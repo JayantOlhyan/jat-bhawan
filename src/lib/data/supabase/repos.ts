@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fyLabel, istDateKey, istParts } from "../../fy";
 import { assertPaise } from "../../money";
+import { DUPLICATE_UTR, UTR_PATTERN } from "../../upi";
 import { matchesSearch } from "../../search";
 import { PRIVATE_BUCKET, PUBLIC_BUCKET, publicUrl } from "../../supabase/env";
 import { quoteFor, QuoteError } from "../pricing";
@@ -15,6 +16,7 @@ import {
   type FundTotals,
   type MembershipRepo,
   type MembersRepo,
+  type NewDonationInput,
   type PublicDonationQuery,
   type Repos,
   type ResourcesRepo,
@@ -232,11 +234,24 @@ export function createSupabaseRepos(sb: SupabaseClient, actor: AdminUser | null)
       if (d.status !== "verified" && d.status !== "pending") return null;
       return { ...d, donorMobile: "", donorEmail: undefined, donorPan: undefined };
     },
-    async create(input) {
+    async create(input: NewDonationInput) {
       assertPaise(input.amountPaise);
       const offline = input.source === "cash" || input.source === "cheque" || input.source === "legacy";
       if (offline || input.donatedAt) need("super");
       const status = input.source === "online" ? "created" : "pending";
+      // One UTR = one donation. A reused UTR (typo, double submit, or someone
+      // copying another's reference) is refused unless the earlier entry was voided/failed.
+      if (input.source === "upi_manual") {
+        const ref = (input.paymentRef ?? "").trim();
+        if (!UTR_PATTERN.test(ref)) throw new Error("Enter the 12-digit UTR number.");
+        const pays = check(await sb.from("payments").select("id").eq("source", "upi_manual").eq("utr_or_cheque_no", ref));
+        if (pays.length) {
+          const { count } = await sb.from("donations").select("id", { count: "exact", head: true })
+            .in("payment_id", pays.map((p: Row) => p.id)).in("status", ["pending", "verified"]);
+          if (count) throw new Error(DUPLICATE_UTR);
+        }
+        input = { ...input, paymentRef: ref };
+      }
       const payment = input.source === "legacy" ? null : check(await sb.from("payments").insert({
         purpose: "donation", amount_paise: input.amountPaise, source: input.source, status,
         utr_or_cheque_no: input.source === "online" ? null : (input.paymentRef ?? null),
@@ -268,7 +283,9 @@ export function createSupabaseRepos(sb: SupabaseClient, actor: AdminUser | null)
     async void(id, reason) {
       need("super");
       if (!reason.trim()) throw new Error("A reason is required to void a donation");
-      check(await sb.from("donations").update({ status: "void", void_reason: reason.trim() }).eq("id", id));
+      const d = check(await sb.from("donations").update({ status: "void", void_reason: reason.trim() }).eq("id", id).select("payment_id").maybeSingle());
+      // Keep the payment row in step so a rejected UPI entry frees its UTR for a corrected resubmission.
+      if (d?.payment_id) check(await sb.from("payments").update({ status: "void" }).eq("id", d.payment_id));
       return (await donations.get(id)) as Donation;
     },
     async totalsByFund(now = new Date()) {
