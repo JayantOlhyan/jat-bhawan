@@ -25,7 +25,7 @@ export default async function ContactPage() {
   return (
     <>
       <SectionSchema section="contact" page="ContactPage" />
-      <PageHeader title={t("title")} lead={t("lead")} scene="contact" />
+      <PageHeader path="/contact" title={t("title")} lead={t("lead")} scene="contact" />
       <div className="container-site pt-(--space-md)">
         <dl className="ledger-rows card-raised px-(--space-lg)">
           {rows.map(([k, v]) => (

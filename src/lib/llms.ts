@@ -44,7 +44,7 @@ export async function llmsFullTxt(): Promise<string> {
   const [trust, tiers, funds] = await Promise.all([repos.trust.get(), repos.tiers.list(), repos.funds.list()]);
   const facts = [
     `${en.Meta.siteName} is a community building (bhawan) in Najafgarh, New Delhi, India, run by the ${trust.nameEn}.`,
-    `The Bhawan hall can be booked for weddings, engagements, bhaat ceremonies, birthdays, meetings and other community events.`,
+    `The Bhawan hall is a marriage hall and community hall in Najafgarh, South West Delhi; it can be booked for weddings, engagements, bhaat ceremonies, birthdays, meetings and other community events.`,
     `Hall availability is shown on a live calendar at ${base}/en/hall, where visitors can send a booking enquiry; the office calls back to confirm the date and the rate.`,
     `Donations to the Bhawan can be made online at ${base}/en/donate, and every donation is recorded with a receipt.`,
     `Donors can choose to show their name and amount, hide the amount, or donate anonymously.`,
@@ -56,6 +56,10 @@ export async function llmsFullTxt(): Promise<string> {
   ].filter(Boolean);
   const tierLines = sortTiers(tiers).map((t) => `- ${t.nameEn} (${t.nameHi}): ${t.minAmountPaise > 0 ? `${formatINR(t.minAmountPaise)} or more` : "any amount"}`);
   const fundLines = funds.map((f) => `- ${f.nameEn} (${f.nameHi})`);
+  // The hall page's questions, only those whose answers are confirmed (no placeholder).
+  const faqLines = Object.values(en.Hall.faq)
+    .filter((f) => !isPlaceholder(f.a))
+    .map((f) => `## ${f.q}\n${f.a}`);
   return `${llmsTxt()}
 ---
 
@@ -73,7 +77,7 @@ ${fundLines.join("\n")}
 - ${en.Hall.lead}.
 - Event types: ${Object.values(en.Enquiry.events ?? {}).join(", ") || "weddings, engagements, bhaat, birthdays, meetings, other"}.
 - ${en.Hall.enquiryLead}.
-
+${faqLines.length ? `\n# Common questions about the hall\n${faqLines.join("\n\n")}\n` : ""}
 # Languages
 All pages are available in Hindi (${base}/hi) and English (${base}/en).
 `;

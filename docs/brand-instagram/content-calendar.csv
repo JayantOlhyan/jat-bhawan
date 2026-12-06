@@ -1,0 +1,91 @@
+relative_day,format,pillar,hook_hi,caption_hi,cta_hi,source_template,test_time_IST,alt_text_hi,approval_state,publication_dependency,owner
+1,Post,परिचय,"जाट भवन, नजफगढ़ की एक झलक।","जाट भवन, नजफगढ़ की एक झलक।
+भवन की वास्तविक तस्वीरें देखें। वर्तमान जानकारी कार्यालय से लें।
+गैलरी देखें",गैलरी देखें,design/instagram/templates/01-start-here.html,12:30,"जाट भवन, नजफगढ़ की एक झलक। भवन की वास्तविक तस्वीरें देखें। वर्तमान जानकारी कार्यालय से लें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+2,Story,झलक,भवन को करीब से जानें।,"भवन को करीब से जानें।
+प्रवेश और हॉल की तस्वीरें देखकर अपनी जरूरतों की सूची तैयार करें।
+तस्वीरें देखें",तस्वीरें देखें,design/instagram/templates/08-story-visit.html,19:30,भवन को करीब से जानें। प्रवेश और हॉल की तस्वीरें देखकर अपनी जरूरतों की सूची तैयार करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+3,Carousel,हॉल,हॉल पूछताछ से पहले 4 सवाल।,"हॉल पूछताछ से पहले 4 सवाल।
+तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार तैयार रखें। पूछताछ बुकिंग की पुष्टि नहीं है।
+गाइड सहेजें",गाइड सहेजें,design/instagram/templates/04-carousel-cover.html,12:30,"हॉल पूछताछ से पहले 4 सवाल। तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार तैयार रखें। पूछताछ बुकिंग की पुष्टि नहीं है।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; adapt all 3 carousel slides to this day topic,Jayant + committee
+4,Story,सवाल,क्या पूछताछ से बुकिंग पक्की है?,"क्या पूछताछ से बुकिंग पक्की है?
+नहीं। कार्यालय से उपलब्धता और शर्तों की पुष्टि जरूरी है।
+अपना सवाल लिखें",अपना सवाल लिखें,design/instagram/templates/07-story-faq.html,19:30,क्या पूछताछ से बुकिंग पक्की है? नहीं। कार्यालय से उपलब्धता और शर्तों की पुष्टि जरूरी है।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+5,Reel,झलक,भवन की एक झलक।,"भवन की एक झलक।
+वास्तविक तस्वीरों में भवन को देखें। हॉल की वर्तमान जानकारी कार्यालय से लें।
+गैलरी देखें",गैलरी देखें,design/instagram/templates/09-reel-cover.html,12:30,भवन की एक झलक। वास्तविक तस्वीरों में भवन को देखें। हॉल की वर्तमान जानकारी कार्यालय से लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; original footage or permitted montage; audio rights; finished edit approval,Jayant + committee
+6,Story,सवाल,दर में क्या शामिल है?,"दर में क्या शामिल है?
+शामिल सुविधाएँ और अतिरिक्त शुल्क कार्यालय से स्पष्ट करें।
+अपने सवाल तैयार रखें",अपने सवाल तैयार रखें,design/instagram/templates/07-story-faq.html,19:30,दर में क्या शामिल है? शामिल सुविधाएँ और अतिरिक्त शुल्क कार्यालय से स्पष्ट करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+7,Review,समीक्षा,पहले सप्ताह से क्या सीखा?,"पहले सप्ताह से क्या सीखा?
+सहेजे गए गाइड, सवाल और कार्यालय तक पहुंचे योग्य enquiries की समीक्षा करें।
+अगले सप्ताह के विषय चुनें",अगले सप्ताह के विषय चुनें,,,"पहले सप्ताह से क्या सीखा? सहेजे गए गाइड, सवाल और कार्यालय तक पहुंचे योग्य enquiries की समीक्षा करें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+8,Post,हॉल,हॉल को करीब से देखें।,"हॉल को करीब से देखें।
+तारीख और अतिथि संख्या के साथ कार्यालय से जानकारी लें।
+हॉल गाइड देखें",हॉल गाइड देखें,design/instagram/templates/02-hall.html,19:30,हॉल को करीब से देखें। तारीख और अतिथि संख्या के साथ कार्यालय से जानकारी लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+9,Story,झलक,किस हिस्से की तस्वीर देखना चाहेंगे?,"किस हिस्से की तस्वीर देखना चाहेंगे?
+सार्वजनिक कमेंट में निजी विवरण साझा न करें।
+अपना विषय लिखें",अपना विषय लिखें,design/instagram/templates/08-story-visit.html,12:30,किस हिस्से की तस्वीर देखना चाहेंगे? सार्वजनिक कमेंट में निजी विवरण साझा न करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+10,Carousel,हॉल,कार्यक्रम से पहले ये बातें पूछें।,"कार्यक्रम से पहले ये बातें पूछें।
+समय, सुविधाएँ और पुष्टि की प्रक्रिया स्पष्ट करें। किसी सुविधा का शामिल होना तस्वीर से तय न मानें।
+सूची सहेजें",सूची सहेजें,design/instagram/templates/04-carousel-cover.html,19:30,"कार्यक्रम से पहले ये बातें पूछें। समय, सुविधाएँ और पुष्टि की प्रक्रिया स्पष्ट करें। किसी सुविधा का शामिल होना तस्वीर से तय न मानें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; adapt all 3 carousel slides to this day topic,Jayant + committee
+11,Story,सवाल,अतिथि संख्या क्यों बताएं?,"अतिथि संख्या क्यों बताएं?
+कार्यालय को कार्यक्रम की जरूरत समझने में मदद मिलती है। क्षमता की पुष्टि कार्यालय करेगा।
+अपनी जरूरत लिखें",अपनी जरूरत लिखें,design/instagram/templates/07-story-faq.html,12:30,अतिथि संख्या क्यों बताएं? कार्यालय को कार्यक्रम की जरूरत समझने में मदद मिलती है। क्षमता की पुष्टि कार्यालय करेगा।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+12,Reel,झलक,प्रवेश से हॉल तक की झलक।,"प्रवेश से हॉल तक की झलक।
+वास्तविक दृश्य देखें और आने से पहले कार्यालय से समय पूछें।
+भवन की तस्वीरें देखें",भवन की तस्वीरें देखें,design/instagram/templates/09-reel-cover.html,19:30,प्रवेश से हॉल तक की झलक। वास्तविक दृश्य देखें और आने से पहले कार्यालय से समय पूछें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; original footage or permitted montage; audio rights; finished edit approval,Jayant + committee
+13,Story,प्रक्रिया,किस तारीख का कार्यक्रम है?,"किस तारीख का कार्यक्रम है?
+तारीख और समय पहले तैयार रखें। उपलब्धता कार्यालय से पुष्टि करें।
+तारीख नोट करें",तारीख नोट करें,design/instagram/templates/07-story-faq.html,12:30,किस तारीख का कार्यक्रम है? तारीख और समय पहले तैयार रखें। उपलब्धता कार्यालय से पुष्टि करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+14,Review,समीक्षा,कौन-सा सवाल बार-बार आया?,"कौन-सा सवाल बार-बार आया?
+अनुमोदित उत्तर को अगले गाइड में शामिल करें।
+उत्तर कार्यालय से सत्यापित करें",उत्तर कार्यालय से सत्यापित करें,,,कौन-सा सवाल बार-बार आया? अनुमोदित उत्तर को अगले गाइड में शामिल करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+15,Post,सहयोग,सहयोग से पहले जानकारी लें।,"सहयोग से पहले जानकारी लें।
+अधिकृत माध्यम और रसीद की प्रक्रिया कार्यालय से स्पष्ट करें।
+कार्यालय से पुष्टि करें",कार्यालय से पुष्टि करें,design/instagram/templates/12-support.html,12:30,सहयोग से पहले जानकारी लें। अधिकृत माध्यम और रसीद की प्रक्रिया कार्यालय से स्पष्ट करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+16,Story,सहयोग,किसी अनजान DM में भुगतान अनुरोध?,"किसी अनजान DM में भुगतान अनुरोध?
+भुगतान से पहले अधिकृत कार्यालय से पुष्टि करें। निजी विवरण सार्वजनिक न लिखें।
+आधिकारिक जानकारी लें",आधिकारिक जानकारी लें,design/instagram/templates/07-story-faq.html,19:30,किसी अनजान DM में भुगतान अनुरोध? भुगतान से पहले अधिकृत कार्यालय से पुष्टि करें। निजी विवरण सार्वजनिक न लिखें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+17,Carousel,सवाल,पूछताछ और पुष्टि में फर्क समझें।,"पूछताछ और पुष्टि में फर्क समझें।
+तारीख पूछना पहला कदम है। दर और शर्तें समझकर कार्यालय की पुष्टि लें।
+गाइड साझा करें",गाइड साझा करें,design/instagram/templates/04-carousel-cover.html,12:30,पूछताछ और पुष्टि में फर्क समझें। तारीख पूछना पहला कदम है। दर और शर्तें समझकर कार्यालय की पुष्टि लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; adapt all 3 carousel slides to this day topic,Jayant + committee
+18,Story,सवाल,आपका अगला सवाल क्या है?,"आपका अगला सवाल क्या है?
+हॉल की प्रक्रिया या भवन की जानकारी से जुड़ा विषय लिखें।
+अपना सवाल लिखें",अपना सवाल लिखें,design/instagram/templates/07-story-faq.html,19:30,आपका अगला सवाल क्या है? हॉल की प्रक्रिया या भवन की जानकारी से जुड़ा विषय लिखें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+19,Reel,प्रक्रिया,पूछताछ की तैयारी आसान रखें।,"पूछताछ की तैयारी आसान रखें।
+तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार तैयार रखें।
+सूची सहेजें",सूची सहेजें,design/instagram/templates/09-reel-cover.html,12:30,"पूछताछ की तैयारी आसान रखें। तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार तैयार रखें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; original footage or permitted montage; audio rights; finished edit approval,Jayant + committee
+20,Story,झलक,भवन की तस्वीरें परिवार से साझा करें।,"भवन की तस्वीरें परिवार से साझा करें।
+जरूरतों पर चर्चा करें और वर्तमान जानकारी कार्यालय से लें।
+गैलरी साझा करें",गैलरी साझा करें,design/instagram/templates/08-story-visit.html,19:30,भवन की तस्वीरें परिवार से साझा करें। जरूरतों पर चर्चा करें और वर्तमान जानकारी कार्यालय से लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+21,Review,समीक्षा,जवाब देने में कितना समय लगा?,"जवाब देने में कितना समय लगा?
+कार्यदिवस के जवाब लक्ष्य और कार्यालय handoff की समीक्षा करें।
+लंबित enquiries देखें",लंबित enquiries देखें,,,जवाब देने में कितना समय लगा? कार्यदिवस के जवाब लक्ष्य और कार्यालय handoff की समीक्षा करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+22,Post,समुदाय,भवन के बारे में आप क्या जानना चाहते हैं?,"भवन के बारे में आप क्या जानना चाहते हैं?
+उपयोगी जानकारी का विषय लिखें। किसी वास्तविक अनुभव को साझा करने से पहले अनुमति लें।
+अपना विषय लिखें",अपना विषय लिखें,design/instagram/templates/11-testimonial.html,19:30,भवन के बारे में आप क्या जानना चाहते हैं? उपयोगी जानकारी का विषय लिखें। किसी वास्तविक अनुभव को साझा करने से पहले अनुमति लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+23,Story,सवाल,आने से पहले क्या पूछें?,"आने से पहले क्या पूछें?
+कार्यालय का समय और सही स्थान सत्यापित करें। अभी अनुमानित पता साझा न करें।
+यात्रा से पहले पुष्टि करें",यात्रा से पहले पुष्टि करें,design/instagram/templates/07-story-faq.html,12:30,आने से पहले क्या पूछें? कार्यालय का समय और सही स्थान सत्यापित करें। अभी अनुमानित पता साझा न करें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+24,Carousel,घोषणा,नए कार्यक्रम की योजना बना रहे हैं?,"नए कार्यक्रम की योजना बना रहे हैं?
+कार्यालय से तारीख, समय और शर्तें स्पष्ट करें। किसी स्थानीय कार्यक्रम की घोषणा केवल पुष्टि के बाद करें।
+गाइड सहेजें",गाइड सहेजें,design/instagram/templates/04-carousel-cover.html,19:30,"नए कार्यक्रम की योजना बना रहे हैं? कार्यालय से तारीख, समय और शर्तें स्पष्ट करें। किसी स्थानीय कार्यक्रम की घोषणा केवल पुष्टि के बाद करें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; adapt all 3 carousel slides to this day topic,Jayant + committee
+25,Story,सवाल,बुकिंग की शर्तें कहाँ स्पष्ट करें?,"बुकिंग की शर्तें कहाँ स्पष्ट करें?
+अंतिम निर्णय से पहले कार्यालय से लिखित पुष्टि और शर्तें लें।
+सवालों की सूची तैयार करें",सवालों की सूची तैयार करें,design/instagram/templates/07-story-faq.html,12:30,बुकिंग की शर्तें कहाँ स्पष्ट करें? अंतिम निर्णय से पहले कार्यालय से लिखित पुष्टि और शर्तें लें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+26,Reel,झलक,भवन की वास्तविक झलक याद रखें।,"भवन की वास्तविक झलक याद रखें।
+हॉल और प्रवेश के दृश्य देखें। मौजूदा सुविधा और उपलब्धता की पुष्टि कार्यालय करेगा।
+गैलरी देखें",गैलरी देखें,design/instagram/templates/09-reel-cover.html,19:30,भवन की वास्तविक झलक याद रखें। हॉल और प्रवेश के दृश्य देखें। मौजूदा सुविधा और उपलब्धता की पुष्टि कार्यालय करेगा।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination; original footage or permitted montage; audio rights; finished edit approval,Jayant + committee
+27,Story,झलक,कौन-सा गाइड उपयोगी लगा?,"कौन-सा गाइड उपयोगी लगा?
+हॉल की तैयारी या सामान्य सवाल—अपनी राय लिखें।
+विषय चुनें",विषय चुनें,design/instagram/templates/08-story-visit.html,12:30,कौन-सा गाइड उपयोगी लगा? हॉल की तैयारी या सामान्य सवाल—अपनी राय लिखें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+28,Review,समीक्षा,अगले महीने क्या सुधारें?,"अगले महीने क्या सुधारें?
+उपयोगी enquiries और बार-बार पूछे गए सवालों के आधार पर विषय चुनें।
+कार्यालय से समीक्षा करें",कार्यालय से समीक्षा करें,,,अगले महीने क्या सुधारें? उपयोगी enquiries और बार-बार पूछे गए सवालों के आधार पर विषय चुनें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+29,Story,प्रक्रिया,हॉल की पूछताछ तैयार है?,"हॉल की पूछताछ तैयार है?
+तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार एक साथ लिखें।
+अधिकृत कार्यालय तक भेजें",अधिकृत कार्यालय तक भेजें,design/instagram/templates/07-story-faq.html,12:30,"हॉल की पूछताछ तैयार है? तारीख, समय, अतिथि संख्या और कार्यक्रम का प्रकार एक साथ लिखें।",draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee
+30,Review,समीक्षा,मासिक रिपोर्ट तैयार करें।,"मासिक रिपोर्ट तैयार करें।
+वास्तविक आँकड़े दर्ज करें। अनुमानित reach या booking को परिणाम न मानें।
+अगले महीने का लक्ष्य तय करें",अगले महीने का लक्ष्य तय करें,,,मासिक रिपोर्ट तैयार करें। वास्तविक आँकड़े दर्ज करें। अनुमानित reach या booking को परिणाम न मानें।,draft; not scheduled,Committee facts/copy approval; photo rights if used; verified live CTA destination,Jayant + committee

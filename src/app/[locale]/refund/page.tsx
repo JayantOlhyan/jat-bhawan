@@ -12,7 +12,7 @@ export default async function RefundPage() {
   const body = t.raw("body") as string[];
   return (
     <>
-      <PageHeader title={t("title")} />
+      <PageHeader path="/refund" title={t("title")} />
       <article className="container-site pt-(--space-md) max-w-[52rem]">
         <p className="text-ink-soft">{t("updated")}</p>
         <ol className="mt-6 list-decimal space-y-4 pl-6 text-lg marker:font-medium marker:text-maroon">

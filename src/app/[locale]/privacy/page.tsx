@@ -13,7 +13,7 @@ export default async function PrivacyPage() {
   const t = await getTranslations("Privacy");
   return (
     <>
-      <PageHeader title={t("title")} lead={t("intro")} />
+      <PageHeader path="/privacy" title={t("title")} lead={t("intro")} />
       <article className="container-site space-y-(--space-xl) pt-(--space-md) max-w-[52rem]">
         <p className="text-ink-soft">{t("updated")}</p>
         {SECTIONS.map((s) => (

@@ -10,7 +10,6 @@ import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 import { venueSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/site/JsonLd";
-import { SectionSchema } from "@/components/site/SectionSchema";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/hall">) {
   const { locale } = await params;
@@ -37,11 +36,11 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
     ["rules", "rulesValue"],
     ["rate", "rateValue"],
   ] as const;
+  const faq = Object.values(t.raw("faq") as Record<string, { q: string; a: string }>);
   return (
     <>
       <JsonLd data={venueSchema(trust, locale, locale === "hi" ? "जाट भवन हॉल, नजफगढ़" : "Jat Bhawan Hall, Najafgarh", t("lead"))} />
-      <SectionSchema section="hall" />
-      <PageHeader title={t("title")} lead={t("lead")} scene="hall" />
+      <PageHeader path="/hall" title={t("title")} lead={t("lead")} scene="hall" />
       <div className="container-site grid gap-(--space-2xl) pt-(--space-md) lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-(--space-xl)">
         {/* Phones: the details come first and the photo follows them (order), so the page's
             largest paint is text, not a photo still loading; ≥ 768px: photo on top as before. */}
@@ -72,6 +71,20 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
           </div>
         </section>
       </div>
+      {/* Plain, always-visible text (no accordion): each answer stands on its own, so search
+          and AI tools can quote it. No FAQPage schema: Google retired FAQ rich results in 2026. */}
+      <section aria-labelledby="faq" className="container-site pt-(--space-2xl)">
+        <h2 id="faq">{t("faqTitle")}</h2>
+        <BrassRule align="start" className="mt-(--space-sm)" />
+        <div className="mt-(--space-md) grid gap-x-(--space-xl) md:grid-cols-2">
+          {faq.map(({ q, a }) => (
+            <div key={q} className="border-t border-line py-(--space-md)">
+              <h3>{q}</h3>
+              <p className="mt-(--space-xs) text-ink-soft"><PlaceholderText text={a} /></p>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
