@@ -64,6 +64,68 @@ export interface Member {
   phone?: string;
   phonePublic: boolean;
   consentDisplay: boolean;
+  /** Set for members who joined through an approved application (or numbered by the office). */
+  memberNo?: string;
+  email?: string;
+  /** Last day of membership; absent = lifetime. */
+  validTill?: ISODate;
+  /** Unguessable code for the member card page; admin-only, never in public lists. */
+  cardCode?: string;
+}
+
+export interface MembershipPlan {
+  id: string;
+  memberType: MemberType;
+  nameHi: string;
+  nameEn: string;
+  feePaise: number;
+  /** Absent = lifetime. */
+  validityMonths?: number;
+  active: boolean;
+  sortOrder: number;
+}
+
+export type ApplicationStatus = "pending_approval" | "approved" | "rejected";
+
+export interface MembershipApplication {
+  id: string;
+  planId: string;
+  status: ApplicationStatus;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  gotra: string;
+  village: string;
+  address: string;
+  dob?: ISODate;
+  mobile: string;
+  email?: string;
+  /** Path in the private "applications" bucket. */
+  photoPath?: string;
+  proposerName: string;
+  consentDisplay: boolean;
+  feePaise: number;
+  paymentSource?: "upi_manual" | "cash" | "online" | "none";
+  paymentRef?: string;
+  decidedBy?: string;
+  decidedAt?: ISODateTime;
+  rejectReason?: string;
+  memberId?: string;
+  createdAt: ISODateTime;
+}
+
+/** What the public card / verify page shows. */
+export interface MemberCard {
+  memberNo: string;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  village: string;
+  gotra: string;
+  memberType: MemberType;
+  photo?: string;
+  validTill?: ISODate;
+  active: boolean;
 }
 
 export interface CommitteePost {

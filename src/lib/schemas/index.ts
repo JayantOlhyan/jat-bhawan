@@ -128,3 +128,29 @@ export const committeeSchema = z.object({
 export type CommitteeFormValues = z.output<typeof committeeSchema>;
 
 export const voidSchema = z.object({ reason: z.string().trim().min(5, "Give a reason (at least 5 characters)") });
+
+/** Public membership application. `utr` is required (12 digits) when the plan has a fee and UPI QR mode is on. */
+export function membershipFormSchema(opts: { needsUtr: boolean }) {
+  return z
+    .object({
+      planId: z.string().min(1, "plan"),
+      name,
+      nameHi: optionalText(80),
+      fatherName: name,
+      gotra: optionalText(40),
+      village: name,
+      address: z.string().trim().max(300, "name").optional().or(z.literal("")),
+      dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dob").optional().or(z.literal("")),
+      mobile,
+      email: z.union([z.literal(""), z.email("email")]).optional(),
+      proposerName: optionalText(80),
+      consentDisplay: z.boolean(),
+      consent: z.literal(true, { error: "consent" }),
+      utr: z.string().trim().optional().or(z.literal("")),
+    })
+    .superRefine((v, ctx) => {
+      if (opts.needsUtr && !/^\d{12}$/.test(v.utr ?? "")) ctx.addIssue({ code: "custom", path: ["utr"], message: "utr" });
+    });
+}
+export type MembershipFormInput = z.input<ReturnType<typeof membershipFormSchema>>;
+export type MembershipFormValues = z.output<ReturnType<typeof membershipFormSchema>>;

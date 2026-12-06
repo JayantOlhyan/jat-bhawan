@@ -79,6 +79,15 @@ export const RPC_METHODS = {
   "admin.sampleCounts": "admin",
   "admin.removeSampleData": "admin",
   "admin.recentMessages": "admin",
+
+  "membership.plansPublic": "public",
+  "membership.plans": "admin",
+  "membership.savePlan": "admin",
+  "membership.applications": "admin",
+  "membership.photoUrl": "admin",
+  "membership.approve": "admin",
+  "membership.reject": "admin",
+  "membership.pendingCount": "admin",
 } as const satisfies Record<string, Access>;
 
 export type RpcMethod = keyof typeof RPC_METHODS;
@@ -125,5 +134,5 @@ export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
   "members.create", "members.update", "members.remove",
   "committee.create", "committee.update", "committee.remove",
   "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove", "bookings.createEnquiry",
-  "trust.update", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
+  "trust.update", "membership.approve", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
 ]);

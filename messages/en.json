@@ -65,8 +65,14 @@
       "refund": {
         "title": "Refund & Cancellation Policy | Jat Bhawan, Najafgarh",
         "description": "Rules for donation refunds and hall booking cancellations at Jat Bhawan, Najafgarh: when and how to make a request."
+      },
+      "membership": {
+        "title": "Membership | Jat Bhawan, Najafgarh",
+        "description": "Become a member of Jat Bhawan, Najafgarh. See the membership plans and fees, apply online with your photo, and get your member card once the committee approves."
       }
-    }
+    },
+    "membership": "Membership",
+    "card": "Member card"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -441,7 +447,9 @@
     "date": "Please choose a date.",
     "datePast": "Please choose a future date.",
     "guests": "Enter the number of guests (1 to 2000).",
-    "message": "Message is too long."
+    "message": "Message is too long.",
+    "plan": "Choose a plan.",
+    "dob": "Enter a valid date."
   },
   "About": {
     "title": "About Jat Bhawan",
@@ -580,5 +588,64 @@
     "call": "Call",
     "whatsapp": "WhatsApp",
     "hall": "Check a date"
+  },
+  "Membership": {
+    "title": "Membership",
+    "lead": "Become a member of Jat Bhawan, Najafgarh",
+    "plans": "Membership plans",
+    "lifetime": "Lifetime",
+    "months": "{count, plural, =12 {1 year} other {# months}}",
+    "fee": "Fee",
+    "apply": "Apply for membership",
+    "formTitle": "Application form",
+    "plan": "Plan",
+    "name": "Full name",
+    "nameHi": "Name in Hindi (optional)",
+    "father": "Father's / husband's name",
+    "gotra": "Gotra",
+    "village": "Village / area",
+    "dob": "Date of birth (optional)",
+    "address": "Address (optional)",
+    "phone": "Mobile number",
+    "email": "Email (optional)",
+    "proposer": "Proposed by (existing member, optional)",
+    "photo": "Your photo (JPG, PNG or WebP, up to 5 MB)",
+    "consent": "Show my name, village and photo in the public member list once approved.",
+    "declaration": "I confirm the details above are true.",
+    "submit": "Submit application",
+    "sentTitle": "Application received",
+    "sentBody": "Your application number is {no}. The committee will review it and the office will contact you on your mobile. Your member card is issued once it is approved.",
+    "photoError": "Please choose a JPG, PNG or WebP photo up to 5 MB.",
+    "uploading": "Uploading photo…",
+    "none": "Membership plans will be published soon.",
+    "payTitle": "Pay the fee by UPI",
+    "payHelp": "Scan the QR with any UPI app and pay {amount}, then enter the 12-digit UTR / reference number below.",
+    "payOffice": "Pay the fee of {amount} at the Bhawan office. Your application is approved after the fee is received.",
+    "free": "No fee",
+    "utr": "UTR / reference number",
+    "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
+    "qrLabel": "UPI QR code for the membership fee",
+    "upiPay": "Pay with a UPI app",
+    "error": "Could not send the application. Please try again or call the office.",
+    "membersLink": "Become a member"
+  },
+  "Card": {
+    "title": "Member card",
+    "no": "Member no.",
+    "type": "Membership",
+    "validTill": "Valid till",
+    "lifetime": "Lifetime",
+    "expired": "Expired",
+    "father": "S/o / W/o",
+    "village": "Village",
+    "download": "Download card (PDF)",
+    "verify": "Scan to verify",
+    "notFound": "No member card has this code.",
+    "types": {
+      "life": "Life member",
+      "general": "General member",
+      "founder": "Founder member",
+      "honorary": "Honorary member"
+    }
   }
 }

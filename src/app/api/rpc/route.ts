@@ -25,12 +25,17 @@ export async function POST(request: NextRequest) {
   if (!isRpcMethod(method)) return NextResponse.json({ error: "Unknown method" }, { status: 404 });
 
   const access = RPC_METHODS[method];
-  if (access === "admin" && !(await getAdmin())) {
+  const admin = access === "admin" ? await getAdmin() : null;
+  if (access === "admin" && !admin) {
     return NextResponse.json({ error: "Admin sign-in required", code: "auth" }, { status: 401 });
   }
 
   try {
-    const safeArgs = access === "public" ? parsePublicArgs(method, args) : args;
+    let safeArgs = access === "public" ? parsePublicArgs(method, args) : args;
+    // Who decided is taken from the session, never from the browser.
+    if (admin && (method === "membership.approve" || method === "membership.reject")) {
+      safeArgs = [safeArgs[0], admin.email || admin.id, ...safeArgs.slice(2)];
+    }
     const result = await callRepo(createSupabaseRepos(), method, safeArgs);
 
     if (REVALIDATES_SITE.has(method)) revalidatePath("/", "layout");

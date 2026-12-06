@@ -48,7 +48,7 @@ function startChannel() {
   if (!supabase) return;
   const emit = (topic: ChangeTopic) => listeners.get(topic)?.forEach((cb) => cb());
   const channel = supabase.channel(CHANGES_CHANNEL);
-  (["donations", "bookings", "members", "committee", "settings", "content"] as const).forEach((topic) =>
+  (["donations", "bookings", "members", "committee", "settings", "content", "membership"] as const).forEach((topic) =>
     channel.on("broadcast", { event: topic }, () => emit(topic)),
   );
   channel.subscribe();
@@ -57,9 +57,9 @@ function startChannel() {
 /** Local writes refresh this tab at once, without waiting for the broadcast. */
 const WRITE_TOPICS: Record<string, ChangeTopic> = {
   donations: "donations", bookings: "bookings", members: "members", committee: "committee",
-  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations",
+  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations", membership: "membership",
 };
-const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals"];
+const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals", "plans", "applications", "photo", "card"];
 
 export function createHttpRepos(): Repos {
   const group = (name: string) =>
@@ -85,6 +85,7 @@ export function createHttpRepos(): Repos {
     content: group("content"),
     photos: group("photos"),
     admin: group("admin"),
+    membership: group("membership"),
     subscribe(topic: ChangeTopic, cb: () => void) {
       startChannel();
       let set = listeners.get(topic);

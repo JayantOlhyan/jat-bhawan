@@ -10,6 +10,9 @@ import type {
   DonationStatus,
   Fund,
   Member,
+  MemberCard,
+  MembershipApplication,
+  MembershipPlan,
   MemberType,
   OutgoingMessage,
   Paged,
@@ -26,7 +29,7 @@ import type {
  * everyone and admin methods only to a signed-in admin (see src/lib/data/rpc.ts).
  */
 
-export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings" | "content";
+export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings" | "content" | "membership";
 export type Unsubscribe = () => void;
 
 export interface PublicDonationQuery {
@@ -237,6 +240,44 @@ export interface PhotosRepo {
   remove(id: string): Promise<void>;
 }
 
+export type MembershipPlanInput = Omit<MembershipPlan, "id">;
+
+export interface NewApplicationInput {
+  planId: string;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  gotra: string;
+  village: string;
+  address: string;
+  dob?: string;
+  mobile: string;
+  email?: string;
+  photoPath?: string;
+  proposerName: string;
+  consentDisplay: boolean;
+  /** UTR when the fee was paid by UPI QR. */
+  paymentRef?: string;
+}
+
+export interface MembershipRepo {
+  /** Active plans, for the public form. */
+  plansPublic(): Promise<MembershipPlan[]>;
+  plans(): Promise<MembershipPlan[]>;
+  savePlan(id: string | null, input: MembershipPlanInput): Promise<MembershipPlan>;
+  /** Public: saves an application as pending approval. Fee is taken from the plan, never from the browser. */
+  apply(input: NewApplicationInput): Promise<{ id: string }>;
+  applications(status?: MembershipApplication["status"]): Promise<MembershipApplication[]>;
+  /** Short-lived signed URL for an applicant's private photo. */
+  photoUrl(path: string): Promise<string | null>;
+  /** Creates the member (number, card code, validity) and publishes the photo. Idempotent. */
+  approve(id: string, actor: string): Promise<Member>;
+  reject(id: string, actor: string, reason: string): Promise<MembershipApplication>;
+  pendingCount(): Promise<number>;
+  /** Public: the card/verify view by card code, or null. */
+  card(code: string): Promise<MemberCard | null>;
+}
+
 export interface AdminRepo {
   /** Deletes every row flagged as demo sample data (before launch). */
   removeSampleData(): Promise<{ donations: number; members: number; committee: number; bookings: number }>;
@@ -256,6 +297,7 @@ export interface Repos {
   content: ContentRepo;
   photos: PhotosRepo;
   admin: AdminRepo;
+  membership: MembershipRepo;
   /** Change feed (Supabase Realtime broadcast "jb-changes"). Fires for every browser. */
   subscribe(topic: ChangeTopic, cb: () => void): Unsubscribe;
 }

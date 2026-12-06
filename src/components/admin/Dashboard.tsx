@@ -19,23 +19,25 @@ interface DashData {
   enquiries: number;
   samples: Counts;
   messages: OutgoingMessage[];
+  applications: number;
 }
 
 export function Dashboard({ integrations: ix }: { integrations: IntegrationStatus }) {
   const data = useLiveQuery<DashData | null>(
     async (r) => {
-      const [totals, funds, pending, enquiries, samples, messages] = await Promise.all([
+      const [totals, funds, pending, enquiries, samples, messages, applications] = await Promise.all([
         r.donations.totalsByFund(),
         r.funds.listAll(),
         r.donations.pendingCount(),
         r.bookings.newEnquiryCount(),
         r.admin.sampleCounts(),
         r.admin.recentMessages(8),
+        r.membership.pendingCount(),
       ]);
-      return { totals, funds, pending, enquiries, samples, messages };
+      return { totals, funds, pending, enquiries, samples, messages, applications };
     },
     [],
-    ["donations", "bookings", "members", "committee", "settings"],
+    ["donations", "bookings", "members", "committee", "settings", "membership"],
     null,
   );
   const [confirmReset, setConfirmReset] = useState(false);
@@ -71,6 +73,10 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
         <Link href="/admin/bookings" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
           <span className="text-lg text-ink">New hall enquiries</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.enquiries ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.enquiries}</span>
+        </Link>
+        <Link href="/admin/membership" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
+          <span className="text-lg text-ink">Membership applications</span>
+          <span className={`rounded-full px-3 text-xl font-bold ${data.applications ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.applications}</span>
         </Link>
       </section>
 

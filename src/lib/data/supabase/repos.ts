@@ -21,6 +21,9 @@ import type {
   Donation,
   Fund,
   Member,
+  MemberCard,
+  MembershipApplication,
+  MembershipPlan,
   OutgoingMessage,
   PublicDonation,
   SitePhoto,
@@ -80,6 +83,24 @@ const toDonation = (r: Row): Donation => ({
 const toMember = (r: Row): Member => ({
   id: r.id, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, gotra: r.gotra, village: r.village,
   memberType: r.member_type, photo: undef(r.photo), phone: undef(r.phone), phonePublic: r.phone_public, consentDisplay: r.consent_display,
+  memberNo: undef(r.member_no), email: undef(r.email), validTill: undef(r.valid_till), cardCode: undef(r.card_code),
+});
+
+const toPlan = (r: Row): MembershipPlan => ({
+  id: r.id, memberType: r.member_type, nameHi: r.name_hi, nameEn: r.name_en, feePaise: Number(r.fee_paise),
+  validityMonths: undef(r.validity_months), active: r.active, sortOrder: r.sort_order,
+});
+const fromPlan = (p: Omit<MembershipPlan, "id">) => ({
+  member_type: p.memberType, name_hi: p.nameHi, name_en: p.nameEn, fee_paise: p.feePaise,
+  validity_months: p.validityMonths ?? null, active: p.active, sort_order: p.sortOrder,
+});
+const toApplication = (r: Row): MembershipApplication => ({
+  id: r.id, planId: r.plan_id, status: r.status, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name,
+  gotra: r.gotra, village: r.village, address: r.address, dob: undef(r.dob), mobile: r.mobile, email: undef(r.email),
+  photoPath: undef(r.photo_path), proposerName: r.proposer_name, consentDisplay: r.consent_display, feePaise: Number(r.fee_paise),
+  paymentSource: undef(r.payment_source), paymentRef: undef(r.payment_ref), decidedBy: undef(r.decided_by),
+  decidedAt: r.decided_at ? new Date(r.decided_at).toISOString() : undefined, rejectReason: undef(r.reject_reason),
+  memberId: undef(r.member_id), createdAt: new Date(r.created_at).toISOString(),
 });
 const fromMember = (m: Omit<Member, "id">) => ({
   name: m.name, name_hi: m.nameHi || null, father_name: m.fatherName, gotra: m.gotra, village: m.village,
@@ -326,7 +347,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
     members: {
       async listPublic(q = {}) {
         return check(await db.from("members").select("*").eq("consent_display", true))
-          .map(toMember)
+          .map((r) => ({ ...toMember(r), cardCode: undefined, email: undefined }))
           .filter((m) => (!q.memberType || m.memberType === q.memberType) && matchesSearch(q.search, [m.name, m.nameHi, m.village, m.gotra, m.fatherName]))
           .map((m) => (m.phonePublic ? m : { ...m, phone: undefined }))
           .sort((a, b) => a.name.localeCompare(b.name));
@@ -481,6 +502,85 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
       },
       async recentMessages(limit) {
         return check(await db.from("notifications").select("*").order("created_at", { ascending: false }).limit(limit)).map(toMessage);
+      },
+    },
+
+    membership: {
+      async plansPublic() {
+        return check(await db.from("membership_plans").select("*").eq("active", true).order("sort_order")).map(toPlan);
+      },
+      async plans() {
+        return check(await db.from("membership_plans").select("*").order("sort_order")).map(toPlan);
+      },
+      async savePlan(id, input) {
+        assertPaise(input.feePaise);
+        const row = fromPlan(input);
+        return toPlan(check(id
+          ? await db.from("membership_plans").update(row).eq("id", id).select("*").single()
+          : await db.from("membership_plans").insert(row).select("*").single()));
+      },
+      async apply(input) {
+        const plan = check<Row | null>(await db.from("membership_plans").select("*").eq("id", input.planId).eq("active", true).maybeSingle());
+        if (!plan) throw new InputError("This membership plan is not open.");
+        const fee = Number(plan.fee_paise);
+        const trust = check<Row>(await db.from("trust_settings").select("upi_manual").eq("id", 1).single());
+        // A paid plan needs proof of payment while online payment is not live.
+        const ref = input.paymentRef?.trim() || null;
+        if (fee > 0 && trust.upi_manual && !ref) throw new InputError("Enter the 12-digit UTR of the fee payment.");
+        const row = check<Row>(await db.from("membership_applications").insert({
+          plan_id: plan.id, name: input.name, name_hi: input.nameHi || null, father_name: input.fatherName,
+          gotra: input.gotra, village: input.village, address: input.address, dob: input.dob || null,
+          mobile: input.mobile, email: input.email || null, photo_path: input.photoPath || null,
+          proposer_name: input.proposerName, consent_display: input.consentDisplay, fee_paise: fee,
+          payment_source: fee === 0 ? "none" : ref ? "upi_manual" : "cash", payment_ref: ref,
+        }).select("id").single());
+        return { id: row.id as string };
+      },
+      async applications(status) {
+        let q = db.from("membership_applications").select("*").order("created_at", { ascending: false }).limit(500);
+        if (status) q = q.eq("status", status);
+        return check(await q).map(toApplication);
+      },
+      async photoUrl(path) {
+        if (!/^[a-z0-9/_.-]+$/i.test(path)) return null;
+        const { data } = await db.storage.from("applications").createSignedUrl(path, 600);
+        return data?.signedUrl ?? null;
+      },
+      async approve(id, actor) {
+        const a = check<Row | null>(await db.from("membership_applications").select("*").eq("id", id).maybeSingle());
+        if (!a) throw new InputError("Application not found");
+        // Publish the photo (private → public "site" bucket) only once approved.
+        let photo: string | null = null;
+        if (a.status === "pending_approval" && a.photo_path) {
+          const file = await db.storage.from("applications").download(a.photo_path);
+          if (file.data) {
+            const ext = a.photo_path.split(".").pop();
+            const dest = `members/${id}.${ext}`;
+            const site = db.storage.from("site");
+            const up = await site.upload(dest, file.data, { contentType: file.data.type || "image/jpeg", upsert: true, cacheControl: "31536000" });
+            if (!up.error) photo = site.getPublicUrl(dest).data.publicUrl;
+          }
+        }
+        return toMember(check(await db.rpc("approve_application", { p_id: id, p_actor: actor, p_photo: photo }).single()) as Row);
+      },
+      async reject(id, actor, reason) {
+        return toApplication(check(await db.rpc("reject_application", { p_id: id, p_actor: actor, p_reason: reason }).single()) as Row);
+      },
+      async pendingCount() {
+        const { count, error } = await db.from("membership_applications").select("id", { count: "exact", head: true }).eq("status", "pending_approval");
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
+      async card(code) {
+        if (!/^[0-9a-f]{12,32}$/.test(code)) return null;
+        const r = check<Row | null>(await db.from("members").select("*").eq("card_code", code).maybeSingle());
+        if (!r || !r.member_no) return null;
+        const card: MemberCard = {
+          memberNo: r.member_no, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, village: r.village,
+          gotra: r.gotra, memberType: r.member_type, photo: undef(r.photo), validTill: undef(r.valid_till),
+          active: !r.valid_till || r.valid_till >= istDateKey(new Date()),
+        };
+        return card;
       },
     },
 
