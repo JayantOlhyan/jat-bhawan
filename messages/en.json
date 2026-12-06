@@ -19,8 +19,8 @@
     "notFound": "Page not found",
     "seo": {
       "home": {
-        "title": "Jat Bhawan, Najafgarh | Community Hall, Donations & Booking",
-        "description": "Jat Bhawan in Najafgarh, Delhi is the community's shared home. Donate online, see the donor wall, meet the committee and book the hall for weddings and functions."
+        "title": "Jat Bhawan Najafgarh | Jat Samaj Community Hall, Delhi",
+        "description": "Jat Bhawan in Najafgarh, Delhi is the Jat Samaj's shared home. Book the marriage and community hall, donate online, see the donor wall and meet the committee."
       },
       "donate": {
         "title": "Donate to Jat Bhawan | Jat Bhawan, Najafgarh",
@@ -31,8 +31,8 @@
         "description": "Every verified donor to Jat Bhawan, Najafgarh, grouped by tier: Patron, Grand Donor, Benefactor, Supporter and Donor. Search by name, village or fund."
       },
       "hall": {
-        "title": "Wedding & Function Hall Booking | Jat Bhawan, Najafgarh",
-        "description": "Book the Jat Bhawan hall in Najafgarh for weddings, engagements, bhaat and community events. See free dates on the calendar and send an enquiry; the office calls back."
+        "title": "Marriage & Community Hall in Najafgarh, Delhi | Jat Bhawan",
+        "description": "Jat Bhawan's marriage and community hall in Najafgarh, Delhi for weddings, engagements, bhaat and functions. See free dates on the calendar and send an enquiry."
       },
       "gallery": {
         "title": "Photos of the Bhawan: Hall, Rooms & Terrace | Jat Bhawan, Najafgarh",
@@ -47,11 +47,11 @@
         "description": "Members of the Jat Bhawan society, Najafgarh: name, village, gotra and membership type. Phone numbers are shown only with the member's consent."
       },
       "about": {
-        "title": "About Us | Jat Bhawan, Najafgarh",
+        "title": "About Jat Bhawan & the Jat Samaj, Najafgarh",
         "description": "The story and aims of Jat Bhawan, Najafgarh: a community building run by a registered trust, the shared home for functions, meetings and education in the area."
       },
       "contact": {
-        "title": "Contact Us | Jat Bhawan, Najafgarh",
+        "title": "Contact Jat Bhawan Najafgarh: Address, Phone & Hours",
         "description": "Address, phone, email and office hours of Jat Bhawan, Najafgarh, New Delhi 110043. Talk to the office directly about hall bookings or donations."
       },
       "privacy": {
@@ -326,8 +326,8 @@
     "pastBody": "[placeholder] Lists of earlier committees will be added here once the office shares them."
   },
   "Hall": {
-    "title": "Hall booking",
-    "lead": "The Bhawan hall is available for weddings, family functions and community events",
+    "title": "Marriage and community hall in Najafgarh",
+    "lead": "Book Jat Bhawan's hall for weddings, engagements, bhaat, family functions and community events in Najafgarh, South West Delhi",
     "photo": "Hall photo here",
     "detailsTitle": "Hall details",
     "capacity": "Capacity",
@@ -369,6 +369,10 @@
       "rules": {
         "q": "What are the rules for functions at the hall?",
         "a": "[placeholder] Alcohol and non-vegetarian food are not allowed anywhere on the Jat Bhawan premises. Music must stop by 10 pm, and the hall must be vacated by the agreed time. The full rules are shared when the office confirms your booking."
+      },
+      "where": {
+        "q": "Where is Jat Bhawan in Najafgarh?",
+        "a": "[placeholder] Jat Bhawan is at [address], Najafgarh, New Delhi 110043, near [landmark]. Guests coming from Dwarka, Uttam Nagar or the villages around Najafgarh can use Open in Google Maps on the contact page for directions, and the office can guide you by phone."
       }
     }
   },

@@ -1,5 +1,6 @@
 import "server-only";
 import type { TrustSettings } from "./data/types";
+import { MAPS_URL } from "./format";
 import { indianE164, real } from "./real";
 import { siteUrl } from "./site";
 
@@ -82,6 +83,11 @@ export function venueSchema(trust: TrustSettings, locale: string, name: string, 
     image: [`${base}/photos/building-front-2.webp`],
     address: address(trust, locale),
     ...contact(trust),
+    hasMap: MAPS_URL,
+    areaServed: [
+      { "@type": "Place", name: "Najafgarh, New Delhi" },
+      { "@type": "AdministrativeArea", name: "South West Delhi" },
+    ],
     parentOrganization: { "@id": `${base}/#organization` },
   };
 }
