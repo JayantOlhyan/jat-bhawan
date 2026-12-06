@@ -195,6 +195,9 @@ export interface BookingDetailsPatch {
 }
 
 /** A request the data rules refuse (bad input or wrong state): a 4xx, not a server fault. */
+/** InputError message for a UPI reference already used by another live donation. */
+export const DUPLICATE_UTR = "DUPLICATE_UTR";
+
 export class InputError extends Error {
   constructor(message: string) {
     super(message);

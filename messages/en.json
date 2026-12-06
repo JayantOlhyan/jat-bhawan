@@ -224,7 +224,8 @@
     "stepAmount": "Choose an amount",
     "stepDisplay": "How it is shown",
     "summaryTitle": "Your donation",
-    "reassure": "Payment is secure. Your mobile number and email are never shown publicly."
+    "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
+    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app."
   },
   "Payment": {
     "title": "Test payment: no money will be charged",

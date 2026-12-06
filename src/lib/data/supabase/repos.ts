@@ -12,6 +12,7 @@ import {
   type FundTotals,
   type PublicDonationQuery,
   type Repos,
+  DUPLICATE_UTR,
 } from "../repos";
 import type {
   Booking,
@@ -35,6 +36,8 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
+    // Raised by the donations_utr_guard trigger (migration 0008).
+    if (res.error.message.includes("DUPLICATE_UTR")) throw new InputError(DUPLICATE_UTR);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
     if (/^Cannot verify|not found$/.test(res.error.message) || res.error.code === "23514") throw new InputError(res.error.message);
     throw new Error(res.error.message);

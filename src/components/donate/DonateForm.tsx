@@ -135,7 +135,7 @@ export function DonateForm({
     } catch (e) {
       console.error(e);
       setBusy(false);
-      setError(t("error"));
+      setError(e instanceof Error && e.message === "DUPLICATE_UTR" ? t("utrUsed") : t("error"));
     }
   };
 

@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
+import { DUPLICATE_UTR, InputError } from "@/lib/data/repos";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
 import { rupeesToPaise } from "@/lib/money";
 import { createOrder, razorpayConfigured, razorpayKeyId, testPaymentsAllowed } from "@/lib/payments/razorpay";
@@ -63,6 +64,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ id: donation.id, mode: "test" });
   } catch (e) {
+    if (e instanceof InputError && e.message === DUPLICATE_UTR) {
+      return NextResponse.json({ error: DUPLICATE_UTR, code: "duplicate_utr" }, { status: 409 });
+    }
     if (e instanceof ZodError) return NextResponse.json({ error: "Invalid input", code: "invalid", issues: e.issues }, { status: 400 });
     console.error("donate failed:", e);
     return NextResponse.json({ error: "Could not start the donation" }, { status: 500 });

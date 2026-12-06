@@ -13,7 +13,8 @@ export function UpiQr({ upiId, payee, amountRupees, label, payLabel }: {
 }) {
   const params = new URLSearchParams({ pa: upiId, pn: payee, cu: "INR", tn: "Donation" });
   if (amountRupees) params.set("am", String(amountRupees));
-  const link = `upi://pay?${params.toString()}`;
+  // Some UPI apps show "+" literally and want "@" unescaped in the payee address.
+  const link = `upi://pay?${params.toString().replace(/\+/g, "%20").replace(/%40/g, "@")}`;
   const [svg, setSvg] = useState<string | null>(null);
 
   useEffect(() => {
