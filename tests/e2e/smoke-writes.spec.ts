@@ -154,3 +154,17 @@ test.describe("abuse protection", () => {
     await clearRateLimits();
   });
 });
+
+test("admin sign-in: after 5 wrong passwords from one IP, sign-in is paused", async ({ page }) => {
+  await clearRateLimits();
+  for (let i = 0; i < 5; i++) {
+    await page.goto("/admin/login");
+    await page.getByLabel("Password").fill(`wrong-password-${i}`);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("main p[role=alert]")).toHaveText("Wrong password. Try again.");
+  }
+  await page.getByLabel("Password").fill("wrong-password-again");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("main p[role=alert]")).toHaveText(/Too many wrong passwords/);
+  await clearRateLimits();
+});

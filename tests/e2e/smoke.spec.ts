@@ -217,3 +217,10 @@ test("home: the hero shows the 13 December inauguration and the lowest tier read
   await expect(page.getByText(/^below ₹[\d,]+$/)).toHaveCount(1);
   await expect(page.getByText("₹0+")).toHaveCount(0);
 });
+
+test("admin pages, 2-step page included, need a sign-in", async ({ page }) => {
+  for (const path of ["/admin", "/admin/mfa", "/admin/settings"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  }
+});

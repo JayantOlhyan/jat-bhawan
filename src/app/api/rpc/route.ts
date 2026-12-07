@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
-import { getAdmin } from "@/lib/admin-auth";
+import { getAdminSession } from "@/lib/admin-auth";
 import { BookingConflictError, InputError } from "@/lib/data/repos";
 import { judgeFormGuard } from "@/lib/abuse/form-guard";
 import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
@@ -27,9 +27,11 @@ export async function POST(request: NextRequest) {
   if (!isRpcMethod(method)) return NextResponse.json({ error: "Unknown method" }, { status: 404 });
 
   const access = RPC_METHODS[method];
-  const admin = access === "admin" ? await getAdmin() : null;
+  const session = access === "admin" ? await getAdminSession() : null;
+  const admin = session?.state === "ok" ? session.admin : null;
   if (access === "admin" && !admin) {
-    return NextResponse.json({ error: "Admin sign-in required", code: "auth" }, { status: 401 });
+    const code = session?.state === "needs_mfa" ? "mfa" : "auth";
+    return NextResponse.json({ error: code === "mfa" ? "2-step sign-in required" : "Admin sign-in required", code }, { status: 401 });
   }
 
   try {

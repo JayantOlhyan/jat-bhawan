@@ -27,10 +27,9 @@ async function rpc(method: string, args: unknown[]): Promise<unknown> {
   const json = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string; code?: string };
   if (!res.ok) {
     if (json.code === "booking_conflict") throw new BookingConflictError(json.error);
-    if (json.code === "auth" && typeof window !== "undefined" && location.pathname.startsWith("/admin")) {
-      // A full reload: the session is gone, so nothing on this page can be trusted.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      location.assign("/admin/login");
+    if ((json.code === "auth" || json.code === "mfa") && typeof window !== "undefined" && location.pathname.startsWith("/admin")) {
+      // A full reload: the session is gone (or still owes the 2-step code), so nothing on this page can be trusted.
+      location.assign(json.code === "mfa" ? "/admin/mfa" : "/admin/login");
     }
     throw new RpcError(json.error ?? `Request failed (${res.status})`, res.status, json.code);
   }

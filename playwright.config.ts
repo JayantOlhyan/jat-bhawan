@@ -24,7 +24,7 @@ export default defineConfig({
     env: {
       DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD ?? "e2e-demo-pass",
       // Write tests (throwaway database only) use the built-in test payment dialog.
-      ...(process.env.E2E_ALLOW_WRITES === "1" ? { ALLOW_TEST_PAYMENTS: "true", REVALIDATE_SECRET: E2E_REVALIDATE_SECRET } : {}),
+      ...(process.env.E2E_ALLOW_WRITES === "1" ? { ALLOW_TEST_PAYMENTS: "true", REVALIDATE_SECRET: E2E_REVALIDATE_SECRET, ADMIN_ACCOUNT_EMAIL: process.env.ADMIN_ACCOUNT_EMAIL ?? "admin@localhost.test" } : {}),
     },
   },
 });

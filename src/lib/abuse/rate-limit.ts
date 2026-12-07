@@ -29,6 +29,13 @@ export function publicRules(action: Exclude<LimitedAction, "login">, ip: string,
   return rules;
 }
 
+/** Admin sign-in: 5 wrong passwords from one IP within 15 minutes, then refused until they age out (15 minutes). */
+export const LOGIN_LIMIT = { limit: 5, windowSeconds: 15 * 60 } as const;
+
+export function loginRules(ip: string): Rule[] {
+  return [{ key: limitKey("login", "ip", ip), limit: LOGIN_LIMIT.limit, window_seconds: LOGIN_LIMIT.windowSeconds }];
+}
+
 /** The caller's IP: Netlify's own header first, then the first X-Forwarded-For hop. */
 export function clientIp(headers: Headers): string {
   return (

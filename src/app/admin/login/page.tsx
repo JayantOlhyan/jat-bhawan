@@ -4,7 +4,11 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-const ERRORS: Record<string, string> = { "1": "Wrong password. Try again." };
+const ERRORS: Record<string, string> = {
+  "1": "Wrong password. Try again.",
+  locked: "Too many wrong passwords. Sign-in is paused for 15 minutes.",
+  config: "Admin sign-in is not set up on this server (ADMIN_ACCOUNT_EMAIL is missing).",
+};
 
 export default async function AdminLogin({ searchParams }: PageProps<"/admin/login">) {
   const { error } = await searchParams;
