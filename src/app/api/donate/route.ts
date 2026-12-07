@@ -5,6 +5,8 @@ import { DUPLICATE_UTR, InputError } from "@/lib/data/repos";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
 import { rupeesToPaise } from "@/lib/money";
 import { createOrder, razorpayConfigured, razorpayKeyId, testPaymentsAllowed } from "@/lib/payments/razorpay";
+import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
+import { judgeFormGuard } from "@/lib/abuse/form-guard";
 import { donationFormSchema, upiMissing } from "@/lib/schemas";
 import { serviceClient } from "@/lib/supabase/server";
 
@@ -18,16 +20,24 @@ import { serviceClient } from "@/lib/supabase/server";
 export async function POST(request: NextRequest) {
   const repos = createSupabaseRepos();
   try {
+    const body = (await request.json()) as Record<string, unknown>;
+    // A bot (honeypot filled, or sent in under 3 s) is answered as if it worked; nothing is stored.
+    if (judgeFormGuard({ website: body?.website, startedAt: body?.startedAt }) === "bot") {
+      return NextResponse.json({ id: crypto.randomUUID(), mode: "upi" });
+    }
     const [trust, funds] = await Promise.all([repos.trust.get(), repos.funds.list()]);
     const upiManual = !!trust.upiManual;
     if (upiMissing(trust)) {
       return NextResponse.json({ error: "Online donation is not open yet", code: "no_upi" }, { status: 503 });
     }
-    const v = donationFormSchema({ has80g: trust.has80g, upiManual }).parse(await request.json());
+    const v = donationFormSchema({ has80g: trust.has80g, upiManual }).parse(body);
     if (!funds.some((f) => f.id === v.fundId)) return NextResponse.json({ error: "Unknown fund" }, { status: 400 });
 
     if (!upiManual && !razorpayConfigured() && !testPaymentsAllowed()) {
       return NextResponse.json({ error: "Online payment is not set up yet", code: "no_gateway" }, { status: 503 });
+    }
+    if (!(await rateLimit(publicRules("donate", clientIp(request.headers), v.donorMobile))).ok) {
+      return NextResponse.json(RATE_LIMITED, { status: 429 });
     }
 
     const donation = await repos.donations.create({
@@ -70,6 +80,7 @@ export async function POST(request: NextRequest) {
     if (e instanceof InputError && e.message === DUPLICATE_UTR) {
       return NextResponse.json({ error: DUPLICATE_UTR, code: "duplicate_utr" }, { status: 409 });
     }
+    if (e instanceof SyntaxError) return NextResponse.json({ error: "Invalid JSON", code: "invalid" }, { status: 400 });
     if (e instanceof ZodError) return NextResponse.json({ error: "Invalid input", code: "invalid", issues: e.issues }, { status: 400 });
     console.error("donate failed:", e);
     return NextResponse.json({ error: "Could not start the donation" }, { status: 500 });

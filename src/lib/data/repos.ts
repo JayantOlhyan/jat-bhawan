@@ -1,3 +1,4 @@
+import type { FormGuard } from "../abuse/form-guard";
 import type {
   Booking,
   BookingSlot,
@@ -169,7 +170,8 @@ export interface PublicBookingDay {
 export interface BookingsRepo {
   /** confirmed + tentative slots between two dates (inclusive), no personal data. */
   publicCalendar(from: string, to: string): Promise<PublicBookingDay[]>;
-  createEnquiry(input: NewEnquiryInput): Promise<Booking>;
+  /** `guard` is the public form's bot check (checked and dropped by /api/rpc). */
+  createEnquiry(input: NewEnquiryInput, guard?: FormGuard): Promise<Booking>;
   list(): Promise<Booking[]>;
   /** Office entry (phone or walk-in booking), any status. Same clash rule as setStatus. */
   createAdmin(input: AdminBookingInput): Promise<Booking>;

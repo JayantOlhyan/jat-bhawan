@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SEED_DONATIONS } from "../../src/lib/data/seed/donations";
-import { setTrust, WRITES, writeSkip } from "./db";
+import { clearRateLimits, setTrust, WRITES, writeSkip } from "./db";
 
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 const sampleReceiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
@@ -17,7 +17,10 @@ const ROUTES = [
  */
 // The gateway flows below need manual UPI off (/donate reads it on every request).
 test.beforeAll(async () => {
-  if (WRITES) await setTrust({ upi_manual: false });
+  if (WRITES) {
+    await setTrust({ upi_manual: false });
+    await clearRateLimits();
+  }
 });
 
 function trackErrors(page: Page) {

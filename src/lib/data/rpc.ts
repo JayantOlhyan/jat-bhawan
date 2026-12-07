@@ -133,6 +133,6 @@ export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
   "funds.create", "funds.update", "tiers.create", "tiers.update", "tiers.remove",
   "members.create", "members.update", "members.remove",
   "committee.create", "committee.update", "committee.remove",
-  "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove", "bookings.createEnquiry",
+  "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove",
   "trust.update", "membership.savePlan", "membership.approve", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
 ]);

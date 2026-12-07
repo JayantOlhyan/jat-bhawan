@@ -5,9 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
+import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import { slotTaken, todayKeyIST } from "@/lib/calendar";
 import { getRepos } from "@/lib/data";
+import { RpcError } from "@/lib/data/http/repos";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { PublicBookingDay } from "@/lib/data/repos";
 import type { BookingSlot } from "@/lib/data/types";
@@ -68,19 +70,28 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   const dayEntries = entries.filter((e) => e.date === date);
   const unavailable = !!date && slotTaken(dayEntries, slot);
   const [done, setDone] = useState<{ date: string; slot: BookingSlot } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const bot = useFormGuard();
   const err = (k?: string) => (k ? tv(k as Parameters<typeof tv>[0]) : undefined);
 
   const onSubmit = async (v: EnquiryValues) => {
     if (unavailable) return;
-    await getRepos().bookings.createEnquiry({
-      date: v.date,
-      slot: v.slot,
-      name: v.name,
-      mobile: v.mobile,
-      eventType: t(`events.${v.eventType as (typeof EVENTS)[number]}`),
-      guests: v.guests,
-      message: v.message,
-    });
+    setFailed(null);
+    try {
+      await bot.ready();
+      await getRepos().bookings.createEnquiry({
+        date: v.date,
+        slot: v.slot,
+        name: v.name,
+        mobile: v.mobile,
+        eventType: t(`events.${v.eventType as (typeof EVENTS)[number]}`),
+        guests: v.guests,
+        message: v.message,
+      }, bot.guard());
+    } catch (e) {
+      setFailed(e instanceof RpcError && e.status === 429 ? tCommon("rateLimited") : t("error"));
+      return;
+    }
     setDone({ date: v.date, slot: v.slot });
     track("hall_enquiry", { event_type: v.eventType, slot: v.slot });
   };
@@ -135,7 +146,8 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4" data-testid="enquiry-form">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-4" data-testid="enquiry-form">
+            {bot.field}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("date")} error={err(errors.date?.message)} required>
                 {(p) => <input {...p} {...register("date")} type="date" min={today ?? undefined} className="field" />}
@@ -172,6 +184,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
             <Field label={t("message")} error={err(errors.message?.message)}>
               {(p) => <textarea {...p} {...register("message")} rows={3} className="field" />}
             </Field>
+            {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error" data-testid="enquiry-failed">{failed}</p>}
             <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || unavailable || !today}>
               {t("submit")}
             </button>

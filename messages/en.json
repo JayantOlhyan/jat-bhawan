@@ -140,7 +140,9 @@
     "sampleAlt": "{alt} (sample image)",
     "close": "Close",
     "photoOf": "Photo {n} of {count}",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "honeypot": "Leave this empty",
+    "rateLimited": "Too many attempts. Please try again after some time, or call the office."
   },
   "Home": {
     "heroPhoto": "Bhawan photo here",
@@ -439,7 +441,8 @@
     "thanksBody": "Thank you. The office will contact you about {date} ({slot}).",
     "waText": "Namaste, I sent a hall booking enquiry for {date} ({slot}).",
     "another": "Send another enquiry",
-    "unavailable": "This date and slot is already booked. Please choose another."
+    "unavailable": "This date and slot is already booked. Please choose another.",
+    "error": "Could not send the enquiry. Please try again or call the office."
   },
   "Validation": {
     "required": "This field is required.",

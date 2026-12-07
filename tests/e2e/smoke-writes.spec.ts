@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { db, setTrust, utr, WRITES, writeSkip } from "./db";
+import { clearRateLimits, db, revalidateSite, setTrust, utr, WRITES, writeSkip } from "./db";
 
 /** Flows that write: run only against a throwaway database (see db.ts). */
 test.describe.configure({ mode: "serial" });
 test.skip(!WRITES, writeSkip);
+test.beforeAll(() => clearRateLimits());
 
 async function fillDonate(page: Page, name: string, ref: string) {
   await page.getByRole("radio", { name: "₹2,100" }).click();
@@ -57,7 +58,8 @@ test.describe("manual UPI with a UPI ID", () => {
   });
 
   test("membership: apply with photo + UTR; a reused UTR is refused in Hindi; approval issues a number and card", async ({ page }) => {
-    // /membership is pre-rendered: the database must have plan-general active before `next build`.
+    await db().from("membership_plans").update({ active: true }).eq("id", "plan-general");
+    await revalidateSite();
     const ref = utr();
     for (const [locale, expectOk] of [["en", true], ["hi", false]] as const) {
       await page.goto(`/${locale}/membership`);
@@ -102,4 +104,53 @@ test("members: with nobody listed, the page says 'no members yet' and shows no s
   } finally {
     if (saved?.length) await db().from("members").insert(saved);
   }
+});
+
+test.describe("abuse protection", () => {
+  const enquiry = (mobile: string) => ({
+    date: "2027-03-15", slot: "evening", name: "Limit Tester", mobile, eventType: "wedding", guests: 100, message: "",
+  });
+  const human = () => ({ website: "", startedAt: Date.now() - 5000 });
+
+  test("6 rapid enquiries from one IP: the 6th gets 429", async ({ request }) => {
+    const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const res = await request.post("/api/rpc", {
+        headers: { "x-forwarded-for": ip },
+        data: { method: "bookings.createEnquiry", args: [enquiry(`98100000${String(i).padStart(2, "0")}`), human()] },
+      });
+      statuses.push(res.status());
+      if (i === 5) expect(await res.json()).toMatchObject({ code: "rate_limited" });
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  });
+
+  test("a filled honeypot or a 1-second submit is answered OK but nothing is stored", async ({ request }) => {
+    const name = `Honeypot ${Date.now() % 100000}`;
+    for (const guard of [{ website: "http://spam.example", startedAt: Date.now() - 9000 }, { website: "", startedAt: Date.now() - 1000 }]) {
+      const res = await request.post("/api/rpc", {
+        headers: { "x-forwarded-for": "198.51.100.7" },
+        data: { method: "bookings.createEnquiry", args: [{ ...enquiry("9810099999"), name }, guard] },
+      });
+      expect(res.status()).toBe(200);
+    }
+    const { count } = await db().from("bookings").select("*", { count: "exact", head: true }).eq("name", name);
+    expect(count).toBe(0);
+  });
+
+  test("the hall form shows the 429 message in Hindi", async ({ page }) => {
+    await clearRateLimits();
+    // Use up this browser's allowance (it has no X-Forwarded-For, like every page in these tests).
+    for (let i = 0; i < 5; i++) {
+      await page.request.post("/api/rpc", { data: { method: "bookings.createEnquiry", args: [enquiry(`98200000${i}0`), human()] } });
+    }
+    await page.goto("/hi/hall");
+    await page.locator('[data-testid="enquiry-form"] input[name="date"]').fill("2027-03-16");
+    await page.locator('[data-testid="enquiry-form"] input[name="name"]').fill("Rate Tester");
+    await page.locator('[data-testid="enquiry-form"] input[name="mobile"]').fill("9820000099");
+    await page.locator('[data-testid="enquiry-form"] button[type="submit"]').click();
+    await expect(page.getByTestId("enquiry-failed")).toHaveText(/बहुत अधिक प्रयास/);
+    await clearRateLimits();
+  });
 });

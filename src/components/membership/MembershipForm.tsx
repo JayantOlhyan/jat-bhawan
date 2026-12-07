@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { UpiQr } from "@/components/donate/UpiQr";
+import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import type { MembershipPlan } from "@/lib/data/types";
 import { pick, type AppLocale } from "@/lib/format";
@@ -25,6 +26,8 @@ type Fields = {
 export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[]; upiId?: string; payee: string }) {
   const t = useTranslations("Membership");
   const tv = useTranslations("Validation");
+  const tCommon = useTranslations("Common");
+  const bot = useFormGuard();
   const locale = useLocale() as AppLocale;
   const [v, setV] = useState<Fields>({
     planId: plans[0]?.id ?? "", name: "", nameHi: "", fatherName: "", gotra: "", village: "", dob: "", address: "",
@@ -72,13 +75,15 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append("data", JSON.stringify(v));
+      await bot.ready();
+      fd.append("data", JSON.stringify({ ...v, ...bot.guard() }));
       if (photo) fd.append("photo", photo);
       const res = await fetch("/api/membership/apply", { method: "POST", body: fd });
       const json = (await res.json().catch(() => ({}))) as { id?: string; code?: string; error?: string };
       if (!res.ok || !json.id) {
         if (json.code === "duplicate_utr") setErrors({ utr: t("utrUsed") });
         else if (json.code === "photo") setErrors({ photo: t("photoError") });
+        else if (json.code === "rate_limited") setFailed(tCommon("rateLimited"));
         else setFailed(t("error"));
         return;
       }
@@ -102,7 +107,8 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
   );
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4" data-testid="membership-form">
+    <form onSubmit={submit} noValidate className="relative space-y-4" data-testid="membership-form">
+      {bot.field}
       <fieldset>
         <legend className="field-label">{t("plan")} *</legend>
         <div className="grid gap-2">

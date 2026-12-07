@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { AnimatedAmount, press } from "@/components/motion/AnimatedAmount";
 import { BrassRule } from "@/components/site/BrassRule";
 import { Field } from "@/components/ui/Field";
+import { useFormGuard } from "@/components/ui/useFormGuard";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ICONS } from "@/lib/brand";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -39,6 +40,7 @@ export function DonateForm({
 }) {
   const t = useTranslations("Donate");
   const tv = useTranslations("Validation");
+  const tCommon = useTranslations("Common");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
 
@@ -47,6 +49,7 @@ export function DonateForm({
   // Manual UPI on but no UPI ID yet: nothing to pay to, so the form can't be sent.
   const closed = upiMissing({ upiManual, upiId: trust.upiId });
 
+  const bot = useFormGuard();
   const schema = donationFormSchema({ has80g: trust.has80g, upiManual });
   const {
     register,
@@ -111,7 +114,7 @@ export function DonateForm({
   const post = async (url: string, body: unknown) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(json.error ?? `HTTP ${res.status}`), { code: json.code as string | undefined });
     return json;
   };
   const toSuccess = (id: string) => router.push({ pathname: "/donate/success", query: { id } });
@@ -121,7 +124,8 @@ export function DonateForm({
     setError(null);
     setFailed(false);
     try {
-      const started = (await post("/api/donate", v)) as { id: string; mode: "upi" | "test" | "razorpay" } & Partial<StartedOrder>;
+      await bot.ready();
+      const started = (await post("/api/donate", { ...v, ...bot.guard() })) as { id: string; mode: "upi" | "test" | "razorpay" } & Partial<StartedOrder>;
       if (started.mode === "upi") return toSuccess(started.id);
       if (started.mode === "test") return setPendingId(started.id);
 
@@ -139,8 +143,8 @@ export function DonateForm({
     } catch (e) {
       console.error(e);
       setBusy(false);
-      const msg = e instanceof Error ? e.message : "";
-      setError(msg === "DUPLICATE_UTR" ? t("utrUsed") : msg === "Online donation is not open yet" ? t("closedBody") : t("error"));
+      const code = (e as { code?: string }).code;
+      setError(code === "duplicate_utr" ? t("utrUsed") : code === "no_upi" ? t("closedBody") : code === "rate_limited" ? tCommon("rateLimited") : t("error"));
     }
   };
 
@@ -211,7 +215,8 @@ export function DonateForm({
   return (
     <>
       <div className="mx-auto grid max-w-[640px] gap-(--space-xl) lg:max-w-none lg:grid-cols-[minmax(0,640px)_minmax(0,300px)] lg:justify-center lg:gap-(--space-2xl)">
-        <form ref={formRef} onSubmit={handleSubmit(onSubmit, focusFirstError)} noValidate className="min-w-0 space-y-(--space-xl) max-md:pb-24" data-testid="donate-form">
+        <form ref={formRef} onSubmit={handleSubmit(onSubmit, focusFirstError)} noValidate className="relative min-w-0 space-y-(--space-xl) max-md:pb-24" data-testid="donate-form">
+          {bot.field}
           {closed && (
             <div role="status" className="rounded-(--radius-card) border border-brass bg-sand p-4 md:p-6" data-testid="donate-closed">
               <p className="font-heading text-xl text-maroon">{t("closedTitle")}</p>

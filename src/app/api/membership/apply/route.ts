@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { DUPLICATE_UTR, InputError } from "@/lib/data/repos";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
+import { judgeFormGuard } from "@/lib/abuse/form-guard";
+import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
 import { membershipFormSchema, upiMissing } from "@/lib/schemas";
 import { serviceClient } from "@/lib/supabase/server";
 
@@ -22,10 +24,16 @@ export async function POST(request: NextRequest) {
   try {
     const form = await request.formData();
     const raw = JSON.parse(String(form.get("data") ?? "{}"));
+    // A bot (honeypot filled, or sent in under 3 s) is answered as if it worked; nothing is stored.
+    if (judgeFormGuard({ website: raw?.website, startedAt: raw?.startedAt }) === "bot") return NextResponse.json({ id: crypto.randomUUID() });
     const [plans, trust] = await Promise.all([repos.membership.plansPublic(), repos.trust.get()]);
     const plan = plans.find((p) => p.id === raw?.planId);
     if (!plan) return NextResponse.json({ error: "This membership plan is not open.", code: "invalid" }, { status: 400 });
     const v = membershipFormSchema({ needsUtr: plan.feePaise > 0 && !!trust.upiManual && !upiMissing(trust) }).parse(raw);
+
+    if (!(await rateLimit(publicRules("membership", clientIp(request.headers), v.mobile))).ok) {
+      return NextResponse.json(RATE_LIMITED, { status: 429 });
+    }
 
     const photo = form.get("photo");
     if (photo instanceof File && photo.size > 0) {
