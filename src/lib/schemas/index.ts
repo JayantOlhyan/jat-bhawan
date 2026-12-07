@@ -26,7 +26,11 @@ export function normaliseMobile(v: string): string {
   return d;
 }
 
-const name = z.string().trim().min(2, "name").max(80, "name");
+const text = (key: string) => z.string().trim().min(2, key).max(80, key);
+const name = text("name");
+/** Its own message, so an empty father's name or village doesn't read "Please enter a name". */
+const fatherName = text("fatherName");
+const village = text("village");
 const mobile = z
   .string()
   .transform(normaliseMobile)
@@ -47,8 +51,8 @@ export function donationFormSchema(opts: { has80g: boolean; upiManual: boolean }
         .min(1, "amountMin")
         .max(MAX_DONATION_RUPEES, "amountMax"),
       donorName: name,
-      donorFatherName: name,
-      donorVillage: name,
+      donorFatherName: fatherName,
+      donorVillage: village,
       donorGotra: optionalText(40),
       donorMobile: mobile,
       donorEmail: z.union([z.literal(""), z.email("email")]).optional(),
@@ -146,9 +150,9 @@ export function membershipFormSchema(opts: { needsUtr: boolean }) {
       planId: z.string().min(1, "plan"),
       name,
       nameHi: optionalText(80),
-      fatherName: name,
+      fatherName,
       gotra: optionalText(40),
-      village: name,
+      village,
       address: z.string().trim().max(300, "name").optional().or(z.literal("")),
       dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dob").optional().or(z.literal("")),
       mobile,

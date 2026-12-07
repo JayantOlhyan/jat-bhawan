@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
+import { EVENT_TYPES } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
@@ -17,7 +18,7 @@ import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
 import { HallCalendar } from "./HallCalendar";
 
-const EVENTS = ["wedding", "engagement", "bhaat", "birthday", "meeting", "other"] as const;
+const EVENTS = EVENT_TYPES;
 const SLOTS: BookingSlot[] = ["full", "morning", "evening"];
 
 function rangeFor(year: number, month: number) {
@@ -84,7 +85,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
         slot: v.slot,
         name: v.name,
         mobile: v.mobile,
-        eventType: t(`events.${v.eventType as (typeof EVENTS)[number]}`),
+        eventType: v.eventType, // the key, e.g. "wedding": the admin shows its label
         guests: v.guests,
         message: v.message,
       }, bot.guard());

@@ -17,7 +17,7 @@ export function Breadcrumbs({ path, title, centered = false }: { path: string; t
       <nav aria-label={t("breadcrumb")} className="mb-(--space-sm)">
         <ol className={`flex flex-wrap items-center gap-x-(--space-2xs) text-sm text-ink-soft ${centered ? "justify-center" : ""}`}>
           <li>
-            <Link href="/" className="inline-flex min-h-11 items-center font-medium text-maroon underline-offset-4 hover:underline">
+            <Link href="/" className="inline-flex min-h-11 min-w-11 items-center font-medium text-maroon underline-offset-4 hover:underline">
               {t("home")}
             </Link>
           </li>

@@ -115,7 +115,7 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
           {plans.map((p) => (
             <label key={p.id} className={`flex cursor-pointer items-center justify-between gap-3 rounded-(--radius-card) border p-3 ${v.planId === p.id ? "border-maroon bg-sand" : "border-line"}`}>
               <span className="flex items-center gap-3">
-                <input type="radio" name="plan" value={p.id} checked={v.planId === p.id} onChange={() => set("planId", p.id)} />
+                <input type="radio" name="plan" className="size-6 shrink-0 accent-maroon" value={p.id} checked={v.planId === p.id} onChange={() => set("planId", p.id)} />
                 <span>{pick(locale, p.nameHi, p.nameEn)}</span>
               </span>
               <span className="font-semibold whitespace-nowrap tabular-nums">{p.feePaise ? formatINR(p.feePaise) : t("free")}</span>
@@ -170,13 +170,13 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
         )
       )}
 
-      <label className="flex items-start gap-3">
-        <input type="checkbox" className="mt-1.5" checked={v.consentDisplay} onChange={(e) => set("consentDisplay", e.target.checked)} />
+      <label className="flex min-h-11 cursor-pointer items-start gap-3">
+        <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-maroon" checked={v.consentDisplay} onChange={(e) => set("consentDisplay", e.target.checked)} />
         <span>{t("consent")}</span>
       </label>
       <div>
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-1.5" checked={v.consent} onChange={(e) => set("consent", e.target.checked)} {...aria("consent")} />
+        <label className="flex min-h-11 cursor-pointer items-start gap-3">
+          <input type="checkbox" className="mt-0.5 size-6 shrink-0 accent-maroon" checked={v.consent} onChange={(e) => set("consent", e.target.checked)} {...aria("consent")} />
           <span>{t("declaration")} *</span>
         </label>
         {err("consent")}

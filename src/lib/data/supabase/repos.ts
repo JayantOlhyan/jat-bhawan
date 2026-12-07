@@ -219,7 +219,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         return (await publicAll()).filter((d) => !d.legacy).slice(0, limit);
       },
       async listPublic(q) {
-        const pageSize = q.pageSize ?? 24;
+        // Bounded here too, for server callers (the browser's calls are checked in rpc.ts).
+        const pageSize = Math.min(100, Math.max(1, Math.trunc(q.pageSize ?? 24) || 24));
         const rows = await publicFiltered(q);
         if (q.sort === "tier") {
           const rank = new Map((await tiersList()).map((t) => [t.id, t.sortOrder]));
@@ -231,7 +232,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
           );
         }
         const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-        const page = Math.min(Math.max(1, q.page ?? 1), pageCount);
+        const page = Math.min(Math.max(1, Math.trunc(q.page ?? 1) || 1), pageCount);
         return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, pageCount };
       },
       async publicTierCounts(q = {}) {

@@ -25,7 +25,7 @@ export async function Footer() {
   const trust = await orBuildDefault("trust settings (footer)", () => getServerRepos().trust.get(), SEED_TRUST);
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
-  const linkCls = "inline-flex min-h-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
+  const linkCls = "inline-flex min-h-11 min-w-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
   // Phone quick bar: only with a real office number (never the seed placeholder).
   const tel = indianE164(trust.phone);
   const wa = indianE164(trust.whatsapp) ?? tel;

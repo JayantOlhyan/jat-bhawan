@@ -463,7 +463,9 @@
     "guests": "Enter the number of guests (1 to 2000).",
     "message": "Message is too long.",
     "plan": "Choose a plan.",
-    "dob": "Enter a valid date."
+    "dob": "Enter a valid date.",
+    "fatherName": "Please enter the father's or husband's name (2 to 80 characters).",
+    "village": "Please enter the village or area (2 to 80 characters)."
   },
   "About": {
     "title": "About Jat Bhawan",
