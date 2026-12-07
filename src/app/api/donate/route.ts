@@ -5,7 +5,7 @@ import { DUPLICATE_UTR, InputError } from "@/lib/data/repos";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
 import { rupeesToPaise } from "@/lib/money";
 import { createOrder, razorpayConfigured, razorpayKeyId, testPaymentsAllowed } from "@/lib/payments/razorpay";
-import { donationFormSchema } from "@/lib/schemas";
+import { donationFormSchema, upiMissing } from "@/lib/schemas";
 import { serviceClient } from "@/lib/supabase/server";
 
 /**
@@ -20,6 +20,9 @@ export async function POST(request: NextRequest) {
   try {
     const [trust, funds] = await Promise.all([repos.trust.get(), repos.funds.list()]);
     const upiManual = !!trust.upiManual;
+    if (upiMissing(trust)) {
+      return NextResponse.json({ error: "Online donation is not open yet", code: "no_upi" }, { status: 503 });
+    }
     const v = donationFormSchema({ has80g: trust.has80g, upiManual }).parse(await request.json());
     if (!funds.some((f) => f.id === v.fundId)) return NextResponse.json({ error: "Unknown fund" }, { status: 400 });
 

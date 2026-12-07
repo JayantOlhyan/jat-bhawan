@@ -152,7 +152,7 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
           <fieldset className="card space-y-4 p-4" data-testid="membership-upi">
             <legend className="float-left mb-2 w-full font-heading text-xl text-maroon">{t("payTitle")}</legend>
             <p className="clear-both text-ink-soft">{t("payHelp", { amount })}</p>
-            <UpiQr upiId={upiId!} payee={payee} amountRupees={plan.feePaise / 100} label={t("qrLabel")} payLabel={t("upiPay")} />
+            <UpiQr upiId={upiId!} payee={payee} note="Jat Bhawan membership" amountRupees={plan.feePaise / 100} label={t("qrLabel")} payLabel={t("upiPay")} hint={t("upiHint")} />
             <div>
               <label htmlFor="m-utr" className="field-label">{t("utr")} *</label>
               <input id="m-utr" inputMode="numeric" maxLength={12} className="field max-w-xs tabular-nums" value={v.utr} onChange={(e) => set("utr", e.target.value.replace(/\D/g, ""))} {...aria("utr")} />

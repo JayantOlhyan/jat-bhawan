@@ -46,7 +46,7 @@ export default async function MembershipPage({ params }: PageProps<"/[locale]/me
           <div className="card-raised p-(--space-md) sm:p-(--space-lg)">
             <h2 id="apply" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("formTitle")}</h2>
             <BrassRule className="mt-(--space-sm) mb-(--space-md)" />
-            <MembershipForm plans={plans} upiId={trust.upiManual ? trust.upiId : undefined} payee={trust.nameEn} />
+            <MembershipForm plans={plans} upiId={trust.upiManual ? trust.upiId?.trim() || undefined : undefined} payee={trust.nameEn} />
           </div>
         </section>
       </div>

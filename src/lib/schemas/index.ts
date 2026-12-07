@@ -7,6 +7,16 @@ import { z } from "zod";
 
 export const MOBILE_RE = /^[6-9]\d{9}$/;
 export const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+/** A UPI ID (VPA): name@bank, e.g. jatbhawan@sbi. */
+export const UPI_ID_RE = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+
+/**
+ * Manual UPI is on but there is no UPI ID to pay to: donations cannot be taken
+ * online (the form shows "call the office", the API answers 503 no_upi).
+ */
+export function upiMissing(trust: { upiManual?: boolean; upiId?: string }): boolean {
+  return !!trust.upiManual && !(trust.upiId ?? "").trim();
+}
 
 /** Accepts "98765 43210", "+91 9876543210", "09876543210" → "9876543210". */
 export function normaliseMobile(v: string): string {

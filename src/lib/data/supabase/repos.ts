@@ -2,6 +2,7 @@ import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { fyLabel, istDateKey, istParts } from "../../fy";
 import { assertPaise } from "../../money";
+import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
 import { toPublicDonation } from "../public";
@@ -446,6 +447,10 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
         return toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single()));
       },
       async update(patch) {
+        if (patch.upiId !== undefined && patch.upiId.trim() !== "" && !UPI_ID_RE.test(patch.upiId.trim())) {
+          throw new InputError("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
+        }
+        if (patch.upiId !== undefined) patch = { ...patch, upiId: patch.upiId.trim() };
         return toTrust(check(await db.from("trust_settings").update(fromTrust(patch)).eq("id", 1).select("*").single()));
       },
     },

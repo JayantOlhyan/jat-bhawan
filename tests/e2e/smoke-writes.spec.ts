@@ -15,6 +15,26 @@ async function fillDonate(page: Page, name: string, ref: string) {
   await page.getByRole("checkbox").check();
 }
 
+test.describe("manual UPI without a UPI ID", () => {
+  test.beforeAll(() => setTrust({ upi_manual: true, upi_id: "" }));
+
+  test("donate is blocked: no UTR field, submit disabled, API 503 no_upi", async ({ page }) => {
+    for (const locale of ["hi", "en"]) {
+      await page.goto(`/${locale}/donate?sim=0`);
+      await expect(page.getByTestId("donate-closed")).toBeVisible();
+      await expect(page.getByTestId("upi-manual")).toHaveCount(0);
+      await expect(page.getByTestId("donate-submit")).toBeDisabled();
+    }
+    await expect(page.getByTestId("donate-closed")).toContainText("Online donation opens shortly");
+    const res = await page.request.post("/api/donate", {
+      data: { fundId: "fund-general", amountRupees: 2100, donorName: "Blocked Test", donorFatherName: "Sh. A", donorVillage: "Kair",
+        donorMobile: "9876543210", display: "full", consent: true, utr: utr() },
+    });
+    expect(res.status()).toBe(503);
+    expect((await res.json()).code).toBe("no_upi");
+  });
+});
+
 test.describe("manual UPI with a UPI ID", () => {
   test.beforeAll(() => setTrust({ upi_manual: true, upi_id: "jatbhawan.test@upi" }));
 

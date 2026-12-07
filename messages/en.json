@@ -219,7 +219,6 @@
     "submitNoAmount": "Continue",
     "upiTitle": "Pay by UPI",
     "upiHelp": "Scan the QR with any UPI app, pay the amount, then enter the 12-digit UTR / reference number below. Your donation will appear after the office verifies it.",
-    "qrHere": "UPI QR code here",
     "qrLabel": "UPI payment QR code",
     "upiPay": "Pay with a UPI app",
     "utr": "UTR / reference number",
@@ -231,7 +230,12 @@
     "stepDisplay": "How it is shown",
     "summaryTitle": "Your donation",
     "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
-    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app."
+    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app.",
+    "closedTitle": "Online donation opens shortly",
+    "closedBody": "We are not taking donations online just yet. To donate, please call or visit the Bhawan office.",
+    "closedContact": "Contact the office",
+    "closedButton": "Online donation opens shortly",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
   },
   "Payment": {
     "title": "Test payment: no money will be charged",
@@ -627,7 +631,8 @@
     "qrLabel": "UPI QR code for the membership fee",
     "upiPay": "Pay with a UPI app",
     "error": "Could not send the application. Please try again or call the office.",
-    "membersLink": "Become a member"
+    "membersLink": "Become a member",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
   },
   "Card": {
     "title": "Member card",

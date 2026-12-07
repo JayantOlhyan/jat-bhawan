@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { DUPLICATE_UTR, InputError } from "@/lib/data/repos";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
-import { membershipFormSchema } from "@/lib/schemas";
+import { membershipFormSchema, upiMissing } from "@/lib/schemas";
 import { serviceClient } from "@/lib/supabase/server";
 
 const TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };
@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     const [plans, trust] = await Promise.all([repos.membership.plansPublic(), repos.trust.get()]);
     const plan = plans.find((p) => p.id === raw?.planId);
     if (!plan) return NextResponse.json({ error: "This membership plan is not open.", code: "invalid" }, { status: 400 });
-    const v = membershipFormSchema({ needsUtr: plan.feePaise > 0 && !!trust.upiManual }).parse(raw);
+    const v = membershipFormSchema({ needsUtr: plan.feePaise > 0 && !!trust.upiManual && !upiMissing(trust) }).parse(raw);
 
     const photo = form.get("photo");
     if (photo instanceof File && photo.size > 0) {
