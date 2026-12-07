@@ -109,7 +109,11 @@ export function DonorWall({
                   </div>
                   <p className="col-start-1 row-start-2 flex flex-wrap gap-x-(--space-md) text-sm text-muted sm:col-start-2 sm:row-start-1">
                     <span>{fundName(d.fundId)}</span>
-                    <time dateTime={d.donatedAt}>{formatDate(locale, d.donatedAt, { month: "short" })}</time>
+                    {d.legacy ? (
+                      <span data-testid="old-register">{t("oldRegister")}</span>
+                    ) : (
+                      <time dateTime={d.donatedAt}>{formatDate(locale, d.donatedAt, { month: "short" })}</time>
+                    )}
                   </p>
                   <p className="figure col-start-2 row-span-2 row-start-1 text-right text-xl text-maroon sm:col-start-3 sm:row-span-1">
                     {d.amountPaise === null ? <span className="font-sans text-sm font-medium text-muted">{tc("amountHidden")}</span> : formatINR(d.amountPaise)}

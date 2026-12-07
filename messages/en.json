@@ -301,7 +301,8 @@
       "upi_manual": "UPI",
       "legacy": "Earlier record"
     },
-    "inWords": "Amount in words"
+    "inWords": "Amount in words",
+    "oldRegister": "Old register (no date recorded)"
   },
   "Donors": {
     "title": "Donor wall",
@@ -319,7 +320,8 @@
     "empty": "No donations match your search",
     "total": "Showing {count} donations",
     "filters": "Filters",
-    "filtersClose": "Close filters"
+    "filtersClose": "Close filters",
+    "oldRegister": "Old register"
   },
   "Members": {
     "title": "Members",

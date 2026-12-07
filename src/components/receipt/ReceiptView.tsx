@@ -10,7 +10,7 @@ import { inScript, storedOrScript } from "@/lib/translit";
 export type ReceiptLabels = Record<
   | "title" | "receiptNo" | "date" | "receivedFrom" | "fatherName" | "village" | "amount"
   | "inWords" | "fund" | "mode" | "reference" | "regNo" | "signature"
-  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark",
+  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark" | "oldRegister",
   string
 > & { modes: Record<Donation["source"], string> };
 
@@ -109,7 +109,7 @@ export function ReceiptView({
           <dt className="font-medium">{ui.receiptNo}</dt>
           <dd className="whitespace-nowrap font-medium tabular-nums" data-testid="receipt-number">{donation.receiptNo}</dd>
           <dt className="font-medium">{ui.date}</dt>
-          <dd>{formatDate(locale, donation.verifiedAt ?? donation.donatedAt)}</dd>
+          <dd>{donation.isLegacy ? ui.oldRegister : formatDate(locale, donation.verifiedAt ?? donation.donatedAt)}</dd>
           <dt className="font-medium">{ui.receivedFrom}</dt>
           <dd className="text-lg font-medium break-words">{storedOrScript(donation.donorName, donation.donorNameEn, locale)}</dd>
           <dt className="font-medium">{ui.fatherName}</dt>

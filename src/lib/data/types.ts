@@ -20,6 +20,10 @@ export interface Donation {
   /** English spellings set by the office; English pages prefer them to a transliteration. */
   donorNameEn?: string;
   donorVillageEn?: string;
+  /** Imported from the printed register: its date is a stand-in, not when it was given. */
+  isLegacy?: boolean;
+  /** The printed register's number, for imported rows. */
+  registerNo?: number;
   donorGotra?: string;
   donorMobile: string;
   donorEmail?: string;
@@ -237,6 +241,8 @@ export interface PublicDonation {
   /** Office-set English spellings, or null (then English pages transliterate). */
   donorNameEn: string | null;
   donorVillageEn: string | null;
+  /** From the printed register: show "Old register", not the date; never in the ticker or a FY. */
+  legacy: boolean;
   anonymous: boolean;
   /** null when the amount is hidden (a tier would reveal its range). */
   tierId: string | null;

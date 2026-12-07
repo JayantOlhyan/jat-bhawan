@@ -39,6 +39,12 @@ describe("public projection", () => {
     expect(p.donorVillageEn).toBeNull();
     expect(p.amountPaise).toBe(2100000);
   });
+  it("carries the legacy flag, and nothing else about the register", () => {
+    expect(toPublicDonation(base, SEED_TIERS)!.legacy).toBe(false);
+    const p = toPublicDonation({ ...base, source: "legacy", isLegacy: true, registerNo: 235 }, SEED_TIERS)!;
+    expect(p.legacy).toBe(true);
+    expect(JSON.stringify(p)).not.toContain("235");
+  });
   it("hides amount and tier for hide_amount", () => {
     const p = toPublicDonation({ ...base, display: "hide_amount" }, SEED_TIERS)!;
     expect(p.amountPaise).toBeNull();

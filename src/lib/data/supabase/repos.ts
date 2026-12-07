@@ -76,6 +76,7 @@ const toDonation = (r: Row): Donation => ({
   id: r.id, fundId: r.fund_id, amountPaise: Number(r.amount_paise),
   donorName: r.donor_name, donorFatherName: r.donor_father_name, donorVillage: r.donor_village,
   donorNameEn: undef(r.donor_name_en ?? null), donorVillageEn: undef(r.donor_village_en ?? null),
+  isLegacy: !!r.is_legacy, registerNo: r.register_no == null ? undefined : Number(r.register_no),
   donorGotra: undef(r.donor_gotra), donorMobile: r.donor_mobile, donorEmail: undef(r.donor_email), donorPan: undef(r.donor_pan),
   display: r.display, source: r.source, status: r.status, receiptNo: undef(r.receipt_no),
   paymentRef: undef(r.payment_ref), voidReason: undef(r.void_reason),
@@ -161,7 +162,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
     const [rows, tiers] = await Promise.all([
       selectAll((a, b) =>
         db.from("donations")
-          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, display, status, donated_at")
+          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, is_legacy, display, status, donated_at")
           .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
       ),
       tiersList(),
@@ -176,7 +177,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
     (await publicAll()).filter(
       (d) =>
         (!q.fundId || d.fundId === q.fundId) &&
-        (!q.fy || d.fy === q.fy) &&
+        (!q.fy || (!d.legacy && d.fy === q.fy)) &&
         (!q.tierId || (q.tierId === "private" ? d.tierId === null : d.tierId === q.tierId)) &&
         matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName, d.donorNameEn, d.donorVillageEn]),
     );
@@ -190,7 +191,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
   const repos: Repos = {
     donations: {
       async latestPublic(limit) {
-        return (await publicAll()).slice(0, limit);
+        // The ticker is "latest donations": register entries are not new.
+        return (await publicAll()).filter((d) => !d.legacy).slice(0, limit);
       },
       async listPublic(q) {
         const pageSize = q.pageSize ?? 24;
@@ -228,7 +230,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
         return out;
       },
       async publicFinancialYears() {
-        return [...new Set((await publicAll()).map((d) => d.fy))].sort().reverse();
+        return [...new Set((await publicAll()).filter((d) => !d.legacy).map((d) => d.fy))].sort().reverse();
       },
       async list(f: AdminDonationFilter = {}) {
         const rows = await selectAll((a, b) => {

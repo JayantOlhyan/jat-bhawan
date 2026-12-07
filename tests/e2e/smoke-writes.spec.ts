@@ -180,7 +180,8 @@ test("donor names on English pages: rules fix Hindi entries; the office's Englis
   try {
     expect((await db().rpc("verify_donation", { p_id: id, p_payment_ref: null })).error).toBeNull();
     await page.goto(`/en/donors?q=${encodeURIComponent("Tekchand")}`);
-    const wall = page.getByTestId("donor-wall");
+    // Scoped to this row: the imported register holds a donor of the same name.
+    const wall = page.locator(`[data-id="${id}"]`);
     await expect(wall.getByText("Tekchand s/o Chunnilal")).toBeVisible();
     await expect(wall.getByText("Master Tarif Singh")).toBeVisible();
     await expect(wall.getByText("Naya Bazar")).toBeVisible();
@@ -190,7 +191,7 @@ test("donor names on English pages: rules fix Hindi entries; the office's Englis
     await expect(wall.getByText("Tek Chand s/o Chunni Lal")).toBeVisible();
     await expect(wall.getByText("Naya Bazaar, Najafgarh")).toBeVisible();
     await page.goto(`/en/receipt/${id}`);
-    await expect(page.getByText("Tek Chand s/o Chunni Lal")).toBeVisible();
+    await expect(page.getByText("Tek Chand s/o Chunni Lal").first()).toBeVisible();
 
     // Hindi pages always show the entry as written.
     await page.goto(`/hi/donors?q=${encodeURIComponent("टेकचन्द")}`);
@@ -198,4 +199,28 @@ test("donor names on English pages: rules fix Hindi entries; the office's Englis
   } finally {
     await db().from("donations").delete().eq("id", id);
   }
+});
+
+test("old register: shown as 'Old register' on the wall, never in the ticker or a financial year", async ({ page }) => {
+  const { data: rows, error } = await db().from("donations").select("id, donor_name, register_no").eq("is_legacy", true).order("register_no").limit(1);
+  expect(error).toBeNull();
+  test.skip(!rows?.length, "needs the imported register (scripts/import-legacy-donors.mts) in the test database");
+  const legacy = rows![0];
+  const name = legacy.donor_name as string;
+
+  for (const [locale, label] of [["hi", "पुराना रजिस्टर"], ["en", "Old register"]] as const) {
+    await page.goto(`/${locale}/donors?q=${encodeURIComponent(name)}`);
+    const row = page.locator(`[data-id="${legacy.id}"]`);
+    await expect(row.getByTestId("old-register")).toHaveText(label);
+    await expect(row.locator("time")).toHaveCount(0);
+  }
+
+  // Its stand-in date (1 Apr 2025) is in FY 2025-26; filtering by that year leaves it out.
+  await page.goto(`/en/donors?q=${encodeURIComponent(name)}&fy=2025-26`);
+  await expect(page.locator(`[data-id="${legacy.id}"]`)).toHaveCount(0);
+
+  // The ticker's data source skips register rows.
+  const res = await page.request.post("/api/rpc", { data: { method: "donations.latestPublic", args: [100] } });
+  const latest = (await res.json()).result as Array<{ id: string; legacy: boolean }>;
+  expect(latest.some((d) => d.legacy)).toBe(false);
 });

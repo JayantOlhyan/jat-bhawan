@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/receipt/
 const KEYS = [
   "title", "receiptNo", "date", "receivedFrom", "fatherName", "village", "amount", "inWords",
   "fund", "mode", "reference", "regNo", "signature", "signatureHere", "eightyG",
-  "print", "paper", "paperA4", "paperA5", "notFound", "notIssued", "void", "watermark",
+  "print", "paper", "paperA4", "paperA5", "notFound", "notIssued", "void", "watermark", "oldRegister",
 ] as const;
 const SOURCES: DonationSource[] = ["online", "cash", "cheque", "upi_manual", "legacy"];
 
