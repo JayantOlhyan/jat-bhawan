@@ -224,3 +224,12 @@ test("admin pages, 2-step page included, need a sign-in", async ({ page }) => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
 });
+
+test("/donate is a static page that still takes the home page's ?amount=", async ({ page }) => {
+  await page.goto("/en/donate?amount=5100&sim=0");
+  await expect(page.getByRole("radio", { name: "₹5,100" })).toBeChecked();
+  await page.goto("/en/donate?amount=777&sim=0");
+  await expect(page.getByLabel(/other amount/i)).toHaveValue("777");
+  await page.goto("/en/donate?amount=abc&sim=0");
+  await expect(page.getByRole("radio", { name: "₹1,100" })).toBeChecked();
+});

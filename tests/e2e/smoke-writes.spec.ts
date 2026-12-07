@@ -179,6 +179,7 @@ test("donor names on English pages: rules fix Hindi entries; the office's Englis
   const id = row!.id as string;
   try {
     expect((await db().rpc("verify_donation", { p_id: id, p_payment_ref: null })).error).toBeNull();
+    await revalidateSite(); // written straight to the database: clear the cached donor list
     await page.goto(`/en/donors?q=${encodeURIComponent("Tekchand")}`);
     // Scoped to this row: the imported register holds a donor of the same name.
     const wall = page.locator(`[data-id="${id}"]`);
@@ -187,6 +188,7 @@ test("donor names on English pages: rules fix Hindi entries; the office's Englis
     await expect(wall.getByText("Naya Bazar")).toBeVisible();
 
     await db().from("donations").update({ donor_name_en: "Tek Chand s/o Chunni Lal", donor_village_en: "Naya Bazaar, Najafgarh" }).eq("id", id);
+    await revalidateSite();
     await page.goto(`/en/donors?q=${encodeURIComponent("Tek Chand")}`);
     await expect(wall.getByText("Tek Chand s/o Chunni Lal")).toBeVisible();
     await expect(wall.getByText("Naya Bazaar, Najafgarh")).toBeVisible();

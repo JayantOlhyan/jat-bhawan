@@ -1,10 +1,12 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import { fyLabel, istDateKey, istParts } from "../../fy";
 import { assertPaise } from "../../money";
 import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
+import { DONATIONS_TAG } from "../cache";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
@@ -154,11 +156,21 @@ async function selectAll(build: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
-export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos {
+export interface SupabaseReposOptions {
+  /**
+   * Read the public donation list through the Next data cache (tag "donations",
+   * see ../cache.ts). For page renders only: /api/rpc reads fresh, because the
+   * browser refetches the moment Realtime reports a change, which can be before
+   * the tag is cleared.
+   */
+  cachePublic?: boolean;
+}
+
+export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: SupabaseReposOptions = {}): Repos {
   const tiersList = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
 
   // Public projection: only verified rows, and only the columns a public view may use.
-  const publicAll = async (): Promise<PublicDonation[]> => {
+  const loadPublic = async (): Promise<PublicDonation[]> => {
     const [rows, tiers] = await Promise.all([
       selectAll((a, b) =>
         db.from("donations")
@@ -171,6 +183,18 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
       .map((r) => toPublicDonation({ ...toDonation({ ...r, donor_mobile: "" }) }, tiers))
       .filter((d): d is PublicDonation => d !== null)
       .sort(byNewest);
+  };
+  const loadPublicCached = opts.cachePublic
+    ? unstable_cache(loadPublic, ["public-donations-v1"], { tags: [DONATIONS_TAG], revalidate: 3600 })
+    : loadPublic;
+  // One read per repos instance; getServerRepos() is React cache()d, so that is one per request.
+  let publicMemo: Promise<PublicDonation[]> | null = null;
+  const publicAll = (): Promise<PublicDonation[]> => {
+    publicMemo ??= loadPublicCached().catch((e) => {
+      publicMemo = null;
+      throw e;
+    });
+    return publicMemo;
   };
 
   const publicFiltered = async (q: Omit<PublicDonationQuery, "page" | "pageSize" | "sort">) =>

@@ -99,6 +99,19 @@ Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization*
 | Accessibility: contrast, labels, keyboard, focus, skip link, `lang` | ✅ Lighthouse a11y 100 on the main pages |
 | Reduced motion, no autoplaying media | ✅ |
 | Favicon set, apple-touch icon, web manifest | ✅ |
+| Netlify functions in the database's region (Mumbai, `ap-south-1`) | 👤 to check: see below |
+
+### Server region (measured 7 Dec 2026)
+The database is in Mumbai. Netlify runs the site's server functions in one region, chosen per site under **Site configuration**, in the Functions settings (**Functions region**). A new site starts in a US region unless someone changes it. The response headers don't say which region is in use, so this was **not confirmed**. The measurements point away from Mumbai:
+
+| Request (warm, from India) | Time to first byte |
+|---|---|
+| Supabase REST, direct | 0.29 s |
+| `/api/rpc` `donations.publicFinancialYears` (2 database queries) | 2.0 s |
+| `/en/donors?q=…` (dynamic page) | 3.2–3.5 s (10.1 s on a cold start) |
+| Same page on a local server next to the database | 0.1–0.2 s |
+
+**To do (👤):** open that setting; if it isn't Mumbai (`ap-south-1`), change it and redeploy, then re-measure. The public donation list is now cached (tag `donations`), so most page views make no database round trip either way.
 
 ## Legal and content
 | Item | Status |

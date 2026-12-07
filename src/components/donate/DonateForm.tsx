@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AnimatedAmount, press } from "@/components/motion/AnimatedAmount";
 import { BrassRule } from "@/components/site/BrassRule";
@@ -30,13 +30,10 @@ export function DonateForm({
   funds,
   trust,
   initialUpiManual,
-  initialAmount,
 }: {
   funds: Fund[];
   trust: TrustSettings;
   initialUpiManual: boolean;
-  /** Rupees chosen on the home page's slip (?amount=). */
-  initialAmount?: number;
 }) {
   const t = useTranslations("Donate");
   const tv = useTranslations("Validation");
@@ -61,7 +58,7 @@ export function DonateForm({
     resolver: zodResolver(schema),
     defaultValues: {
       fundId: funds[0]?.id ?? "",
-      amountRupees: initialAmount && initialAmount <= MAX_DONATION_RUPEES ? initialAmount : 1100,
+      amountRupees: 1100,
       display: "full",
       donorName: "",
       donorFatherName: "",
@@ -94,11 +91,15 @@ export function DonateForm({
 
   const amount = useWatch({ control, name: "amountRupees" });
   const fundId = useWatch({ control, name: "fundId" });
-  const [custom, setCustom] = useState(() =>
-    initialAmount && initialAmount <= MAX_DONATION_RUPEES && !(DONATION_PRESETS_RUPEES as readonly number[]).includes(initialAmount)
-      ? String(initialAmount)
-      : "",
-  );
+  // Rupees chosen on the home page's slip (?amount=). Read in the browser, so /donate itself is a static page.
+  const chosen = useSyncExternalStore(noSubscribe, amountFromUrl, () => null);
+  useEffect(() => {
+    if (chosen) setValue("amountRupees", chosen);
+  }, [chosen, setValue]);
+  // null until the visitor touches the amount: then a non-preset ?amount= shows in the "other amount" box.
+  const [typed, setTyped] = useState<string | null>(null);
+  const custom = typed ?? (chosen && !(DONATION_PRESETS_RUPEES as readonly number[]).includes(chosen) ? String(chosen) : "");
+  const setCustom = setTyped;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -429,4 +430,10 @@ export function DonateForm({
       />
     </>
   );
+}
+
+const noSubscribe = () => () => {};
+function amountFromUrl(): number | null {
+  const n = Number(new URLSearchParams(window.location.search).get("amount"));
+  return Number.isInteger(n) && n >= 1 && n <= MAX_DONATION_RUPEES ? n : null;
 }
