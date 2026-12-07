@@ -683,5 +683,11 @@
     "name": "Name",
     "amount": "Amount",
     "viewCard": "View card"
+  },
+  "Invite": {
+    "when": "When",
+    "where": "Where",
+    "map": "Open in Google Maps",
+    "share": "Share on WhatsApp"
   }
 }

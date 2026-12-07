@@ -2,6 +2,7 @@ import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { fyLabel, istDateKey, istParts } from "../../fy";
+import { invitationInputSchema, isInviteSlug } from "../../invitations";
 import { assertPaise } from "../../money";
 import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
@@ -23,6 +24,7 @@ import type {
   ContentOverride,
   Donation,
   Fund,
+  Invitation,
   Member,
   MemberCard,
   MembershipApplication,
@@ -136,6 +138,12 @@ const toPhoto = (r: Row): SitePhoto => ({
 const fromPhoto = (p: Omit<SitePhoto, "id">) => ({
   section: p.section, src: p.src, width: p.width, height: p.height, focus: p.focus || null,
   sort_order: p.sortOrder, visible: p.visible, on_hall_page: p.onHallPage,
+});
+
+const toInvitation = (r: Row): Invitation => ({
+  id: r.id, slug: r.slug, titleHi: r.title_hi, titleEn: r.title_en, bodyHi: r.body_hi, bodyEn: r.body_en,
+  eventAt: new Date(r.event_at).toISOString(), venueHi: r.venue_hi, venueEn: r.venue_en, mapUrl: undef(r.map_url),
+  cover: undef(r.cover_src), isPublished: r.is_published, updatedAt: new Date(r.updated_at).toISOString(),
 });
 
 const toMessage = (r: Row): OutgoingMessage => ({
@@ -545,6 +553,35 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       },
       async remove(id) {
         check(await db.from("photos").delete().eq("id", id));
+      },
+    },
+
+    invitations: {
+      async getPublic(slug) {
+        if (!isInviteSlug(slug)) return null;
+        const row = check(await db.from("invitations").select("*").eq("slug", slug).eq("is_published", true).maybeSingle());
+        return row ? toInvitation(row) : null;
+      },
+      async list() {
+        return check(await db.from("invitations").select("*").order("event_at", { ascending: false })).map(toInvitation);
+      },
+      async save(id, input) {
+        const parsed = invitationInputSchema.safeParse(input);
+        if (!parsed.success) throw new InputError(`Check the ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
+        const v = parsed.data;
+        const row = {
+          slug: v.slug, title_hi: v.titleHi, title_en: v.titleEn, body_hi: v.bodyHi, body_en: v.bodyEn, event_at: v.eventAt,
+          venue_hi: v.venueHi, venue_en: v.venueEn, map_url: v.mapUrl ?? null, cover_src: v.cover ?? null,
+          is_published: v.isPublished, updated_at: new Date().toISOString(),
+        };
+        const res = id
+          ? await db.from("invitations").update(row).eq("id", id).select("*").single()
+          : await db.from("invitations").insert(row).select("*").single();
+        if (res.error?.code === "23505") throw new InputError(`The web address "${v.slug}" is already used by another invitation`);
+        return toInvitation(check(res));
+      },
+      async remove(id) {
+        check(await db.from("invitations").delete().eq("id", id));
       },
     },
 

@@ -218,6 +218,26 @@ export interface SitePhoto {
   onHallPage: boolean;
 }
 
+/** A digital invitation; every word is written by the office in Admin → Invitations. */
+export interface Invitation {
+  id: string;
+  /** Web address part: /hi/invite/<slug>. */
+  slug: string;
+  titleHi: string;
+  titleEn: string;
+  bodyHi: string;
+  bodyEn: string;
+  /** ISO instant; shown in IST. */
+  eventAt: string;
+  venueHi: string;
+  venueEn: string;
+  mapUrl?: string;
+  /** Cover photo URL (Storage upload). */
+  cover?: string;
+  isPublished: boolean;
+  updatedAt: string;
+}
+
 export type NotificationChannel = "whatsapp" | "sms";
 export type NotificationStatus = "sent" | "failed" | "skipped";
 
