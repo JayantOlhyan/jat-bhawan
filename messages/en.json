@@ -139,13 +139,14 @@
     "sampleImage": "Sample image",
     "sampleAlt": "{alt} (sample image)",
     "close": "Close",
-    "photoOf": "Photo {n} of {count}"
+    "photoOf": "Photo {n} of {count}",
+    "comingSoon": "Coming soon"
   },
   "Home": {
     "heroPhoto": "Bhawan photo here",
     "title": "Jat Bhawan, Najafgarh",
     "purpose": "The community’s shared home for weddings, meetings, learning and service",
-    "inauguration": "Inauguration: 8 December 2026",
+    "inauguration": "Inauguration: 13 December 2026",
     "donate": "Donate",
     "bookHall": "Book the hall",
     "tickerTitle": "Recent donations",
@@ -163,7 +164,7 @@
     "ledgerTitle": "The donation ledger",
     "stageIdea": "An idea from the village elders",
     "stageVillages": "Built with every village’s help",
-    "stageOpening": "Opening on 8 December 2026",
+    "stageOpening": "Opening on 13 December 2026",
     "stageOpeningLine": "The Bhawan opens to the community on this day",
     "stageHall": "A hall for weddings and gatherings",
     "stageHallLead": "Send an enquiry for your date and the office will call you back",
@@ -183,7 +184,10 @@
     "titleLine2": "Najafgarh",
     "harvestAlt": "A woman carrying cut wheat sheaves across a harvested field",
     "storyPhoto": "Jat Bhawan, Najafgarh, its entrance decorated with saffron and green drapes",
-    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh"
+    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh",
+    "inaugurationDate": "2026-12-13",
+    "inaugurated": "Inaugurated on 13 December 2026",
+    "tierBelow": "below {amount}"
   },
   "Ticker": {
     "empty": "Donations will appear here",
@@ -327,7 +331,8 @@
       "founder": "Founder member",
       "honorary": "Honorary member"
     },
-    "empty": "No members match your search"
+    "empty": "No members match your search",
+    "none": "No members are listed yet"
   },
   "Committee": {
     "title": "Committee",

@@ -4,6 +4,7 @@ import { DonorTicker } from "@/components/donors/DonorTicker";
 import { Hero } from "@/components/home/Hero";
 import { Avatar } from "@/components/people/Avatar";
 import { BrassRule } from "@/components/site/BrassRule";
+import { ContactValue } from "@/components/site/ContactValue";
 import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
@@ -16,7 +17,7 @@ import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
 import { formatINR } from "@/lib/money";
-import { sortTiers } from "@/lib/tiers";
+import { sortTiers, tierRange } from "@/lib/tiers";
 import { inScript } from "@/lib/translit";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">) {
@@ -34,6 +35,14 @@ function Section({ id, children, className = "" }: { id: string; children: React
   );
 }
 
+function TierAmount({ range, below }: { range: ReturnType<typeof tierRange>; below: (amount: string) => string }) {
+  if (range.kind === "any") return null;
+  return <p className="figure text-ink-soft">{range.kind === "from" ? `${formatINR(range.paise)}+` : below(formatINR(range.paise))}</p>;
+}
+
+// The inauguration line in the hero changes after the day (IST); re-render hourly so it switches on time.
+export const revalidate = 3600;
+
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const locale = (await params).locale as AppLocale;
   const t = await getTranslations("Home");
@@ -50,10 +59,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   ]);
   const leaders = committee.filter((c) => [1, 3, 5].includes(c.postRank));
   const contactRows = [
-    { icon: "pin", label: tf("address"), value: <PlaceholderText text={pick(locale, trust.addressHi, trust.addressEn)} /> },
-    { icon: "phone", label: tf("phone"), value: <a href={`tel:${trust.phone}`} className="no-underline hover:underline">{trust.phone}</a> },
-    { icon: "mail", label: tf("email"), value: <a href={`mailto:${trust.email}`} className="break-all no-underline hover:underline">{trust.email}</a> },
-    { icon: "clock", label: tContact("hours"), value: <PlaceholderText text={tContact("hoursValue")} /> },
+    { icon: "pin", label: tf("address"), value: <ContactValue kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={tc("comingSoon")} /> },
+    { icon: "phone", label: tf("phone"), value: <ContactValue kind="phone" value={trust.phone} comingSoon={tc("comingSoon")} linkClassName="no-underline hover:underline" /> },
+    { icon: "mail", label: tf("email"), value: <ContactValue kind="email" value={trust.email} comingSoon={tc("comingSoon")} linkClassName="no-underline hover:underline" /> },
+    { icon: "clock", label: tContact("hours"), value: <ContactValue kind="text" value={tContact("hoursValue")} comingSoon={tc("comingSoon")} /> },
   ] as const;
 
   return (
@@ -78,7 +87,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <li key={tier.id} data-lift className="flex w-[9.5rem] flex-col items-center text-center sm:w-[10.5rem] lg:w-[9.5rem] xl:w-[10.5rem]">
               <TierBadge tierId={tier.id} size={132} />
               <h3 className="mt-(--space-sm) text-[1.15rem] text-maroon">{pick(locale, tier.nameHi, tier.nameEn)}</h3>
-              <p className="figure text-ink-soft">{formatINR(tier.minAmountPaise)}+</p>
+              <TierAmount range={tierRange(tier, tiers)} below={(amount) => t("tierBelow", { amount })} />
             </li>
           ))}
         </ul>
@@ -101,6 +110,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </Section>
 
       {/* Committee: the three office-bearers. */}
+      {leaders.length > 0 && (
       <Section id="committee-title">
         <h2 id="committee-title">{t("committeeTitle")}</h2>
         <ul data-rise className="mt-(--space-lg) grid gap-(--space-md) md:grid-cols-3">
@@ -121,6 +131,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </ul>
         <Link href="/committee" className="link-ink mt-(--space-sm)">{t("viewCommittee")}</Link>
       </Section>
+      )}
 
       {/* Hall teaser. */}
       <Section id="hall-title">

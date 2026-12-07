@@ -189,3 +189,28 @@ test("confirming a booking blocks the date on /hall; a clashing confirm is rejec
   await page.getByLabel(/^Date/).fill("2026-12-18");
   await expect(page.getByText("This date and slot is already booked")).toBeVisible();
 });
+
+test("contact details still to be supplied show 'Coming soon', never a tel:/mailto: link", async ({ page }) => {
+  // The seed's phone and email are placeholders (98XXXXXX00, office@example.org).
+  for (const [locale, soon] of [["hi", "जल्द उपलब्ध"], ["en", "Coming soon"]] as const) {
+    await page.goto(`/${locale}/contact`);
+    await expect(page.locator('a[href^="tel:"]', { hasText: "XXXX" })).toHaveCount(0);
+    await expect(page.locator('a[href*="example.org"]')).toHaveCount(0);
+    await expect(page.locator("footer [data-coming-soon]").first()).toHaveText(soon);
+    await expect(page.locator("main [data-coming-soon]").first()).toHaveText(soon);
+  }
+});
+
+test("members: a search with no match says so", async ({ page }) => {
+  await page.goto("/en/members");
+  await page.getByLabel("Search by name, village or gotra").fill("zzzz-no-such-member");
+  await expect(page.getByTestId("members-empty")).toHaveAttribute("data-kind", "search");
+  await expect(page.getByTestId("members-empty")).toHaveText("No members match your search");
+});
+
+test("home: the hero shows the 13 December inauguration and the lowest tier reads 'below'", async ({ page }) => {
+  await page.goto("/en?sim=0");
+  await expect(page.locator("#hero")).toContainText(/Inauguration: 13 December 2026|Inaugurated on 13 December 2026/);
+  await expect(page.getByText(/^below ₹[\d,]+$/)).toHaveCount(1);
+  await expect(page.getByText("₹0+")).toHaveCount(0);
+});

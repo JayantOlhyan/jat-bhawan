@@ -86,3 +86,20 @@ test.describe("manual UPI with a UPI ID", () => {
     await expect(page.getByText(member.member_no).first()).toBeVisible();
   });
 });
+
+test("members: with nobody listed, the page says 'no members yet' and shows no search", async ({ page }) => {
+  const { data: saved } = await db().from("members").select("*");
+  await db().from("membership_applications").update({ member_id: null, status: "rejected", reject_reason: "e2e" }).not("member_id", "is", null);
+  const { error } = await db().from("members").delete().not("id", "is", null);
+  expect(error).toBeNull();
+  try {
+    for (const [locale, text] of [["hi", "अभी सूची में कोई सदस्य नहीं है"], ["en", "No members are listed yet"]] as const) {
+      await page.goto(`/${locale}/members`);
+      await expect(page.getByTestId("members-empty")).toHaveAttribute("data-kind", "none");
+      await expect(page.getByTestId("members-empty")).toHaveText(text);
+      await expect(page.getByRole("search")).toHaveCount(0);
+    }
+  } finally {
+    if (saved?.length) await db().from("members").insert(saved);
+  }
+});
