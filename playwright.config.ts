@@ -19,6 +19,10 @@ export default defineConfig({
     url: `http://localhost:${PORT}/hi`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD ?? "e2e-demo-pass" },
+    env: {
+      DEMO_ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD ?? "e2e-demo-pass",
+      // Write tests (throwaway database only) use the built-in test payment dialog.
+      ...(process.env.E2E_ALLOW_WRITES === "1" ? { ALLOW_TEST_PAYMENTS: "true" } : {}),
+    },
   },
 });

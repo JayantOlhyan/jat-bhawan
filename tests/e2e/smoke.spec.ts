@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SEED_DONATIONS } from "../../src/lib/data/seed/donations";
+import { setTrust, WRITES, writeSkip } from "./db";
 
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 const sampleReceiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
@@ -14,8 +15,10 @@ const ROUTES = [
  * they would put test donors on the real wall: they run only against a throwaway database, with
  * E2E_ALLOW_WRITES=1 (and E2E_ADMIN_PASSWORD for the admin ones).
  */
-const WRITES = process.env.E2E_ALLOW_WRITES === "1";
-const writeSkip = "writes to the database: set E2E_ALLOW_WRITES=1 against a throwaway project";
+// The gateway flows below need manual UPI off (/donate reads it on every request).
+test.beforeAll(async () => {
+  if (WRITES) await setTrust({ upi_manual: false });
+});
 
 function trackErrors(page: Page) {
   const errors: string[] = [];
@@ -131,7 +134,7 @@ async function adminLogin(page: Page) {
 }
 
 test("admin offline donation appears on the public wall", async ({ page }) => {
-  test.skip(!WRITES, writeSkip);
+  test.skip(!WRITES || !ADMIN_PASSWORD, "needs E2E_ALLOW_WRITES=1 and E2E_ADMIN_PASSWORD (Supabase Auth admin)");
   await adminLogin(page);
   await page.goto("/admin/donations");
   await page.getByTestId("add-offline").click();
@@ -152,7 +155,7 @@ test("admin offline donation appears on the public wall", async ({ page }) => {
 });
 
 test("confirming a booking blocks the date on /hall; a clashing confirm is rejected", async ({ page }) => {
-  test.skip(!WRITES, writeSkip);
+  test.skip(!WRITES || !ADMIN_PASSWORD, "needs E2E_ALLOW_WRITES=1 and E2E_ADMIN_PASSWORD (Supabase Auth admin)");
   // 1. A public enquiry for 20 Dec 2026 (evening) — the seed already has another enquiry for that slot.
   await page.goto("/en/hall");
   await page.getByLabel(/^Date/).fill("2026-12-20");
