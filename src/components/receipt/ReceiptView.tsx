@@ -5,7 +5,7 @@ import { getRepos } from "@/lib/data";
 import type { Donation, Fund, TrustSettings } from "@/lib/data/types";
 import { formatDate, formatPaymentRef, formatPlaceholderMark, pick } from "@/lib/format";
 import { amountInWordsEn, amountInWordsHi, formatINR } from "@/lib/money";
-import { inScript } from "@/lib/translit";
+import { inScript, storedOrScript } from "@/lib/translit";
 
 export type ReceiptLabels = Record<
   | "title" | "receiptNo" | "date" | "receivedFrom" | "fatherName" | "village" | "amount"
@@ -111,11 +111,11 @@ export function ReceiptView({
           <dt className="font-medium">{ui.date}</dt>
           <dd>{formatDate(locale, donation.verifiedAt ?? donation.donatedAt)}</dd>
           <dt className="font-medium">{ui.receivedFrom}</dt>
-          <dd className="text-lg font-medium break-words">{inScript(donation.donorName, locale)}</dd>
+          <dd className="text-lg font-medium break-words">{storedOrScript(donation.donorName, donation.donorNameEn, locale)}</dd>
           <dt className="font-medium">{ui.fatherName}</dt>
           <dd className="break-words">{inScript(donation.donorFatherName, locale)}</dd>
           <dt className="font-medium">{ui.village}</dt>
-          <dd className="break-words">{inScript(donation.donorVillage, locale)}</dd>
+          <dd className="break-words">{storedOrScript(donation.donorVillage, donation.donorVillageEn, locale)}</dd>
           <dt className="font-medium">{ui.amount}</dt>
           <dd className="figure text-[2rem] text-ink" data-testid="receipt-amount">{formatINR(donation.amountPaise)}</dd>
           <dt className="font-medium">{ui.inWords}</dt>

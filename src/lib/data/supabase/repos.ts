@@ -75,6 +75,7 @@ function fromTrust(p: Partial<TrustSettings>): Row {
 const toDonation = (r: Row): Donation => ({
   id: r.id, fundId: r.fund_id, amountPaise: Number(r.amount_paise),
   donorName: r.donor_name, donorFatherName: r.donor_father_name, donorVillage: r.donor_village,
+  donorNameEn: undef(r.donor_name_en ?? null), donorVillageEn: undef(r.donor_village_en ?? null),
   donorGotra: undef(r.donor_gotra), donorMobile: r.donor_mobile, donorEmail: undef(r.donor_email), donorPan: undef(r.donor_pan),
   display: r.display, source: r.source, status: r.status, receiptNo: undef(r.receipt_no),
   paymentRef: undef(r.payment_ref), voidReason: undef(r.void_reason),
@@ -160,7 +161,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
     const [rows, tiers] = await Promise.all([
       selectAll((a, b) =>
         db.from("donations")
-          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, display, status, donated_at")
+          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, display, status, donated_at")
           .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
       ),
       tiersList(),
@@ -177,7 +178,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
         (!q.fundId || d.fundId === q.fundId) &&
         (!q.fy || d.fy === q.fy) &&
         (!q.tierId || (q.tierId === "private" ? d.tierId === null : d.tierId === q.tierId)) &&
-        matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName]),
+        matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName, d.donorNameEn, d.donorVillageEn]),
     );
 
   const getDonation = async (id: string): Promise<Donation | null> => {
@@ -242,7 +243,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           .filter(
             (d) =>
               (!f.fy || fyLabel(new Date(d.donatedAt)) === f.fy) &&
-              matchesSearch(f.search, [d.donorName, d.donorVillage, d.donorFatherName, d.receiptNo, d.paymentRef, d.donorMobile]),
+              matchesSearch(f.search, [d.donorName, d.donorVillage, d.donorFatherName, d.donorNameEn, d.donorVillageEn, d.receiptNo, d.paymentRef, d.donorMobile]),
           );
       },
       get: getDonation,
@@ -281,6 +282,21 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           if (d.status === "failed") return d;
           throw new InputError(`Cannot fail a ${d.status} donation`);
         }
+        return toDonation(row);
+      },
+      async setEnglish(id, names) {
+        const clean = (v: string | undefined, what: string) => {
+          const t = (v ?? "").trim().replace(/\s+/g, " ");
+          if (t.length > 120) throw new InputError(`${what} is too long (120 characters at most)`);
+          if (/[\u0900-\u097F]/.test(t)) throw new InputError(`${what} should be in English letters`);
+          return t || null;
+        };
+        const row = check(
+          await db.from("donations")
+            .update({ donor_name_en: clean(names.nameEn, "English name"), donor_village_en: clean(names.villageEn, "English village") })
+            .eq("id", id).select("*").maybeSingle(),
+        );
+        if (!row) throw new Error(`Donation ${id} not found`);
         return toDonation(row);
       },
       async void(id, reason) {

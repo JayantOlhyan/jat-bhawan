@@ -17,6 +17,9 @@ export interface Donation {
   donorName: string;
   donorFatherName: string;
   donorVillage: string;
+  /** English spellings set by the office; English pages prefer them to a transliteration. */
+  donorNameEn?: string;
+  donorVillageEn?: string;
   donorGotra?: string;
   donorMobile: string;
   donorEmail?: string;
@@ -231,6 +234,9 @@ export interface PublicDonation {
   donorName: string | null;
   donorFatherName: string | null;
   donorVillage: string | null;
+  /** Office-set English spellings, or null (then English pages transliterate). */
+  donorNameEn: string | null;
+  donorVillageEn: string | null;
   anonymous: boolean;
   /** null when the amount is hidden (a tier would reveal its range). */
   tierId: string | null;

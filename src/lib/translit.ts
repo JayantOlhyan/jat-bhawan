@@ -44,15 +44,40 @@ const PAIRS: Pair[] = (() => {
   return out.sort((a, b) => b.en.length - a.en.length);
 })();
 
+/**
+ * Words read one way only, Hindi → English: kinship words become the usual
+ * English abbreviations, and English loanwords and well-known places get
+ * their customary spelling instead of a letter-by-letter one.
+ */
+const HI_TO_EN: Pair[] = [
+  { hi: "पुत्र", en: "s/o" }, { hi: "सुपुत्र", en: "s/o" }, { hi: "पुत्री", en: "d/o" }, { hi: "सुपुत्री", en: "d/o" },
+  { hi: "पत्नी", en: "w/o" }, { hi: "धर्मपत्नी", en: "w/o" }, { hi: "मा.", en: "Master" }, { hi: "मास्टर", en: "Master" },
+  { hi: "चौ.", en: "Ch." }, { hi: "चौधरी", en: "Chaudhary" }, { hi: "डा.", en: "Dr." }, { hi: "डॉ.", en: "Dr." },
+  { hi: "गार्डन", en: "Garden" }, { hi: "रोड", en: "Road" }, { hi: "बाजार", en: "Bazar" }, { hi: "बाज़ार", en: "Bazar" },
+  { hi: "कॉलोनी", en: "Colony" }, { hi: "कालोनी", en: "Colony" }, { hi: "पार्क", en: "Park" }, { hi: "नगर", en: "Nagar" },
+  { hi: "विहार", en: "Vihar" }, { hi: "एन्क्लेव", en: "Enclave" }, { hi: "इन्क्लेव", en: "Enclave" }, { hi: "एक्सटेंशन", en: "Extension" },
+  { hi: "एडवोकेट", en: "Advocate" }, { hi: "फौजी", en: "Fauji" }, { hi: "व", en: "&" }, { hi: "एवं", en: "&" },
+  { hi: "गुरुग्राम", en: "Gurugram" }, { hi: "गुरूग्राम", en: "Gurugram" }, { hi: "गुड़गांव", en: "Gurgaon" },
+  { hi: "बहादुरगढ", en: "Bahadurgarh" }, { hi: "बहादुरगढ़", en: "Bahadurgarh" }, { hi: "कुतुबगढ", en: "Qutubgarh" },
+  { hi: "कुतुबगढ़", en: "Qutubgarh" }, { hi: "धनखड", en: "Dhankhar" }, { hi: "धनखड़", en: "Dhankhar" },
+  { hi: "हुड्डा", en: "Hooda" }, { hi: "कृष्ण", en: "Krishan" }, { hi: "धर्मपाल", en: "Dharampal" },
+  { hi: "धर्मवीर", en: "Dharamvir" }, { hi: "धर्मेन्द्र", en: "Dharmender" },
+];
+
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// One spelling of nukta letters (ज़ and ज + ़) on both sides of a match.
+const nfc = (s: string) => s.normalize("NFC");
+const HI_TO_EN_SORTED = HI_TO_EN.map((p) => ({ en: p.en, hi: nfc(p.hi) })).sort((a, b) => b.hi.length - a.hi.length);
+
 function fromDictionary(text: string, to: AppLocale): string {
-  let s = text;
-  for (const p of PAIRS) {
+  let s = to === "en" ? nfc(text) : text;
+  const pairs = to === "en" ? [...HI_TO_EN_SORTED, ...PAIRS] : PAIRS;
+  for (const p of pairs) {
     if (to === "hi") {
       s = s.replace(new RegExp(`(^|[^A-Za-z])${escape(p.en)}(?![A-Za-z])`, "gi"), (_m, pre: string) => pre + p.hi);
     } else {
-      s = s.replace(new RegExp(`(^|[\\s(,/])${escape(p.hi)}(?=$|[\\s),/])`, "g"), (_m, pre: string) => pre + p.en);
+      s = s.replace(new RegExp(`(^|[\\s(,/])${escape(nfc(p.hi))}(?=$|[\\s),/])`, "g"), (_m, pre: string) => pre + p.en);
     }
   }
   return s;
@@ -117,8 +142,21 @@ function devaWordToLatin(word: string): string {
   const consIdx = syl.map((s, i) => (isCons(s) ? i : -1)).filter((i) => i >= 0);
   if (consIdx.length > 1) {
     const last = syl[consIdx[consIdx.length - 1]];
-    if (isCons(last) && last.inherent && consIdx[consIdx.length - 1] === syl.length - 1) last.v = "";
+    const before = syl[syl.length - 2];
+    if (isCons(last) && last.inherent && consIdx[consIdx.length - 1] === syl.length - 1) {
+      last.v = "";
+      // A final conjunct keeps a vowel: -द्र is spoken -der (विजेन्द्र Vijender,
+      // चन्द्र Chander); other clusters ending in य र ल व keep the a (आर्य Arya,
+      // मित्र Mitra). After a half nasal (चन्द) the vowel still drops.
+      if (isCons(before) && before.v === "" && !/^[nm]$/.test(before.c)) {
+        if (last.c === "r" && before.c === "d") before.v = "e";
+        else if (/^[yrlv]$/.test(last.c)) last.v = "a";
+      }
+    }
   }
+  // Word-final फ is an f (तारीफ Tarif, साफ Saf); elsewhere ph (फूल Phool).
+  const tail = syl[syl.length - 1];
+  if (isCons(tail) && tail.c === "ph" && tail.v === "") tail.c = "f";
   for (let k = syl.length - 2; k >= 1; k--) {
     const s = syl[k];
     const prev = syl[k - 1];
@@ -201,4 +239,13 @@ export function inScript(text: string | null | undefined, locale: AppLocale): st
       return tok.replace(/[A-Za-z]+/g, (m) => latinWordToDeva(m));
     })
     .join("");
+}
+
+/**
+ * A donor's name or village for the page: on English pages the spelling the
+ * office stored (when there is one) comes first, then the transliteration.
+ */
+export function storedOrScript(text: string | null | undefined, en: string | null | undefined, locale: AppLocale): string {
+  if (locale === "en" && en?.trim()) return en.trim();
+  return inScript(text, locale);
 }

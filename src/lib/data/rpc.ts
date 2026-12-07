@@ -27,6 +27,7 @@ export const RPC_METHODS = {
   "donations.verify": "admin",
   "donations.markFailed": "admin",
   "donations.void": "admin",
+  "donations.setEnglish": "admin",
   "donations.totalsByFund": "admin",
   "donations.pendingCount": "admin",
   "donations.messages": "admin",
@@ -129,7 +130,7 @@ export async function callRepo(repos: Repos, method: RpcMethod, args: unknown[])
 
 /** Admin writes that change what public pages show: those pages are re-rendered. */
 export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
-  "donations.create", "donations.verify", "donations.void",
+  "donations.create", "donations.verify", "donations.void", "donations.setEnglish",
   "funds.create", "funds.update", "tiers.create", "tiers.update", "tiers.remove",
   "members.create", "members.update", "members.remove",
   "committee.create", "committee.update", "committee.remove",

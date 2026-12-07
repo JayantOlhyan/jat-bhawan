@@ -11,7 +11,7 @@ import { formatDate, pick, relativeTime, type AppLocale } from "@/lib/format";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { formatINR } from "@/lib/money";
 import { DUR, EASE, MQ } from "@/lib/motion";
-import { inScript } from "@/lib/translit";
+import { storedOrScript } from "@/lib/translit";
 
 const LIMIT = 20;
 /** Cards in the row; four show at once on desktop, the rest scroll. */
@@ -53,7 +53,7 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
   const focus = useRef(false);
   const listRef = useRef<HTMLOListElement>(null);
 
-  const nameOf = (d: PublicDonation) => (d.anonymous ? tc("anonymous") : inScript(d.donorName, locale));
+  const nameOf = (d: PublicDonation) => (d.anonymous ? tc("anonymous") : storedOrScript(d.donorName, d.donorNameEn, locale));
   const amountOf = (d: PublicDonation) => (d.amountPaise === null ? tc("amountHidden") : formatINR(d.amountPaise));
 
   // Apply live data unless paused.
@@ -178,7 +178,7 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
                     {fresh && <span className="ml-(--space-xs) rounded-(--radius-pill) bg-maroon px-(--space-xs) align-middle text-xs font-semibold text-ivory">{t("new")}</span>}
                   </p>
                   <p className="truncate text-sm text-ink-soft">
-                    {[d.donorVillage ? inScript(d.donorVillage, locale) : "", fundName(d.fundId)].filter(Boolean).join(" · ")}
+                    {[d.donorVillage ? storedOrScript(d.donorVillage, d.donorVillageEn, locale) : "", fundName(d.fundId)].filter(Boolean).join(" · ")}
                   </p>
                   <p className="mt-(--space-3xs) flex items-baseline justify-between gap-(--space-xs)">
                     {d.amountPaise === null ? (

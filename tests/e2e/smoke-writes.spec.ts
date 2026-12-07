@@ -168,3 +168,34 @@ test("admin sign-in: after 5 wrong passwords from one IP, sign-in is paused", as
   await expect(page.locator("main p[role=alert]")).toHaveText(/Too many wrong passwords/);
   await clearRateLimits();
 });
+
+test("donor names on English pages: rules fix Hindi entries; the office's English spelling wins", async ({ page }) => {
+  const { data: row, error } = await db().from("donations").insert({
+    fund_id: "fund-general", amount_paise: 510000, donor_name: "टेकचन्द पुत्र चुन्नीलाल", donor_father_name: "मा. तारीफ सिंह",
+    donor_village: "नया बाजार", donor_mobile: "9876543210", display: "full", source: "cash", status: "pending",
+    payment_ref: `E2E-${utr()}`, is_sample: true,
+  }).select("id").single();
+  expect(error).toBeNull();
+  const id = row!.id as string;
+  try {
+    expect((await db().rpc("verify_donation", { p_id: id, p_payment_ref: null })).error).toBeNull();
+    await page.goto(`/en/donors?q=${encodeURIComponent("Tekchand")}`);
+    const wall = page.getByTestId("donor-wall");
+    await expect(wall.getByText("Tekchand s/o Chunnilal")).toBeVisible();
+    await expect(wall.getByText("Master Tarif Singh")).toBeVisible();
+    await expect(wall.getByText("Naya Bazar")).toBeVisible();
+
+    await db().from("donations").update({ donor_name_en: "Tek Chand s/o Chunni Lal", donor_village_en: "Naya Bazaar, Najafgarh" }).eq("id", id);
+    await page.goto(`/en/donors?q=${encodeURIComponent("Tek Chand")}`);
+    await expect(wall.getByText("Tek Chand s/o Chunni Lal")).toBeVisible();
+    await expect(wall.getByText("Naya Bazaar, Najafgarh")).toBeVisible();
+    await page.goto(`/en/receipt/${id}`);
+    await expect(page.getByText("Tek Chand s/o Chunni Lal")).toBeVisible();
+
+    // Hindi pages always show the entry as written.
+    await page.goto(`/hi/donors?q=${encodeURIComponent("टेकचन्द")}`);
+    await expect(wall.getByText("टेकचन्द पुत्र चुन्नीलाल")).toBeVisible();
+  } finally {
+    await db().from("donations").delete().eq("id", id);
+  }
+});

@@ -22,6 +22,8 @@ export function toPublicDonation(d: Donation, tiers: readonly Tier[]): PublicDon
     donorName: anonymous ? null : d.donorName,
     donorFatherName: anonymous ? null : d.donorFatherName,
     donorVillage: anonymous ? null : d.donorVillage,
+    donorNameEn: anonymous ? null : (d.donorNameEn ?? null),
+    donorVillageEn: anonymous ? null : (d.donorVillageEn ?? null),
     anonymous,
     tierId: hideAmount ? null : (tierFor(d.amountPaise, tiers)?.id ?? null),
     donatedAt: d.donatedAt,

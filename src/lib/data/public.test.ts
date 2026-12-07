@@ -31,10 +31,12 @@ describe("public projection", () => {
     expect(p.tierId).toBe("tier-benefactor");
   });
   it("hides the donor for anonymous", () => {
-    const p = toPublicDonation({ ...base, display: "anonymous" }, SEED_TIERS)!;
+    const p = toPublicDonation({ ...base, display: "anonymous", donorNameEn: "Ramesh Dahiya", donorVillageEn: "Kair" }, SEED_TIERS)!;
     expect(p.anonymous).toBe(true);
     expect(p.donorName).toBeNull();
     expect(p.donorVillage).toBeNull();
+    expect(p.donorNameEn).toBeNull();
+    expect(p.donorVillageEn).toBeNull();
     expect(p.amountPaise).toBe(2100000);
   });
   it("hides amount and tier for hide_amount", () => {
