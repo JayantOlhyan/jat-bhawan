@@ -56,7 +56,7 @@ function startChannel() {
 /** Local writes refresh this tab at once, without waiting for the broadcast. */
 const WRITE_TOPICS: Record<string, ChangeTopic> = {
   donations: "donations", bookings: "bookings", members: "members", committee: "committee",
-  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations", membership: "membership",
+  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations", membership: "membership", invitations: "content",
 };
 const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals", "plans", "applications", "photo", "card"];
 
@@ -85,6 +85,7 @@ export function createHttpRepos(): Repos {
     photos: group("photos"),
     admin: group("admin"),
     membership: group("membership"),
+    invitations: group("invitations"),
     subscribe(topic: ChangeTopic, cb: () => void) {
       startChannel();
       let set = listeners.get(topic);

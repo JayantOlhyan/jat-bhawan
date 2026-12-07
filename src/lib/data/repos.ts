@@ -1,4 +1,5 @@
 import type { FormGuard } from "../abuse/form-guard";
+import type { InvitationInput } from "../invitations";
 import type {
   Booking,
   BookingSlot,
@@ -10,6 +11,7 @@ import type {
   DonationSource,
   DonationStatus,
   Fund,
+  Invitation,
   Member,
   MemberCard,
   MemberType,
@@ -247,6 +249,16 @@ export interface PhotosRepo {
   remove(id: string): Promise<void>;
 }
 
+export interface InvitationsRepo {
+  /** A published invitation by its slug, or null (unknown, unpublished or a malformed slug). */
+  getPublic(slug: string): Promise<Invitation | null>;
+  /** Every invitation, drafts included, by event date (newest first). */
+  list(): Promise<Invitation[]>;
+  /** Creates (id null) or updates. Throws InputError for bad input or a slug already in use. */
+  save(id: string | null, input: InvitationInput): Promise<Invitation>;
+  remove(id: string): Promise<void>;
+}
+
 export type MembershipPlanInput = Omit<MembershipPlan, "id">;
 
 export interface NewApplicationInput {
@@ -305,6 +317,7 @@ export interface Repos {
   photos: PhotosRepo;
   admin: AdminRepo;
   membership: MembershipRepo;
+  invitations: InvitationsRepo;
   /** Change feed (Supabase Realtime broadcast "jb-changes"). Fires for every browser. */
   subscribe(topic: ChangeTopic, cb: () => void): Unsubscribe;
 }

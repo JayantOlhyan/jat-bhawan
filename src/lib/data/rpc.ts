@@ -90,6 +90,11 @@ export const RPC_METHODS = {
   "membership.approve": "admin",
   "membership.reject": "admin",
   "membership.pendingCount": "admin",
+
+  // Public pages read invitations on the server (getServerRepos), so nothing here is public.
+  "invitations.list": "admin",
+  "invitations.save": "admin",
+  "invitations.remove": "admin",
 } as const satisfies Record<string, Access>;
 
 export type RpcMethod = keyof typeof RPC_METHODS;
@@ -163,4 +168,5 @@ export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
   "committee.create", "committee.update", "committee.remove",
   "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove",
   "trust.update", "membership.savePlan", "membership.approve", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
+  "invitations.save", "invitations.remove",
 ]);

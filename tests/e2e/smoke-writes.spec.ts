@@ -303,3 +303,45 @@ test.describe("/verify", () => {
     expect(statuses[30]).toBe(true);
   });
 });
+
+test("invitation: a published one opens in both languages; drafts and unknown slugs are 404; admin methods need a sign-in", async ({ page }) => {
+  const slug = `e2e-invite-${Date.now().toString(36)}`;
+  const { data, error } = await db()
+    .from("invitations")
+    .insert({
+      slug, title_hi: "परीक्षण निमंत्रण", title_en: "Test invitation", body_hi: "परीक्षण संदेश", body_en: "Test message",
+      event_at: "2026-12-13T05:00:00Z", venue_hi: "परीक्षण स्थान", venue_en: "Test venue", map_url: "https://maps.example/x", is_published: false,
+    })
+    .select("id")
+    .single();
+  expect(error).toBeNull();
+  try {
+    // A draft is not public.
+    expect((await page.goto(`/hi/invite/${slug}`))?.status()).toBe(404);
+
+    await db().from("invitations").update({ is_published: true }).eq("id", data!.id);
+    for (const [locale, title, when, venue, share] of [
+      ["hi", "परीक्षण निमंत्रण", "13 दिसंबर 2026", "परीक्षण स्थान", "व्हाट्सऐप पर भेजें"],
+      ["en", "Test invitation", "13 December 2026", "Test venue", "Share on WhatsApp"],
+    ] as const) {
+      expect((await page.goto(`/${locale}/invite/${slug}`))?.status()).toBe(200);
+      const inv = page.getByTestId("invitation");
+      await expect(inv.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(inv.locator("time")).toContainText(when);
+      await expect(inv.locator("time")).toContainText(/10:30/);
+      await expect(inv.getByText(venue)).toBeVisible();
+      await expect(inv.getByRole("link", { name: share })).toHaveAttribute("href", new RegExp(`wa\\.me.*${slug}`));
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    }
+
+    expect((await page.goto("/en/invite/no-such-invitation"))?.status()).toBe(404);
+    expect((await page.goto("/en/invite/..%2Fadmin"))?.status()).toBe(404);
+
+    for (const method of ["invitations.list", "invitations.save", "invitations.remove"]) {
+      const res = await page.request.post("/api/rpc", { data: { method, args: [] } });
+      expect(res.status(), method).toBe(401);
+    }
+  } finally {
+    await db().from("invitations").delete().eq("id", data!.id);
+  }
+});
