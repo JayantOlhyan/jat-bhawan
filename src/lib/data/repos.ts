@@ -12,12 +12,13 @@ import type {
   Fund,
   Member,
   MemberCard,
+  MemberType,
   MembershipApplication,
   MembershipPlan,
-  MemberType,
   OutgoingMessage,
   Paged,
   PublicDonation,
+  ReceiptCheck,
   SitePhoto,
   Tier,
   TrustSettings,
@@ -96,6 +97,8 @@ export interface DonationsRepo {
   /** Marks verified and allocates the next receipt number for the FY. */
   verify(id: string, paymentRef?: string): Promise<Donation>;
   markFailed(id: string): Promise<Donation>;
+  /** A receipt number (JBN/2026-27/0001, LIST-0235) for /verify; null when there is no such receipt. */
+  checkReceipt(receiptNo: string): Promise<ReceiptCheck | null>;
   /** English spellings of the name and village; empty clears one (English pages then transliterate). */
   setEnglish(id: string, names: { nameEn?: string; villageEn?: string }): Promise<Donation>;
   /** Never deletes. Reason is mandatory. */

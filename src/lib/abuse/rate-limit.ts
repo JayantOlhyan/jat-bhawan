@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { serviceClient } from "../supabase/server";
 
 /** Public writes the limiter counts. "login" counts failed admin sign-ins. */
-export type LimitedAction = "enquiry" | "donate" | "membership" | "login";
+export type LimitedAction = "enquiry" | "donate" | "membership" | "login" | "verify";
 
 export interface Rule {
   key: string;
@@ -23,7 +23,7 @@ export function limitKey(action: LimitedAction, kind: "ip" | "mobile", value: st
   return `${action}:${kind}:${createHash("sha256").update(`${salt}:${value}`).digest("hex").slice(0, 32)}`;
 }
 
-export function publicRules(action: Exclude<LimitedAction, "login">, ip: string, mobile?: string): Rule[] {
+export function publicRules(action: Exclude<LimitedAction, "login" | "verify">, ip: string, mobile?: string): Rule[] {
   const rules: Rule[] = [{ key: limitKey(action, "ip", ip), limit: PUBLIC_LIMITS.ip.limit, window_seconds: PUBLIC_LIMITS.ip.windowSeconds }];
   if (mobile) rules.push({ key: limitKey(action, "mobile", mobile), limit: PUBLIC_LIMITS.mobile.limit, window_seconds: PUBLIC_LIMITS.mobile.windowSeconds });
   return rules;
@@ -34,6 +34,13 @@ export const LOGIN_LIMIT = { limit: 5, windowSeconds: 15 * 60 } as const;
 
 export function loginRules(ip: string): Rule[] {
   return [{ key: limitKey("login", "ip", ip), limit: LOGIN_LIMIT.limit, window_seconds: LOGIN_LIMIT.windowSeconds }];
+}
+
+/** /verify answers by receipt number, which is guessable: 30 lookups per IP per 10 minutes. */
+export const VERIFY_LIMIT = { limit: 30, windowSeconds: 10 * 60 } as const;
+
+export function verifyRules(ip: string): Rule[] {
+  return [{ key: limitKey("verify", "ip", ip), limit: VERIFY_LIMIT.limit, window_seconds: VERIFY_LIMIT.windowSeconds }];
 }
 
 /** The caller's IP: Netlify's own header first, then the first X-Forwarded-For hop. */

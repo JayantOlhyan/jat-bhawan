@@ -72,7 +72,8 @@
       }
     },
     "membership": "Membership",
-    "card": "Member card"
+    "card": "Member card",
+    "verify": "Verify a receipt or card"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -664,5 +665,23 @@
       "founder": "Founder member",
       "honorary": "Honorary member"
     }
+  },
+  "Verify": {
+    "title": "Verify",
+    "lead": "Check that a receipt or member card is genuine: enter its receipt number or card code.",
+    "code": "Receipt number or card code",
+    "placeholder": "e.g. JBN/2026-27/0001",
+    "check": "Check",
+    "notFound": "No record matches this number or code. Please check it again or contact the office.",
+    "validReceipt": "Valid receipt",
+    "voidReceipt": "This receipt has been cancelled",
+    "validCard": "Valid member card",
+    "expiredCard": "This membership has expired",
+    "receiptNo": "Receipt no.",
+    "date": "Date",
+    "fund": "Fund",
+    "name": "Name",
+    "amount": "Amount",
+    "viewCard": "View card"
   }
 }

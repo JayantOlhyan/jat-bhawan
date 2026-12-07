@@ -226,3 +226,80 @@ test("old register: shown as 'Old register' on the wall, never in the ticker or 
   const latest = (await res.json()).result as Array<{ id: string; legacy: boolean }>;
   expect(latest.some((d) => d.legacy)).toBe(false);
 });
+
+test.describe("/verify", () => {
+  test.beforeEach(() => clearRateLimits());
+
+  test("a receipt number: valid, then cancelled once voided; shows only what the donor wall shows", async ({ page }) => {
+    const add = async (display: string) => {
+      const { data, error } = await db().from("donations").insert({
+        fund_id: "fund-general", amount_paise: 310000, donor_name: "Verify Test", donor_father_name: "Sh. A", donor_village: "Kair",
+        donor_mobile: "9876543210", display, source: "cash", status: "pending", payment_ref: `E2E-${utr()}`, is_sample: true,
+      }).select("id").single();
+      expect(error).toBeNull();
+      const { data: v, error: e } = await db().rpc("verify_donation", { p_id: data!.id, p_payment_ref: null }).single();
+      expect(e).toBeNull();
+      return { id: data!.id as string, receiptNo: (v as { receipt_no: string }).receipt_no };
+    };
+    const shown = await add("full");
+    const anon = await add("anonymous");
+    try {
+      await page.goto(`/en/verify?code=${encodeURIComponent(shown.receiptNo)}`);
+      const box = page.getByTestId("verify-receipt");
+      await expect(box).toHaveAttribute("data-status", "verified");
+      await expect(box).toContainText("Valid receipt");
+      await expect(box).toContainText("Verify Test");
+      await expect(box).toContainText("₹3,100");
+      await expect(box).not.toContainText("9876543210");
+
+      // The receipt number's slashes as a path, in Hindi.
+      await page.goto(`/hi/verify/${shown.receiptNo.toLowerCase()}`);
+      await expect(page.getByTestId("verify-receipt")).toContainText("मान्य रसीद");
+
+      await page.goto(`/en/verify?code=${encodeURIComponent(anon.receiptNo)}`);
+      await expect(page.getByTestId("verify-receipt")).toContainText("Anonymous");
+      await expect(page.getByTestId("verify-receipt")).not.toContainText("Verify Test");
+      await expect(page.getByTestId("verify-receipt")).not.toContainText("₹3,100");
+
+      await db().from("donations").update({ status: "void", void_reason: "e2e" }).eq("id", shown.id);
+      await page.goto(`/en/verify?code=${encodeURIComponent(shown.receiptNo)}`);
+      await expect(page.getByTestId("verify-receipt")).toHaveAttribute("data-status", "void");
+      await expect(page.getByTestId("verify-receipt")).toContainText("This receipt has been cancelled");
+    } finally {
+      await db().from("donations").delete().in("id", [shown.id, anon.id]);
+    }
+  });
+
+  test("a member card code: valid, with a link to the card; unknown codes and junk say not found", async ({ page }) => {
+    const { data: m, error } = await db().from("members").insert({
+      name: "Card Check", father_name: "Sh. B", gotra: "Dahiya", village: "Kair", member_type: "life", member_no: `JBN-M-9${String(Date.now()).slice(-3)}`,
+      consent_display: false, is_sample: true,
+    }).select("id, card_code, member_no").single();
+    expect(error).toBeNull();
+    try {
+      await page.goto(`/en/verify?code=${m!.card_code}`);
+      const box = page.getByTestId("verify-card");
+      await expect(box).toContainText("Valid member card");
+      await expect(box).toContainText(m!.member_no);
+      await box.getByRole("link", { name: "View card" }).click();
+      await expect(page).toHaveURL(new RegExp(`/en/card/${m!.card_code}$`));
+
+      for (const junk of ["JBN/2026-27/999999", "ffffffffffffffff", "hello there"]) {
+        await page.goto(`/hi/verify?code=${encodeURIComponent(junk)}`);
+        await expect(page.getByTestId("verify-none")).toContainText("कोई रिकॉर्ड नहीं मिला");
+      }
+    } finally {
+      await db().from("members").delete().eq("id", m!.id);
+    }
+  });
+
+  test("lookups are rate-limited per IP (30 per 10 minutes)", async ({ request }) => {
+    const statuses: boolean[] = [];
+    for (let i = 0; i < 31; i++) {
+      const html = await (await request.get(`/en/verify?code=JBN/2026-27/9${String(i).padStart(4, "0")}`)).text();
+      statuses.push(html.includes('data-testid="verify-limited"'));
+    }
+    expect(statuses.slice(0, 30).every((x) => !x)).toBe(true);
+    expect(statuses[30]).toBe(true);
+  });
+});

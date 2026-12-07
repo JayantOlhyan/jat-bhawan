@@ -311,6 +311,19 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         }
         return toDonation(row);
       },
+      async checkReceipt(receiptNo) {
+        const no = receiptNo.trim().toUpperCase();
+        if (!/^[A-Z0-9-]{2,12}\/\d{4}-\d{2}\/\d{1,6}$|^LIST-\d{1,6}$/.test(no)) return null;
+        const r = check<Row | null>(await db.from("donations").select("*").eq("receipt_no", no).maybeSingle());
+        if (!r || (r.status !== "verified" && r.status !== "void")) return null;
+        const d = toDonation(r);
+        const anonymous = d.display === "anonymous";
+        return {
+          receiptNo: no, status: d.status as "verified" | "void", donatedAt: d.donatedAt, fundId: d.fundId,
+          donorName: anonymous ? null : d.donorName, donorNameEn: anonymous ? null : (d.donorNameEn ?? null),
+          amountPaise: d.display === "full" ? d.amountPaise : null, legacy: !!d.isLegacy,
+        };
+      },
       async setEnglish(id, names) {
         const clean = (v: string | undefined, what: string) => {
           const t = (v ?? "").trim().replace(/\s+/g, " ");

@@ -122,6 +122,20 @@ export interface MembershipApplication {
 }
 
 /** What the public card / verify page shows. */
+/** What /verify may say about a receipt number: nothing the donor wall does not already show. */
+export interface ReceiptCheck {
+  receiptNo: string;
+  status: "verified" | "void";
+  donatedAt: ISODateTime;
+  fundId: string;
+  /** null when the donor chose to stay anonymous. */
+  donorName: string | null;
+  donorNameEn: string | null;
+  /** null unless the donor chose to show the amount. */
+  amountPaise: number | null;
+  legacy: boolean;
+}
+
 export interface MemberCard {
   memberNo: string;
   name: string;
