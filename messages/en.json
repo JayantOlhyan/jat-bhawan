@@ -65,8 +65,15 @@
       "refund": {
         "title": "Refund & Cancellation Policy | Jat Bhawan, Najafgarh",
         "description": "Rules for donation refunds and hall booking cancellations at Jat Bhawan, Najafgarh: when and how to make a request."
+      },
+      "membership": {
+        "title": "Membership | Jat Bhawan, Najafgarh",
+        "description": "Become a member of Jat Bhawan, Najafgarh. See the membership plans and fees, apply online with your photo, and get your member card once the committee approves."
       }
-    }
+    },
+    "membership": "Membership",
+    "card": "Member card",
+    "verify": "Verify a receipt or card"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -133,13 +140,16 @@
     "sampleImage": "Sample image",
     "sampleAlt": "{alt} (sample image)",
     "close": "Close",
-    "photoOf": "Photo {n} of {count}"
+    "photoOf": "Photo {n} of {count}",
+    "comingSoon": "Coming soon",
+    "honeypot": "Leave this empty",
+    "rateLimited": "Too many attempts. Please try again after some time, or call the office."
   },
   "Home": {
     "heroPhoto": "Bhawan photo here",
     "title": "Jat Bhawan, Najafgarh",
     "purpose": "The community’s shared home for weddings, meetings, learning and service",
-    "inauguration": "Inauguration: 8 December 2026",
+    "inauguration": "Inauguration: 13 December 2026",
     "donate": "Donate",
     "bookHall": "Book the hall",
     "tickerTitle": "Recent donations",
@@ -157,7 +167,7 @@
     "ledgerTitle": "The donation ledger",
     "stageIdea": "An idea from the village elders",
     "stageVillages": "Built with every village’s help",
-    "stageOpening": "Opening on 8 December 2026",
+    "stageOpening": "Opening on 13 December 2026",
     "stageOpeningLine": "The Bhawan opens to the community on this day",
     "stageHall": "A hall for weddings and gatherings",
     "stageHallLead": "Send an enquiry for your date and the office will call you back",
@@ -177,7 +187,10 @@
     "titleLine2": "Najafgarh",
     "harvestAlt": "A woman carrying cut wheat sheaves across a harvested field",
     "storyPhoto": "Jat Bhawan, Najafgarh, its entrance decorated with saffron and green drapes",
-    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh"
+    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh",
+    "inaugurationDate": "2026-12-13",
+    "inaugurated": "Inaugurated on 13 December 2026",
+    "tierBelow": "below {amount}"
   },
   "Ticker": {
     "empty": "Donations will appear here",
@@ -213,7 +226,6 @@
     "submitNoAmount": "Continue",
     "upiTitle": "Pay by UPI",
     "upiHelp": "Scan the QR with any UPI app, pay the amount, then enter the 12-digit UTR / reference number below. Your donation will appear after the office verifies it.",
-    "qrHere": "UPI QR code here",
     "qrLabel": "UPI payment QR code",
     "upiPay": "Pay with a UPI app",
     "utr": "UTR / reference number",
@@ -224,7 +236,13 @@
     "stepAmount": "Choose an amount",
     "stepDisplay": "How it is shown",
     "summaryTitle": "Your donation",
-    "reassure": "Payment is secure. Your mobile number and email are never shown publicly."
+    "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
+    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app.",
+    "closedTitle": "Online donation opens shortly",
+    "closedBody": "We are not taking donations online just yet. To donate, please call or visit the Bhawan office.",
+    "closedContact": "Contact the office",
+    "closedButton": "Online donation opens shortly",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
   },
   "Payment": {
     "title": "Test payment: no money will be charged",
@@ -284,7 +302,8 @@
       "upi_manual": "UPI",
       "legacy": "Earlier record"
     },
-    "inWords": "Amount in words"
+    "inWords": "Amount in words",
+    "oldRegister": "Old register (no date recorded)"
   },
   "Donors": {
     "title": "Donor wall",
@@ -302,7 +321,8 @@
     "empty": "No donations match your search",
     "total": "Showing {count} donations",
     "filters": "Filters",
-    "filtersClose": "Close filters"
+    "filtersClose": "Close filters",
+    "oldRegister": "Old register"
   },
   "Members": {
     "title": "Members",
@@ -316,7 +336,8 @@
       "founder": "Founder member",
       "honorary": "Honorary member"
     },
-    "empty": "No members match your search"
+    "empty": "No members match your search",
+    "none": "No members are listed yet"
   },
   "Committee": {
     "title": "Committee",
@@ -423,7 +444,8 @@
     "thanksBody": "Thank you. The office will contact you about {date} ({slot}).",
     "waText": "Namaste, I sent a hall booking enquiry for {date} ({slot}).",
     "another": "Send another enquiry",
-    "unavailable": "This date and slot is already booked. Please choose another."
+    "unavailable": "This date and slot is already booked. Please choose another.",
+    "error": "Could not send the enquiry. Please try again or call the office."
   },
   "Validation": {
     "required": "This field is required.",
@@ -440,7 +462,11 @@
     "date": "Please choose a date.",
     "datePast": "Please choose a future date.",
     "guests": "Enter the number of guests (1 to 2000).",
-    "message": "Message is too long."
+    "message": "Message is too long.",
+    "plan": "Choose a plan.",
+    "dob": "Enter a valid date.",
+    "fatherName": "Please enter the father's or husband's name (2 to 80 characters).",
+    "village": "Please enter the village or area (2 to 80 characters)."
   },
   "About": {
     "title": "About Jat Bhawan",
@@ -579,5 +605,83 @@
     "call": "Call",
     "whatsapp": "WhatsApp",
     "hall": "Check a date"
+  },
+  "Membership": {
+    "title": "Membership",
+    "lead": "Become a member of Jat Bhawan, Najafgarh",
+    "plans": "Membership plans",
+    "lifetime": "Lifetime",
+    "months": "{count, plural, =12 {1 year} other {# months}}",
+    "fee": "Fee",
+    "apply": "Apply for membership",
+    "formTitle": "Application form",
+    "plan": "Plan",
+    "name": "Full name",
+    "nameHi": "Name in Hindi (optional)",
+    "father": "Father's / husband's name",
+    "gotra": "Gotra",
+    "village": "Village / area",
+    "dob": "Date of birth (optional)",
+    "address": "Address (optional)",
+    "phone": "Mobile number",
+    "email": "Email (optional)",
+    "proposer": "Proposed by (existing member, optional)",
+    "photo": "Your photo (JPG, PNG or WebP, up to 5 MB)",
+    "consent": "Show my name, village and photo in the public member list once approved.",
+    "declaration": "I confirm the details above are true.",
+    "submit": "Submit application",
+    "sentTitle": "Application received",
+    "sentBody": "Your application number is {no}. The committee will review it and the office will contact you on your mobile. Your member card is issued once it is approved.",
+    "photoError": "Please choose a JPG, PNG or WebP photo up to 5 MB.",
+    "uploading": "Uploading photo…",
+    "none": "Membership plans will be published soon.",
+    "payTitle": "Pay the fee by UPI",
+    "payHelp": "Scan the QR with any UPI app and pay {amount}, then enter the 12-digit UTR / reference number below.",
+    "payOffice": "Pay the fee of {amount} at the Bhawan office. Your application is approved after the fee is received.",
+    "free": "No fee",
+    "utr": "UTR / reference number",
+    "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
+    "qrLabel": "UPI QR code for the membership fee",
+    "upiPay": "Pay with a UPI app",
+    "error": "Could not send the application. Please try again or call the office.",
+    "membersLink": "Become a member",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
+  },
+  "Card": {
+    "title": "Member card",
+    "no": "Member no.",
+    "type": "Membership",
+    "validTill": "Valid till",
+    "lifetime": "Lifetime",
+    "expired": "Expired",
+    "father": "S/o / W/o",
+    "village": "Village",
+    "download": "Download card (PDF)",
+    "verify": "Scan to verify",
+    "notFound": "No member card has this code.",
+    "types": {
+      "life": "Life member",
+      "general": "General member",
+      "founder": "Founder member",
+      "honorary": "Honorary member"
+    }
+  },
+  "Verify": {
+    "title": "Verify",
+    "lead": "Check that a receipt or member card is genuine: enter its receipt number or card code.",
+    "code": "Receipt number or card code",
+    "placeholder": "e.g. JBN/2026-27/0001",
+    "check": "Check",
+    "notFound": "No record matches this number or code. Please check it again or contact the office.",
+    "validReceipt": "Valid receipt",
+    "voidReceipt": "This receipt has been cancelled",
+    "validCard": "Valid member card",
+    "expiredCard": "This membership has expired",
+    "receiptNo": "Receipt no.",
+    "date": "Date",
+    "fund": "Fund",
+    "name": "Name",
+    "amount": "Amount",
+    "viewCard": "View card"
   }
 }

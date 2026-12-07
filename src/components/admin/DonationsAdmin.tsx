@@ -16,6 +16,7 @@ import type { Donation, DonationSource, DonationStatus, Fund } from "@/lib/data/
 import { formatDate } from "@/lib/format";
 import { fyLabel, istDateKey } from "@/lib/fy";
 import { formatINR, rupeesToPaise } from "@/lib/money";
+import { inScript } from "@/lib/translit";
 import { offlineDonationSchema, type OfflineDonationInput, type OfflineDonationValues } from "@/lib/schemas";
 
 const STATUSES: DonationStatus[] = ["created", "pending", "verified", "failed", "void"];
@@ -39,6 +40,7 @@ export function DonationsAdmin() {
   const [voiding, setVoiding] = useState<Donation | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [messagesFor, setMessagesFor] = useState<Donation | null>(null);
+  const [naming, setNaming] = useState<Donation | null>(null);
 
   const funds = useLiveQuery<Fund[]>((r) => r.funds.listAll(), [], ["settings"], []);
   const rows = useLiveQuery<Donation[] | null>((r) => r.donations.list(filter), [filter], ["donations"], null);
@@ -122,11 +124,12 @@ export function DonationsAdmin() {
             <tbody>
               {rows.slice(0, 300).map((d) => (
                 <tr key={d.id} className="border-b border-line/60 align-top" data-id={d.id}>
-                  <td className="whitespace-nowrap px-3 py-2">{formatDate("en", d.donatedAt, { month: "short" })}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{d.isLegacy ? `Old register${d.registerNo ? ` no. ${d.registerNo}` : ""}` : formatDate("en", d.donatedAt, { month: "short" })}</td>
                   <td className="whitespace-nowrap px-3 py-2 tabular-nums">{d.receiptNo ?? "—"}</td>
                   <td className="px-3 py-2">
                     <span className="font-semibold">{d.donorName}</span>
-                    <span className="block text-ink-soft">{d.donorVillage}</span>
+                    {d.donorNameEn && <span className="block text-[0.9rem]" lang="en">{d.donorNameEn}</span>}
+                    <span className="block text-ink-soft">{d.donorVillage}{d.donorVillageEn ? ` / ${d.donorVillageEn}` : ""}</span>
                     <span className="block text-ink-soft">{d.donorMobile}</span>
                   </td>
                   <td className="px-3 py-2">{fundName(d.fundId)}</td>
@@ -151,6 +154,7 @@ export function DonationsAdmin() {
                       {d.status === "verified" && (
                         <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]" onClick={() => setMessagesFor(d)}>Messages</button>
                       )}
+                      <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]" onClick={() => setNaming(d)} data-testid="english-names">English spelling</button>
                       {d.status !== "void" && d.status !== "failed" && (
                         <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem] text-error" onClick={() => setVoiding(d)}>Void</button>
                       )}
@@ -175,6 +179,18 @@ export function DonationsAdmin() {
 
       <Modal open={!!messagesFor} title={`E-receipt: ${messagesFor?.receiptNo ?? ""}, ${messagesFor?.donorName ?? ""}`} onClose={() => setMessagesFor(null)} wide>
         {messagesFor && <DonationMessages donationId={messagesFor.id} />}
+      </Modal>
+
+      <Modal open={!!naming} title="English spelling" onClose={() => setNaming(null)}>
+        {naming && (
+          <EnglishNamesForm
+            donation={naming}
+            onDone={(d) => {
+              setFlash(`Saved. English pages now show ${d.donorNameEn || inScript(d.donorName, "en")}${d.donorVillage ? `, ${d.donorVillageEn || inScript(d.donorVillage, "en")}` : ""}.`);
+              setNaming(null);
+            }}
+          />
+        )}
       </Modal>
 
       <Modal open={!!voiding} title="Void donation" onClose={() => setVoiding(null)}>
@@ -274,6 +290,46 @@ function OfflineForm({ funds, onDone }: { funds: Fund[]; onDone: (d: Donation) =
       <div className="flex items-end">
         <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>Save donation</button>
       </div>
+    </form>
+  );
+}
+
+/** The office's English spelling of a donor's name and village; blank means "transliterate automatically". */
+function EnglishNamesForm({ donation, onDone }: { donation: Donation; onDone: (d: Donation) => void }) {
+  const [nameEn, setNameEn] = useState(donation.donorNameEn ?? "");
+  const [villageEn, setVillageEn] = useState(donation.donorVillageEn ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const auto = (s: string) => inScript(s, "en") || "—";
+  return (
+    <form
+      className="space-y-4"
+      data-testid="english-names-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        setSaving(true);
+        try {
+          onDone(await getRepos().donations.setEnglish(donation.id, { nameEn, villageEn }));
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not save. Try again.");
+        } finally {
+          setSaving(false);
+        }
+      }}
+    >
+      <p>
+        As entered: <strong lang="hi">{donation.donorName}</strong>
+        {donation.donorVillage && <>, <span lang="hi">{donation.donorVillage}</span></>}. Leave a box empty to use the automatic spelling shown in it.
+      </p>
+      <Field label="Name on English pages">
+        {(p) => <input {...p} lang="en" className="field" value={nameEn} placeholder={auto(donation.donorName)} maxLength={120} onChange={(e) => setNameEn(e.target.value)} />}
+      </Field>
+      <Field label="Village on English pages">
+        {(p) => <input {...p} lang="en" className="field" value={villageEn} placeholder={auto(donation.donorVillage)} maxLength={120} onChange={(e) => setVillageEn(e.target.value)} />}
+      </Field>
+      {error && <p role="alert" className="text-error">{error}</p>}
+      <button type="submit" className="btn btn-primary" disabled={saving}>Save</button>
     </form>
   );
 }

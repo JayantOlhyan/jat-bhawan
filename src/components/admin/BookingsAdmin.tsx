@@ -1,5 +1,6 @@
 "use client";
 
+import { EVENT_LABEL_EN, EVENT_TYPES, eventLabelEn, isEventType } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { HallCalendar } from "@/components/hall/HallCalendar";
 import { Field } from "@/components/ui/Field";
@@ -118,7 +119,7 @@ export function BookingsAdmin() {
                   <div>
                     <p className="font-semibold">{formatDay("en", b.date, { weekday: "short" })}, {SLOT[b.slot]}</p>
                     <p>{b.name}, {b.mobile}</p>
-                    <p className="text-ink-soft">{b.eventType}, {b.guests} guests</p>
+                    <p className="text-ink-soft">{eventLabelEn(b.eventType)}, {b.guests} guests</p>
                     {b.message && <p className="mt-1 text-[0.95rem] italic text-ink-soft">“{b.message}”</p>}
                     {(b.amountPaise != null || b.advancePaise != null) && (
                       <p className="mt-1 tabular-nums">
@@ -179,7 +180,7 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
     status: (booking?.status ?? "tentative") as BookingStatus,
     name: booking?.name ?? "",
     mobile: booking?.mobile ?? "",
-    eventType: booking?.eventType ?? "Wedding",
+    eventType: booking?.eventType ?? "wedding",
     guests: String(booking?.guests ?? 200),
     message: booking?.message ?? "",
     adminNote: booking?.adminNote ?? "",
@@ -238,7 +239,15 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
               </select>
             )}
           </Field>
-          <Field label="Event">{(p) => <input {...p} className="field" value={v.eventType} onChange={set("eventType")} />}</Field>
+          <Field label="Event">
+            {(p) => (
+              <select {...p} className="field" value={v.eventType} onChange={set("eventType")}>
+                {/* An older free-text entry stays selectable until it is changed. */}
+                {!isEventType(v.eventType) && <option value={v.eventType}>{v.eventType}</option>}
+                {EVENT_TYPES.map((k) => <option key={k} value={k}>{EVENT_LABEL_EN[k]}</option>)}
+              </select>
+            )}
+          </Field>
           <Field label="Name" required>{(p) => <input {...p} className="field" value={v.name} onChange={set("name")} />}</Field>
           <Field label="Mobile" required>{(p) => <input {...p} type="tel" className="field" value={v.mobile} onChange={set("mobile")} />}</Field>
           <Field label="Guests">{(p) => <input {...p} type="number" min={0} className="field" value={v.guests} onChange={set("guests")} />}</Field>

@@ -7,6 +7,16 @@ import { z } from "zod";
 
 export const MOBILE_RE = /^[6-9]\d{9}$/;
 export const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+/** A UPI ID (VPA): name@bank, e.g. jatbhawan@sbi. */
+export const UPI_ID_RE = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/;
+
+/**
+ * Manual UPI is on but there is no UPI ID to pay to: donations cannot be taken
+ * online (the form shows "call the office", the API answers 503 no_upi).
+ */
+export function upiMissing(trust: { upiManual?: boolean; upiId?: string }): boolean {
+  return !!trust.upiManual && !(trust.upiId ?? "").trim();
+}
 
 /** Accepts "98765 43210", "+91 9876543210", "09876543210" → "9876543210". */
 export function normaliseMobile(v: string): string {
@@ -16,7 +26,11 @@ export function normaliseMobile(v: string): string {
   return d;
 }
 
-const name = z.string().trim().min(2, "name").max(80, "name");
+const text = (key: string) => z.string().trim().min(2, key).max(80, key);
+const name = text("name");
+/** Its own message, so an empty father's name or village doesn't read "Please enter a name". */
+const fatherName = text("fatherName");
+const village = text("village");
 const mobile = z
   .string()
   .transform(normaliseMobile)
@@ -37,8 +51,8 @@ export function donationFormSchema(opts: { has80g: boolean; upiManual: boolean }
         .min(1, "amountMin")
         .max(MAX_DONATION_RUPEES, "amountMax"),
       donorName: name,
-      donorFatherName: name,
-      donorVillage: name,
+      donorFatherName: fatherName,
+      donorVillage: village,
       donorGotra: optionalText(40),
       donorMobile: mobile,
       donorEmail: z.union([z.literal(""), z.email("email")]).optional(),
@@ -128,3 +142,29 @@ export const committeeSchema = z.object({
 export type CommitteeFormValues = z.output<typeof committeeSchema>;
 
 export const voidSchema = z.object({ reason: z.string().trim().min(5, "Give a reason (at least 5 characters)") });
+
+/** Public membership application. `utr` is required (12 digits) when the plan has a fee and UPI QR mode is on. */
+export function membershipFormSchema(opts: { needsUtr: boolean }) {
+  return z
+    .object({
+      planId: z.string().min(1, "plan"),
+      name,
+      nameHi: optionalText(80),
+      fatherName,
+      gotra: optionalText(40),
+      village,
+      address: z.string().trim().max(300, "name").optional().or(z.literal("")),
+      dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dob").optional().or(z.literal("")),
+      mobile,
+      email: z.union([z.literal(""), z.email("email")]).optional(),
+      proposerName: optionalText(80),
+      consentDisplay: z.boolean(),
+      consent: z.literal(true, { error: "consent" }),
+      utr: z.string().trim().optional().or(z.literal("")),
+    })
+    .superRefine((v, ctx) => {
+      if (opts.needsUtr && !/^\d{12}$/.test(v.utr ?? "")) ctx.addIssue({ code: "custom", path: ["utr"], message: "utr" });
+    });
+}
+export type MembershipFormInput = z.input<ReturnType<typeof membershipFormSchema>>;
+export type MembershipFormValues = z.output<ReturnType<typeof membershipFormSchema>>;

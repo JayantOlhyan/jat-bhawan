@@ -17,6 +17,13 @@ export interface Donation {
   donorName: string;
   donorFatherName: string;
   donorVillage: string;
+  /** English spellings set by the office; English pages prefer them to a transliteration. */
+  donorNameEn?: string;
+  donorVillageEn?: string;
+  /** Imported from the printed register: its date is a stand-in, not when it was given. */
+  isLegacy?: boolean;
+  /** The printed register's number, for imported rows. */
+  registerNo?: number;
   donorGotra?: string;
   donorMobile: string;
   donorEmail?: string;
@@ -64,6 +71,82 @@ export interface Member {
   phone?: string;
   phonePublic: boolean;
   consentDisplay: boolean;
+  /** Set for members who joined through an approved application (or numbered by the office). */
+  memberNo?: string;
+  email?: string;
+  /** Last day of membership; absent = lifetime. */
+  validTill?: ISODate;
+  /** Unguessable code for the member card page; admin-only, never in public lists. */
+  cardCode?: string;
+}
+
+export interface MembershipPlan {
+  id: string;
+  memberType: MemberType;
+  nameHi: string;
+  nameEn: string;
+  feePaise: number;
+  /** Absent = lifetime. */
+  validityMonths?: number;
+  active: boolean;
+  sortOrder: number;
+}
+
+export type ApplicationStatus = "pending_approval" | "approved" | "rejected";
+
+export interface MembershipApplication {
+  id: string;
+  planId: string;
+  status: ApplicationStatus;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  gotra: string;
+  village: string;
+  address: string;
+  dob?: ISODate;
+  mobile: string;
+  email?: string;
+  /** Path in the private "applications" bucket. */
+  photoPath?: string;
+  proposerName: string;
+  consentDisplay: boolean;
+  feePaise: number;
+  paymentSource?: "upi_manual" | "cash" | "online" | "none";
+  paymentRef?: string;
+  decidedBy?: string;
+  decidedAt?: ISODateTime;
+  rejectReason?: string;
+  memberId?: string;
+  createdAt: ISODateTime;
+}
+
+/** What the public card / verify page shows. */
+/** What /verify may say about a receipt number: nothing the donor wall does not already show. */
+export interface ReceiptCheck {
+  receiptNo: string;
+  status: "verified" | "void";
+  donatedAt: ISODateTime;
+  fundId: string;
+  /** null when the donor chose to stay anonymous. */
+  donorName: string | null;
+  donorNameEn: string | null;
+  /** null unless the donor chose to show the amount. */
+  amountPaise: number | null;
+  legacy: boolean;
+}
+
+export interface MemberCard {
+  memberNo: string;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  village: string;
+  gotra: string;
+  memberType: MemberType;
+  photo?: string;
+  validTill?: ISODate;
+  active: boolean;
 }
 
 export interface CommitteePost {
@@ -169,6 +252,11 @@ export interface PublicDonation {
   donorName: string | null;
   donorFatherName: string | null;
   donorVillage: string | null;
+  /** Office-set English spellings, or null (then English pages transliterate). */
+  donorNameEn: string | null;
+  donorVillageEn: string | null;
+  /** From the printed register: show "Old register", not the date; never in the ticker or a FY. */
+  legacy: boolean;
   anonymous: boolean;
   /** null when the amount is hidden (a tier would reveal its range). */
   tierId: string | null;

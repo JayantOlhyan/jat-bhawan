@@ -3,14 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { AnimatedAmount, press } from "@/components/motion/AnimatedAmount";
 import { BrassRule } from "@/components/site/BrassRule";
 import { Field } from "@/components/ui/Field";
+import { useFormGuard } from "@/components/ui/useFormGuard";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ICONS } from "@/lib/brand";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { Fund, TrustSettings } from "@/lib/data/types";
 import { pick, type AppLocale } from "@/lib/format";
 import { DONATION_PRESETS_RUPEES, formatINR, rupeesToPaise } from "@/lib/money";
@@ -18,6 +19,7 @@ import { openCheckout, type StartedOrder } from "@/lib/payments/checkout";
 import {
   donationFormSchema,
   MAX_DONATION_RUPEES,
+  upiMissing,
   type DonationFormInput,
   type DonationFormValues,
 } from "@/lib/schemas";
@@ -28,22 +30,23 @@ export function DonateForm({
   funds,
   trust,
   initialUpiManual,
-  initialAmount,
 }: {
   funds: Fund[];
   trust: TrustSettings;
   initialUpiManual: boolean;
-  /** Rupees chosen on the home page's slip (?amount=). */
-  initialAmount?: number;
 }) {
   const t = useTranslations("Donate");
   const tv = useTranslations("Validation");
+  const tCommon = useTranslations("Common");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
 
   // Trust setting (Admin → Settings): manual UPI (QR + UTR) instead of the online gateway.
   const upiManual = initialUpiManual;
+  // Manual UPI on but no UPI ID yet: nothing to pay to, so the form can't be sent.
+  const closed = upiMissing({ upiManual, upiId: trust.upiId });
 
+  const bot = useFormGuard();
   const schema = donationFormSchema({ has80g: trust.has80g, upiManual });
   const {
     register,
@@ -55,7 +58,7 @@ export function DonateForm({
     resolver: zodResolver(schema),
     defaultValues: {
       fundId: funds[0]?.id ?? "",
-      amountRupees: initialAmount && initialAmount <= MAX_DONATION_RUPEES ? initialAmount : 1100,
+      amountRupees: 1100,
       display: "full",
       donorName: "",
       donorFatherName: "",
@@ -88,11 +91,15 @@ export function DonateForm({
 
   const amount = useWatch({ control, name: "amountRupees" });
   const fundId = useWatch({ control, name: "fundId" });
-  const [custom, setCustom] = useState(() =>
-    initialAmount && initialAmount <= MAX_DONATION_RUPEES && !(DONATION_PRESETS_RUPEES as readonly number[]).includes(initialAmount)
-      ? String(initialAmount)
-      : "",
-  );
+  // Rupees chosen on the home page's slip (?amount=). Read in the browser, so /donate itself is a static page.
+  const chosen = useSyncExternalStore(noSubscribe, amountFromUrl, () => null);
+  useEffect(() => {
+    if (chosen) setValue("amountRupees", chosen);
+  }, [chosen, setValue]);
+  // null until the visitor touches the amount: then a non-preset ?amount= shows in the "other amount" box.
+  const [typed, setTyped] = useState<string | null>(null);
+  const custom = typed ?? (chosen && !(DONATION_PRESETS_RUPEES as readonly number[]).includes(chosen) ? String(chosen) : "");
+  const setCustom = setTyped;
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -108,16 +115,18 @@ export function DonateForm({
   const post = async (url: string, body: unknown) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(json.error ?? `HTTP ${res.status}`), { code: json.code as string | undefined });
     return json;
   };
   const toSuccess = (id: string) => router.push({ pathname: "/donate/success", query: { id } });
 
   const onSubmit = async (v: DonationFormValues) => {
+    if (closed) return;
     setError(null);
     setFailed(false);
     try {
-      const started = (await post("/api/donate", v)) as { id: string; mode: "upi" | "test" | "razorpay" } & Partial<StartedOrder>;
+      await bot.ready();
+      const started = (await post("/api/donate", { ...v, ...bot.guard() })) as { id: string; mode: "upi" | "test" | "razorpay" } & Partial<StartedOrder>;
       if (started.mode === "upi") return toSuccess(started.id);
       if (started.mode === "test") return setPendingId(started.id);
 
@@ -135,7 +144,8 @@ export function DonateForm({
     } catch (e) {
       console.error(e);
       setBusy(false);
-      setError(t("error"));
+      const code = (e as { code?: string }).code;
+      setError(code === "duplicate_utr" ? t("utrUsed") : code === "no_upi" ? t("closedBody") : code === "rate_limited" ? tCommon("rateLimited") : t("error"));
     }
   };
 
@@ -183,6 +193,7 @@ export function DonateForm({
 
   // "₹2,100 दान करें": the amount part counts to each new value.
   const submitLabel = (() => {
+    if (closed) return t("closedButton");
     if (upiManual) return t("submitUpi");
     if (!amountOk) return t("submitNoAmount");
     const [before, after] = t("submit", { amount: "\u0001" }).split("\u0001");
@@ -205,7 +216,15 @@ export function DonateForm({
   return (
     <>
       <div className="mx-auto grid max-w-[640px] gap-(--space-xl) lg:max-w-none lg:grid-cols-[minmax(0,640px)_minmax(0,300px)] lg:justify-center lg:gap-(--space-2xl)">
-        <form ref={formRef} onSubmit={handleSubmit(onSubmit, focusFirstError)} noValidate className="min-w-0 space-y-(--space-xl) max-md:pb-24" data-testid="donate-form">
+        <form ref={formRef} onSubmit={handleSubmit(onSubmit, focusFirstError)} noValidate className="relative min-w-0 space-y-(--space-xl) max-md:pb-24" data-testid="donate-form">
+          {bot.field}
+          {closed && (
+            <div role="status" className="rounded-(--radius-card) border border-brass bg-sand p-4 md:p-6" data-testid="donate-closed">
+              <p className="font-heading text-xl text-maroon">{t("closedTitle")}</p>
+              <p className="mt-2">{t("closedBody")}</p>
+              <Link href="/contact" className="btn btn-outline mt-4">{t("closedContact")}</Link>
+            </div>
+          )}
           {failed && (
             <div role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-4 font-medium text-error" data-testid="pay-failed-msg">
               {t("retryFailed")}
@@ -322,17 +341,11 @@ export function DonateForm({
             </div>
           </section>
 
-          {upiManual && (
+          {upiManual && !closed && (
             <fieldset className="card space-y-4 p-4 md:p-6" data-testid="upi-manual">
               <legend className="float-left mb-2 w-full font-heading text-xl text-maroon">{t("upiTitle")}</legend>
               <p className="clear-both text-ink-soft">{t("upiHelp")}</p>
-              {trust.upiId ? (
-                <UpiQr upiId={trust.upiId} payee={trust.nameEn} amountRupees={amountOk ? amount : undefined} label={t("qrLabel")} payLabel={t("upiPay")} />
-              ) : (
-                <div role="img" aria-label={t("qrHere")} className="flex size-48 items-center justify-center rounded-(--radius-card) border-2 border-dashed border-brass bg-sand text-center text-ink-soft">
-                  {t("qrHere")}
-                </div>
-              )}
+              <UpiQr upiId={trust.upiId ?? ""} payee={trust.nameEn} note="Jat Bhawan donation" amountRupees={amountOk ? amount : undefined} label={t("qrLabel")} payLabel={t("upiPay")} hint={t("upiHint")} />
               <Field label={t("utr")} error={err(errors.utr?.message)} required>
                 {(p) => <input {...p} {...register("utr")} inputMode="numeric" maxLength={12} className="field max-w-xs tabular-nums" />}
               </Field>
@@ -382,7 +395,7 @@ export function DonateForm({
             <button
               type="submit"
               className="btn btn-primary relative min-h-14 w-full gap-(--space-sm) text-lg md:w-auto md:px-(--space-2xl)"
-              disabled={isSubmitting || busy || overMax}
+              disabled={isSubmitting || busy || overMax || closed}
               data-testid="donate-submit"
             >
               <span>{submitLabel}</span>
@@ -417,4 +430,10 @@ export function DonateForm({
       />
     </>
   );
+}
+
+const noSubscribe = () => () => {};
+function amountFromUrl(): number | null {
+  const n = Number(new URLSearchParams(window.location.search).get("amount"));
+  return Number.isInteger(n) && n >= 1 && n <= MAX_DONATION_RUPEES ? n : null;
 }

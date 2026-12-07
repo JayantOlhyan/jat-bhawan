@@ -118,7 +118,7 @@ export function HallCalendar({
         </button>
       </div>
       <p id="cal-help" className="sr-only">{t("help")}</p>
-      <table ref={grid} role="grid" aria-labelledby="cal-title" aria-describedby="cal-help" className="w-full table-fixed border-separate border-spacing-1">
+      <table ref={grid} role="grid" aria-labelledby="cal-title" aria-describedby="cal-help" className="-mx-2 w-[calc(100%+1rem)] table-fixed border-separate border-spacing-0.5 sm:mx-0 sm:w-full sm:border-spacing-1">
         <thead>
           <tr>
             {weekdays.map((w) => (

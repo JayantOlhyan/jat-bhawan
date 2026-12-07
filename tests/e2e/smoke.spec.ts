@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SEED_DONATIONS } from "../../src/lib/data/seed/donations";
+import { clearRateLimits, setTrust, WRITES, writeSkip } from "./db";
 
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
-const sampleReceiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
 
 const ROUTES = [
-  "", "/donate", "/donate/success", `/receipt/${sampleReceiptId}`, "/donors", "/gallery", "/members",
+  "", "/donate", "/donate/success", "/donors", "/gallery", "/members",
   "/committee", "/hall", "/about", "/contact", "/privacy", "/terms", "/refund",
 ];
 
@@ -14,8 +13,13 @@ const ROUTES = [
  * they would put test donors on the real wall: they run only against a throwaway database, with
  * E2E_ALLOW_WRITES=1 (and E2E_ADMIN_PASSWORD for the admin ones).
  */
-const WRITES = process.env.E2E_ALLOW_WRITES === "1";
-const writeSkip = "writes to the database: set E2E_ALLOW_WRITES=1 against a throwaway project";
+// The gateway flows below need manual UPI off (/donate reads it on every request).
+test.beforeAll(async () => {
+  if (WRITES) {
+    await setTrust({ upi_manual: false });
+    await clearRateLimits();
+  }
+});
 
 function trackErrors(page: Page) {
   const errors: string[] = [];
@@ -131,7 +135,7 @@ async function adminLogin(page: Page) {
 }
 
 test("admin offline donation appears on the public wall", async ({ page }) => {
-  test.skip(!WRITES, writeSkip);
+  test.skip(!WRITES || !ADMIN_PASSWORD, "needs E2E_ALLOW_WRITES=1 and E2E_ADMIN_PASSWORD (Supabase Auth admin)");
   await adminLogin(page);
   await page.goto("/admin/donations");
   await page.getByTestId("add-offline").click();
@@ -152,7 +156,7 @@ test("admin offline donation appears on the public wall", async ({ page }) => {
 });
 
 test("confirming a booking blocks the date on /hall; a clashing confirm is rejected", async ({ page }) => {
-  test.skip(!WRITES, writeSkip);
+  test.skip(!WRITES || !ADMIN_PASSWORD, "needs E2E_ALLOW_WRITES=1 and E2E_ADMIN_PASSWORD (Supabase Auth admin)");
   // 1. A public enquiry for 20 Dec 2026 (evening) — the seed already has another enquiry for that slot.
   await page.goto("/en/hall");
   await page.getByLabel(/^Date/).fill("2026-12-20");
@@ -185,4 +189,55 @@ test("confirming a booking blocks the date on /hall; a clashing confirm is rejec
   await expect(cell).toHaveAttribute("aria-label", /Booked/);
   await page.getByLabel(/^Date/).fill("2026-12-18");
   await expect(page.getByText("This date and slot is already booked")).toBeVisible();
+});
+
+test("contact details still to be supplied show 'Coming soon', never a tel:/mailto: link", async ({ page }) => {
+  // The seed's phone and email are placeholders (98XXXXXX00, office@example.org).
+  for (const [locale, soon] of [["hi", "जल्द उपलब्ध"], ["en", "Coming soon"]] as const) {
+    await page.goto(`/${locale}/contact`);
+    await expect(page.locator('a[href^="tel:"]', { hasText: "XXXX" })).toHaveCount(0);
+    await expect(page.locator('a[href*="example.org"]')).toHaveCount(0);
+    await expect(page.locator("footer [data-coming-soon]").first()).toHaveText(soon);
+    await expect(page.locator("main [data-coming-soon]").first()).toHaveText(soon);
+  }
+});
+
+test("members: a search with no match says so", async ({ page }) => {
+  await page.goto("/en/members");
+  await page.getByLabel("Search by name, village or gotra").fill("zzzz-no-such-member");
+  await expect(page.getByTestId("members-empty")).toHaveAttribute("data-kind", "search");
+  await expect(page.getByTestId("members-empty")).toHaveText("No members match your search");
+});
+
+test("home: the hero shows the 13 December inauguration and the lowest tier reads 'below'", async ({ page }) => {
+  await page.goto("/en?sim=0");
+  await expect(page.locator("#hero")).toContainText(/Inauguration: 13 December 2026|Inaugurated on 13 December 2026/);
+  await expect(page.getByText(/^below ₹[\d,]+$/)).toHaveCount(1);
+  await expect(page.getByText("₹0+")).toHaveCount(0);
+});
+
+test("admin pages, 2-step page included, need a sign-in", async ({ page }) => {
+  for (const path of ["/admin", "/admin/mfa", "/admin/settings"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  }
+});
+
+test("/donate is a static page that still takes the home page's ?amount=", async ({ page }) => {
+  await page.goto("/en/donate?amount=5100&sim=0");
+  await expect(page.getByRole("radio", { name: "₹5,100" })).toBeChecked();
+  await page.goto("/en/donate?amount=777&sim=0");
+  await expect(page.getByLabel(/other amount/i)).toHaveValue("777");
+  await page.goto("/en/donate?amount=abc&sim=0");
+  await expect(page.getByRole("radio", { name: "₹1,100" })).toBeChecked();
+});
+
+test("a receipt link with an unknown id is a real 404 with the site's not-found page", async ({ page }) => {
+  for (const [locale, id] of [["hi", "00000000-0000-4000-8000-000000000000"], ["en", "don-0007"], ["en", "not-a-receipt"]] as const) {
+    const res = await page.goto(`/${locale}/receipt/${id}`);
+    expect(res?.status()).toBe(404);
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByTestId("receipt")).toHaveCount(0);
+  }
 });

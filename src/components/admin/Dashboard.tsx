@@ -8,6 +8,7 @@ import type { FundTotals } from "@/lib/data/repos";
 import type { Fund, OutgoingMessage } from "@/lib/data/types";
 import type { IntegrationStatus } from "@/lib/integrations";
 import { formatINR } from "@/lib/money";
+import { upiMissing } from "@/lib/schemas";
 import { MessageRow } from "./MessagesLog";
 
 type Counts = { donations: number; members: number; committee: number; bookings: number };
@@ -19,23 +20,27 @@ interface DashData {
   enquiries: number;
   samples: Counts;
   messages: OutgoingMessage[];
+  applications: number;
+  upiMissing: boolean;
 }
 
 export function Dashboard({ integrations: ix }: { integrations: IntegrationStatus }) {
   const data = useLiveQuery<DashData | null>(
     async (r) => {
-      const [totals, funds, pending, enquiries, samples, messages] = await Promise.all([
+      const [totals, funds, pending, enquiries, samples, messages, applications, trust] = await Promise.all([
         r.donations.totalsByFund(),
         r.funds.listAll(),
         r.donations.pendingCount(),
         r.bookings.newEnquiryCount(),
         r.admin.sampleCounts(),
         r.admin.recentMessages(8),
+        r.membership.pendingCount(),
+        r.trust.get(),
       ]);
-      return { totals, funds, pending, enquiries, samples, messages };
+      return { totals, funds, pending, enquiries, samples, messages, applications, upiMissing: upiMissing(trust) };
     },
     [],
-    ["donations", "bookings", "members", "committee", "settings"],
+    ["donations", "bookings", "members", "committee", "settings", "membership"],
     null,
   );
   const [confirmReset, setConfirmReset] = useState(false);
@@ -47,6 +52,13 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
   return (
     <div className="space-y-8">
       <h1 className="text-[2rem]">Dashboard</h1>
+
+      {data.upiMissing && (
+        <div role="alert" className="rounded-(--radius-card) border-2 border-error bg-error-tint p-4 text-error" data-testid="upi-missing">
+          <p className="text-lg font-bold">UPI ID missing: donations are off</p>
+          <p className="mt-1">Manual UPI is on, but there is no UPI ID, so the donate page asks people to call the office. Add the trust&apos;s UPI ID in <Link href="/admin/settings" className="font-semibold text-error">Settings</Link>.</p>
+        </div>
+      )}
 
       <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
         {(
@@ -71,6 +83,10 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
         <Link href="/admin/bookings" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
           <span className="text-lg text-ink">New hall enquiries</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.enquiries ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.enquiries}</span>
+        </Link>
+        <Link href="/admin/membership" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
+          <span className="text-lg text-ink">Membership applications</span>
+          <span className={`rounded-full px-3 text-xl font-bold ${data.applications ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.applications}</span>
         </Link>
       </section>
 

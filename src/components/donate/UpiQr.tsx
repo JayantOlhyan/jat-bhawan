@@ -3,17 +3,29 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
+/** upi://pay link: pa, pn, am (two decimals), cu=INR, tn. */
+export function upiLink({ upiId, payee, note, amountRupees }: { upiId: string; payee: string; note: string; amountRupees?: number }): string {
+  const params = new URLSearchParams({ pa: upiId.trim(), pn: payee });
+  if (amountRupees) params.set("am", amountRupees.toFixed(2));
+  params.set("cu", "INR");
+  params.set("tn", note);
+  // Some UPI apps show "+" literally and want "@" unescaped in the payee address.
+  return `upi://pay?${params.toString().replace(/\+/g, "%20").replace(/%40/g, "@")}`;
+}
+
 /** UPI payment QR (and a tap-to-pay link on phones) for the trust's UPI id and the chosen amount. */
-export function UpiQr({ upiId, payee, amountRupees, label, payLabel }: {
+export function UpiQr({ upiId, payee, note, amountRupees, label, payLabel, hint }: {
   upiId: string;
   payee: string;
+  /** Shown in the payer's UPI app and bank statement (tn). */
+  note: string;
   amountRupees?: number;
   label: string;
   payLabel: string;
+  /** "If your UPI app refuses, scan the QR instead." */
+  hint: string;
 }) {
-  const params = new URLSearchParams({ pa: upiId, pn: payee, cu: "INR", tn: "Donation" });
-  if (amountRupees) params.set("am", String(amountRupees));
-  const link = `upi://pay?${params.toString()}`;
+  const link = upiLink({ upiId, payee, note, amountRupees });
   const [svg, setSvg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +42,7 @@ export function UpiQr({ upiId, payee, amountRupees, label, payLabel }: {
       <div className="space-y-(--space-xs)">
         <p className="font-medium tabular-nums break-all">{upiId}</p>
         <a href={link} className="btn btn-outline md:hidden">{payLabel}</a>
+        <p className="small-print max-w-[16rem] md:hidden">{hint}</p>
       </div>
     </div>
   );

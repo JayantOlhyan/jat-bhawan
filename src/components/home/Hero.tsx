@@ -2,6 +2,7 @@ import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { brand, heroBuilding, JHAROKHA_ARCH, JHAROKHA_INNER, JHAROKHA_MASK_STYLE } from "@/lib/brand";
+import { inaugurationPassed } from "@/lib/inauguration";
 import { HeroMotion } from "./HeroMotion";
 
 const ARCH = JHAROKHA_ARCH;
@@ -26,7 +27,7 @@ export async function Hero() {
         <div className="max-w-[34rem] lg:w-[46%]">
           <p data-hero-sub className="inline-flex items-center gap-(--space-xs) rounded-(--radius-pill) border border-line bg-ivory px-(--space-sm) py-(--space-3xs) text-sm font-semibold text-maroon">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
-            {t("inauguration")}
+            {inaugurationPassed(t("inaugurationDate")) ? t("inaugurated") : t("inauguration")}
           </p>
           <h1 id="hero-title" data-hero-title className="mt-(--space-md) max-w-none text-[length:var(--text-h1-hero)] leading-[1.25]">
             <span className="block">{t("titleLine1")}</span>

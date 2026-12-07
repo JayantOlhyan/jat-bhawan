@@ -19,13 +19,18 @@ async function launch(): Promise<Browser> {
 }
 
 export async function renderReceiptPdf(origin: string, id: string, locale: "hi" | "en"): Promise<Buffer> {
+  return renderPagePdf(`${origin}/${locale}/receipt/${id}`, '[data-testid="receipt"]', { format: "A4" });
+}
+
+/** Prints any page of this site to PDF once `selector` is on the page and fonts are loaded. */
+export async function renderPagePdf(url: string, selector: string, size: { format: "A4" } | { width: string; height: string }): Promise<Buffer> {
   const browser = await launch();
   try {
     const page = await browser.newPage();
-    await page.goto(`${origin}/${locale}/receipt/${id}`, { waitUntil: "networkidle", timeout: 25_000 });
-    await page.waitForSelector('[data-testid="receipt"]', { timeout: 10_000 });
+    await page.goto(url, { waitUntil: "networkidle", timeout: 25_000 });
+    await page.waitForSelector(selector, { timeout: 10_000 });
     await page.evaluate(() => document.fonts.ready);
-    return await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
+    return await page.pdf({ ...size, printBackground: true, preferCSSPageSize: true });
   } finally {
     await browser.close();
   }

@@ -1,3 +1,4 @@
+import type { FormGuard } from "../abuse/form-guard";
 import type {
   Booking,
   BookingSlot,
@@ -10,10 +11,14 @@ import type {
   DonationStatus,
   Fund,
   Member,
+  MemberCard,
   MemberType,
+  MembershipApplication,
+  MembershipPlan,
   OutgoingMessage,
   Paged,
   PublicDonation,
+  ReceiptCheck,
   SitePhoto,
   Tier,
   TrustSettings,
@@ -26,7 +31,7 @@ import type {
  * everyone and admin methods only to a signed-in admin (see src/lib/data/rpc.ts).
  */
 
-export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings" | "content";
+export type ChangeTopic = "donations" | "bookings" | "members" | "committee" | "settings" | "content" | "membership";
 export type Unsubscribe = () => void;
 
 export interface PublicDonationQuery {
@@ -92,6 +97,10 @@ export interface DonationsRepo {
   /** Marks verified and allocates the next receipt number for the FY. */
   verify(id: string, paymentRef?: string): Promise<Donation>;
   markFailed(id: string): Promise<Donation>;
+  /** A receipt number (JBN/2026-27/0001, LIST-0235) for /verify; null when there is no such receipt. */
+  checkReceipt(receiptNo: string): Promise<ReceiptCheck | null>;
+  /** English spellings of the name and village; empty clears one (English pages then transliterate). */
+  setEnglish(id: string, names: { nameEn?: string; villageEn?: string }): Promise<Donation>;
   /** Never deletes. Reason is mandatory. */
   void(id: string, reason: string): Promise<Donation>;
   totalsByFund(now?: Date): Promise<FundTotals[]>;
@@ -166,7 +175,8 @@ export interface PublicBookingDay {
 export interface BookingsRepo {
   /** confirmed + tentative slots between two dates (inclusive), no personal data. */
   publicCalendar(from: string, to: string): Promise<PublicBookingDay[]>;
-  createEnquiry(input: NewEnquiryInput): Promise<Booking>;
+  /** `guard` is the public form's bot check (checked and dropped by /api/rpc). */
+  createEnquiry(input: NewEnquiryInput, guard?: FormGuard): Promise<Booking>;
   list(): Promise<Booking[]>;
   /** Office entry (phone or walk-in booking), any status. Same clash rule as setStatus. */
   createAdmin(input: AdminBookingInput): Promise<Booking>;
@@ -195,6 +205,9 @@ export interface BookingDetailsPatch {
 }
 
 /** A request the data rules refuse (bad input or wrong state): a 4xx, not a server fault. */
+/** InputError message for a UPI reference already used by another live donation. */
+export const DUPLICATE_UTR = "DUPLICATE_UTR";
+
 export class InputError extends Error {
   constructor(message: string) {
     super(message);
@@ -234,6 +247,44 @@ export interface PhotosRepo {
   remove(id: string): Promise<void>;
 }
 
+export type MembershipPlanInput = Omit<MembershipPlan, "id">;
+
+export interface NewApplicationInput {
+  planId: string;
+  name: string;
+  nameHi?: string;
+  fatherName: string;
+  gotra: string;
+  village: string;
+  address: string;
+  dob?: string;
+  mobile: string;
+  email?: string;
+  photoPath?: string;
+  proposerName: string;
+  consentDisplay: boolean;
+  /** UTR when the fee was paid by UPI QR. */
+  paymentRef?: string;
+}
+
+export interface MembershipRepo {
+  /** Active plans, for the public form. */
+  plansPublic(): Promise<MembershipPlan[]>;
+  plans(): Promise<MembershipPlan[]>;
+  savePlan(id: string | null, input: MembershipPlanInput): Promise<MembershipPlan>;
+  /** Public: saves an application as pending approval. Fee is taken from the plan, never from the browser. */
+  apply(input: NewApplicationInput): Promise<{ id: string }>;
+  applications(status?: MembershipApplication["status"]): Promise<MembershipApplication[]>;
+  /** Short-lived signed URL for an applicant's private photo. */
+  photoUrl(path: string): Promise<string | null>;
+  /** Creates the member (number, card code, validity) and publishes the photo. Idempotent. */
+  approve(id: string, actor: string): Promise<Member>;
+  reject(id: string, actor: string, reason: string): Promise<MembershipApplication>;
+  pendingCount(): Promise<number>;
+  /** Public: the card/verify view by card code, or null. */
+  card(code: string): Promise<MemberCard | null>;
+}
+
 export interface AdminRepo {
   /** Deletes every row flagged as demo sample data (before launch). */
   removeSampleData(): Promise<{ donations: number; members: number; committee: number; bookings: number }>;
@@ -253,6 +304,7 @@ export interface Repos {
   content: ContentRepo;
   photos: PhotosRepo;
   admin: AdminRepo;
+  membership: MembershipRepo;
   /** Change feed (Supabase Realtime broadcast "jb-changes"). Fires for every browser. */
   subscribe(topic: ChangeTopic, cb: () => void): Unsubscribe;
 }

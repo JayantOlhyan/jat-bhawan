@@ -1,6 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { revalidateDonations } from "../data/cache";
 import { createSupabaseRepos } from "../data/supabase/repos";
 import type { Donation } from "../data/types";
 import { sendReceipt } from "../notify";
@@ -16,6 +17,7 @@ export async function confirmPayment(donationId: string, paymentRef: string): Pr
   if (!before) throw new Error("Donation not found");
   const d = await repos.donations.verify(donationId, paymentRef);
   if (before.status !== "verified") {
+    revalidateDonations();
     revalidatePath("/", "layout");
     after(() => sendReceipt(d.id, { onlyIfUnsent: true }));
   }

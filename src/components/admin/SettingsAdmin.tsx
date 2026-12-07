@@ -6,6 +6,7 @@ import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Fund, Tier, TrustSettings } from "@/lib/data/types";
 import { formatINR } from "@/lib/money";
+import { UPI_ID_RE, upiMissing } from "@/lib/schemas";
 
 /** Trust details, payment mode, receipts, funds and tiers. */
 export function SettingsAdmin() {
@@ -45,7 +46,7 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^[A-Z0-9]+$/.test(v.receiptPrefix)) return setState("Receipt prefix: capital letters and digits only.");
-    if (v.upiManual && !/^[\w.-]+@[\w.-]+$/.test(v.upiId ?? "")) return setState("Manual UPI needs a UPI id, like jatbhawan@sbi.");
+    if ((v.upiId ?? "").trim() && !UPI_ID_RE.test((v.upiId ?? "").trim())) return setState("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
     setState("saving");
     try {
       await getRepos().trust.update(v);
@@ -81,6 +82,7 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
         <div className="max-w-md">
           <Field label="Trust UPI id" hint="For the QR on the donate page, e.g. jatbhawan@sbi">{(p) => <input {...p} {...text("upiId")} className="field" />}</Field>
         </div>
+        {upiMissing(v) && <p role="alert" className="font-semibold text-error">UPI ID missing: with Manual UPI on, donations are off until you add it.</p>}
       </section>
 
       <section className="card grid gap-4 p-4 sm:grid-cols-2">

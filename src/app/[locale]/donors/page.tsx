@@ -30,7 +30,7 @@ export default async function DonorsPage({ params, searchParams }: PageProps<"/[
     fundId: str(sp.fund),
     fy: str(sp.fy),
     tierId: str(sp.tier),
-    page: Math.max(1, Number(str(sp.page)) || 1),
+    page: Math.min(100_000, Math.max(1, Math.trunc(Number(str(sp.page))) || 1)),
     pageSize: 24,
     sort: "tier",
   };
