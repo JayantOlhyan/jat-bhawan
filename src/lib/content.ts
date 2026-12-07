@@ -9,7 +9,8 @@ export const loadOverrides = cache(async (locale: "hi" | "en"): Promise<Record<s
   try {
     return await createSupabaseRepos().content.overrides(locale);
   } catch (e) {
-    console.error("content overrides unavailable:", e instanceof Error ? e.message : e);
+    // Build or run time alike: the built-in text is always a correct page.
+    console.warn(`⚠ content overrides (${locale}) unavailable, using the built-in text:`, e instanceof Error ? e.message : e);
     return {};
   }
 });

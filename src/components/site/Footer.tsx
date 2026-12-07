@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
+import { orBuildDefault } from "@/lib/build-fallback";
 import { getServerRepos } from "@/lib/data/server";
+import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ContactValue } from "./ContactValue";
 import { MAPS_URL, pick, whatsappLink, type AppLocale } from "@/lib/format";
@@ -19,7 +21,8 @@ export async function Footer() {
   const tn = await getTranslations("Nav");
   const tm = await getTranslations("Meta");
   const tc = await getTranslations("Common");
-  const trust = await getServerRepos().trust.get();
+  // On every page: a database blip during the build falls back to the built-in details (placeholders show as "Coming soon").
+  const trust = await orBuildDefault("trust settings (footer)", () => getServerRepos().trust.get(), SEED_TRUST);
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
