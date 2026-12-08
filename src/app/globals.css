@@ -227,6 +227,21 @@
 @keyframes pt-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes pt-emblem { to { opacity: 1; transform: none; } }
 
+/* Mobile menu: the sheet drops in and fades, then its rows rise in one after another (--i is the row's place).
+   Closing (data-closing) fades it up and out; MobileMenu calls close() when that ends. */
+.menu-sheet[open] { animation: menu-in 300ms var(--ease-out) both; }
+.menu-sheet[open]::backdrop { animation: menu-fade 300ms ease-out both; }
+.menu-sheet[open] .menu-rise { animation: menu-rise 420ms var(--ease-out) both; animation-delay: calc(90ms + var(--i, 0) * 45ms); }
+.menu-sheet[data-closing] { animation: menu-out 180ms ease-in both; }
+.menu-sheet[data-closing]::backdrop { animation: menu-fade 180ms ease-in reverse both; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-10px); } }
+@keyframes menu-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menu-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-sheet[open], .menu-sheet[open]::backdrop, .menu-sheet[open] .menu-rise, .menu-sheet[data-closing], .menu-sheet[data-closing]::backdrop { animation: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

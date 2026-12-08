@@ -153,7 +153,7 @@ export function membershipFormSchema(opts: { needsUtr: boolean }) {
       fatherName,
       gotra: optionalText(40),
       village,
-      address: z.string().trim().max(300, "name").optional().or(z.literal("")),
+      address: z.string().trim().min(5, "address").max(300, "address"),
       dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dob").optional().or(z.literal("")),
       mobile,
       email: z.union([z.literal(""), z.email("email")]).optional(),

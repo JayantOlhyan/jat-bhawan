@@ -67,6 +67,7 @@ test.describe("manual UPI with a UPI ID", () => {
       await form.locator("#m-name").fill(`Member Test ${ref.slice(-4)}`);
       await form.locator("#m-fatherName").fill("Sh. Ram Singh");
       await form.locator("#m-village").fill("Najafgarh");
+      await form.locator("#m-address").fill("Jharoda Road, Najafgarh, New Delhi 110043");
       await form.locator("#m-mobile").fill("9811122233");
       await form.locator("#m-photo").setInputFiles("tests/e2e/fixtures/photo.jpg");
       await form.locator("#m-utr").fill(ref);

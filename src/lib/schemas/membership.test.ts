@@ -3,7 +3,7 @@ import { membershipFormSchema } from ".";
 
 const base = {
   planId: "plan-general", name: "Ram Singh", nameHi: "", fatherName: "Shyam Singh", gotra: "", village: "Kair",
-  address: "", dob: "", mobile: "+91 98765 43210", email: "", proposerName: "", consentDisplay: true, consent: true as const, utr: "",
+  address: "Jharoda Road, Najafgarh", dob: "", mobile: "+91 98765 43210", email: "", proposerName: "", consentDisplay: true, consent: true as const, utr: "",
 };
 
 describe("membershipFormSchema", () => {
@@ -20,5 +20,6 @@ describe("membershipFormSchema", () => {
     expect(s.safeParse({ ...base, consent: false }).success).toBe(false);
     expect(s.safeParse({ ...base, mobile: "12345" }).success).toBe(false);
     expect(s.safeParse({ ...base, dob: "06/12/1990" }).success).toBe(false);
+    expect(s.safeParse({ ...base, address: "" }).success).toBe(false);
   });
 });
