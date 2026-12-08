@@ -31,12 +31,12 @@ end $$;
 create or replace function public.members_card_code() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  if new.card_code is null then new.card_code := encode(gen_random_bytes(8), 'hex'); end if;
+  if new.card_code is null then new.card_code := encode(extensions.gen_random_bytes(8), 'hex'); end if;
   return new;
 end $$;
 create trigger members_card_code before insert on public.members
   for each row execute function public.members_card_code();
-update public.members set card_code = encode(gen_random_bytes(8), 'hex') where card_code is null;
+update public.members set card_code = encode(extensions.gen_random_bytes(8), 'hex') where card_code is null;
 
 -- ── Plans ─────────────────────────────────────────────────────────────────
 create table public.membership_plans (
