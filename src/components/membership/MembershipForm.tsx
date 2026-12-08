@@ -145,7 +145,7 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
           {err("email")}
         </div>
       </div>
-      {text("address", t("address"), false, { autoComplete: "street-address" })}
+      {text("address", t("address"), true, { autoComplete: "street-address" })}
       {text("proposerName", t("proposer"))}
       <div>
         <label htmlFor="m-photo" className="field-label">{t("photo")}</label>
