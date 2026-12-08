@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { COMMITTEE_LEADERS } from "@/lib/committee";
 import { getTranslations } from "next-intl/server";
 import { DonorTicker } from "@/components/donors/DonorTicker";
 import { Hero } from "@/components/home/Hero";
@@ -50,14 +51,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const tf = await getTranslations("Footer");
   const tContact = await getTranslations("Contact");
   const repos = getServerRepos();
-  const [latest, funds, tiers, committee, trust] = await Promise.all([
+  const [latest, funds, tiers, trust] = await Promise.all([
     repos.donations.latestPublic(20),
     repos.funds.list(),
     repos.tiers.list(),
-    repos.committee.listPublic(),
     repos.trust.get(),
   ]);
-  const leaders = committee.filter((c) => [1, 3, 5].includes(c.postRank));
+  const leaders = COMMITTEE_LEADERS;
   const contactRows = [
     { icon: "pin", label: tf("address"), value: <ContactValue kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={tc("comingSoon")} /> },
     { icon: "phone", label: tf("phone"), value: <ContactValue kind="phone" value={trust.phone} comingSoon={tc("comingSoon")} linkClassName="no-underline hover:underline" /> },
@@ -124,7 +124,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</p>
                   <p className="text-lg font-semibold break-words">{name}</p>
-                  <p className="text-sm text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</p>
+                  {c.fatherName && <p className="text-sm text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</p>}
                 </div>
               </li>
             );

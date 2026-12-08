@@ -11,7 +11,6 @@ const ITEMS = [
   { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/members", label: "Members" },
   { href: "/admin/membership", label: "Membership" },
-  { href: "/admin/committee", label: "Committee" },
   { href: "/admin/content", label: "Website text" },
   { href: "/admin/photos", label: "Photos" },
   { href: "/admin/invitations", label: "Invitations" },
