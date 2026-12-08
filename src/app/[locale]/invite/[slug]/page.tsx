@@ -1,3 +1,4 @@
+import { SiteLogo } from "@/components/site/SiteLogo";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -52,6 +53,7 @@ export default async function InvitePage({ params }: PageProps<"/[locale]/invite
         // eslint-disable-next-line @next/next/no-img-element -- an uploaded photo of any size; next/image needs it known ahead
         <img src={inv.cover} alt="" className="mb-(--space-lg) max-h-[28rem] w-full rounded-(--radius-card) object-cover shadow-(--shadow-raised)" />
       )}
+      <SiteLogo size={72} className="mx-auto mb-(--space-sm)" />
       <h1 className="text-[clamp(2rem,3vw+1rem,3rem)]">{title}</h1>
       <BrassRule className="mt-(--space-sm)" />
       {body && <div className="mt-(--space-lg) whitespace-pre-line text-left text-lg leading-relaxed">{body}</div>}
