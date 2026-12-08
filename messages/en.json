@@ -99,6 +99,7 @@
   },
   "Footer": {
     "address": "Address",
+    "regNo": "Regd. no.",
     "phone": "Phone",
     "email": "Email",
     "policies": "Policies",
@@ -466,6 +467,7 @@
     "plan": "Choose a plan.",
     "dob": "Enter a valid date.",
     "fatherName": "Please enter the father's or husband's name (2 to 80 characters).",
+    "address": "Please enter your full address (5 to 300 characters).",
     "village": "Please enter the village or area (2 to 80 characters)."
   },
   "About": {
@@ -622,7 +624,7 @@
     "gotra": "Gotra",
     "village": "Village / area",
     "dob": "Date of birth (optional)",
-    "address": "Address (optional)",
+    "address": "Address",
     "phone": "Mobile number",
     "email": "Email (optional)",
     "proposer": "Proposed by (existing member, optional)",
