@@ -37,7 +37,7 @@ function Section({ id, children, className = "" }: { id: string; children: React
 
 function TierAmount({ range, below }: { range: ReturnType<typeof tierRange>; below: (amount: string) => string }) {
   if (range.kind === "any") return null;
-  return <p className="figure text-ink-soft">{range.kind === "from" ? `${formatINR(range.paise)}+` : below(formatINR(range.paise))}</p>;
+  return <p className="figure text-balance text-ink-soft">{range.kind === "from" ? `${formatINR(range.paise)}+` : below(formatINR(range.paise))}</p>;
 }
 
 // The inauguration line in the hero changes after the day (IST); re-render hourly so it switches on time.
@@ -82,16 +82,17 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <h2 id="tiers-title" className="mx-auto">{t("highlightsTitle")}</h2>
           <p className="lead mx-auto mt-(--space-xs)">{t("highlightsLead")}</p>
         </div>
-        <ul data-rise className="mt-(--space-xl) flex flex-wrap items-end justify-center gap-x-(--space-lg) gap-y-(--space-xl) xl:gap-x-(--space-xl)">
+        {/* Phones: 3 + 2, centred. From 768px (tablets, landscape phones): one row of five. */}
+        <ul data-rise className="mx-auto mt-(--space-lg) flex max-w-[340px] flex-wrap items-start justify-center gap-x-(--space-sm) gap-y-(--space-lg) sm:max-w-[420px] sm:gap-x-(--space-md) md:max-w-none lg:gap-x-(--space-xl)">
           {sortTiers(tiers).map((tier) => (
-            <li key={tier.id} data-lift className="flex w-[9.5rem] flex-col items-center text-center sm:w-[10.5rem] lg:w-[9.5rem] xl:w-[10.5rem]">
-              <TierBadge tierId={tier.id} size={132} />
-              <h3 className="mt-(--space-sm) text-[1.15rem] text-maroon">{pick(locale, tier.nameHi, tier.nameEn)}</h3>
+            <li key={tier.id} data-lift className="flex w-[100px] flex-col items-center text-center sm:w-[120px] md:w-[128px] lg:w-[144px]">
+              <TierBadge tierId={tier.id} maxSize={112} className="[--badge:76px] sm:[--badge:88px] md:[--badge:96px] lg:[--badge:112px]" />
+              <h3 className="mt-(--space-xs) text-base leading-snug text-maroon lg:text-[1.1rem]">{pick(locale, tier.nameHi, tier.nameEn)}</h3>
               <TierAmount range={tierRange(tier, tiers)} below={(amount) => t("tierBelow", { amount })} />
             </li>
           ))}
         </ul>
-        <p className="mt-(--space-lg) text-center">
+        <p className="mt-(--space-md) text-center">
           <Link href="/donors" className="link-ink">{t("viewAllDonors")}</Link>
         </p>
       </Section>
