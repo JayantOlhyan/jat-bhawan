@@ -10,7 +10,7 @@ import { SEED_DONATIONS } from "../../src/lib/data/seed/donations";
  */
 const receiptId = SEED_DONATIONS.find((d) => d.status === "verified")!.id;
 const ROUTES = [
-  "", "/donate", `/receipt/${receiptId}`, "/donors", "/members", "/committee", "/hall",
+  "", "/donate", `/receipt/${receiptId}`, "/donors", "/members", "/committee", "/hall", "/rooms",
   "/about", "/contact", "/privacy", "/terms", "/refund", "/no-such-page",
 ];
 

@@ -75,6 +75,7 @@ export type DonationFormInput = z.input<ReturnType<typeof donationFormSchema>>;
 export type DonationFormValues = z.output<ReturnType<typeof donationFormSchema>>;
 
 export const bookingSlotSchema = z.enum(["full", "morning", "evening"]);
+export const hallSchema = z.enum(["ground", "basement"]);
 
 export function enquirySchema(todayKey: string) {
   return z.object({
@@ -86,6 +87,8 @@ export function enquirySchema(todayKey: string) {
       .regex(/^\d{4}-\d{2}-\d{2}$/, "date")
       .refine((d) => d >= todayKey, "datePast"),
     slot: bookingSlotSchema,
+    // "" is "either hall" in the form's select.
+    hall: z.enum(["", "ground", "basement"]).transform((h) => (h === "" ? null : h)),
     guests: z.number({ error: "guests" }).int("guests").min(1, "guests").max(2000, "guests"),
     message: z.string().trim().max(500, "message"),
   });

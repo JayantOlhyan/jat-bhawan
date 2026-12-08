@@ -77,8 +77,11 @@ export function HallCalendar({
   for (const e of entries) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   const label = (s: DayStatus | "past") => t(s);
+  // "Ground floor hall, Evening: Booked; Morning: Tentative" (a tentative booking may have no hall yet).
   const slotLabel = (list: PublicBookingDay[]) =>
-    list.map((e) => `${t(`slots.${e.slot}`)}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`).join(", ");
+    list
+      .map((e) => `${[e.hall && t(`halls.${e.hall}`), t(`slots.${e.slot}`)].filter(Boolean).join(", ")}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`)
+      .join("; ");
 
   const moveTo = (target: string) => {
     // Past days are disabled and can't hold focus; stop at today rather than dropping focus to <body>.
@@ -189,6 +192,7 @@ export function HallCalendar({
               </li>
             ))}
           </ul>
+          <p className="mt-2 text-[0.95rem] text-ink-soft">{t("hallsNote")}</p>
         </div>
       )}
     </div>

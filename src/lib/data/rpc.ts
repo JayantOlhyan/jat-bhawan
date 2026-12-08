@@ -1,8 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { istDateKey } from "../fy";
-import { eventKey, isEventType } from "../events";
-import { bookingSlotSchema, MOBILE_RE, normaliseMobile } from "../schemas";
+import { eventKey, isEventType, ROOMS_EVENT } from "../events";
+import { bookingSlotSchema, hallSchema, MOBILE_RE, normaliseMobile } from "../schemas";
 import type { Repos } from "./repos";
 
 /**
@@ -108,13 +108,15 @@ export function isRpcMethod(m: string): m is RpcMethod {
 const enquiryInput = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= istDateKey(new Date()), "date in the past"),
   slot: bookingSlotSchema,
+  // The hall asked for; null or left out (a page opened before halls) is either hall. Dropped for guest rooms.
+  hall: hallSchema.nullish().transform((h) => h ?? null),
   name: z.string().trim().min(2).max(80),
   mobile: z.string().transform(normaliseMobile).refine((v) => MOBILE_RE.test(v), "mobile"),
   // Stored as the key; a label in either language (from a page opened before keys) is mapped to it.
   eventType: z.string().transform(eventKey).refine(isEventType, "event type"),
   guests: z.number().int().min(1).max(2000),
   message: z.string().trim().max(500),
-});
+}).transform((v) => (v.eventType === ROOMS_EVENT ? { ...v, hall: null } : v));
 
 /** Filters a visitor can put in the donor-wall URL: free text, but bounded. */
 const donorFilters = {

@@ -63,7 +63,7 @@ if (samples) {
     term_label: c.termLabel, phone: c.phone ?? null, phone_public: c.phonePublic, is_sample: true,
   })));
   await fillIfEmpty("bookings", SEED_BOOKINGS.map((b) => ({
-    date: b.date, slot: b.slot, status: b.status, name: b.name, mobile: b.mobile, event_type: b.eventType, guests: b.guests,
+    date: b.date, slot: b.slot, hall: b.hall, status: b.status, name: b.name, mobile: b.mobile, event_type: b.eventType, guests: b.guests,
     message: b.message, created_at: b.createdAt, is_sample: true,
   })));
 }

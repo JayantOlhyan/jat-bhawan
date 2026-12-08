@@ -545,6 +545,7 @@
     "past": "Past date",
     "selected": "Selected",
     "help": "Use the arrow keys to move between dates. Press Enter to choose a date for your enquiry.",
+    "hallsNote": "Two halls of 400 guests each. A date shows as booked only when both halls are taken.",
     "weekdays": [
       "Mon",
       "Tue",
@@ -558,6 +559,10 @@
       "full": "Full day",
       "morning": "Morning",
       "evening": "Evening"
+    },
+    "halls": {
+      "ground": "Ground floor hall",
+      "basement": "Basement hall"
     }
   },
   "Enquiry": {
@@ -566,6 +571,9 @@
     "eventType": "Type of event",
     "date": "Date",
     "slot": "Slot",
+    "hall": "Hall",
+    "hallEither": "Either hall",
+    "hallTaken": "{hall} (already booked)",
     "guests": "Expected guests",
     "message": "Message (optional)",
     "submit": "Send enquiry",
@@ -584,7 +592,9 @@
     "waText": "Namaste, I sent a hall booking enquiry for {date} ({slot}).",
     "waTextRooms": "Namaste, I sent an enquiry about guest rooms for {date}.",
     "another": "Send another enquiry",
-    "unavailable": "This date and slot is already booked. Please choose another.",
+    "unavailable": "This date and slot is already booked in both halls. Please choose another date or slot.",
+    "hallUnavailable": "The {hall} is already booked for this date and slot. Please choose the other hall or another date.",
+    "onlyHallFree": "Only the {hall} is free for this date and slot.",
     "error": "Could not send the enquiry. Please try again or call the office."
   },
   "Validation": {
