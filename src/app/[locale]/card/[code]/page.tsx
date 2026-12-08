@@ -1,3 +1,4 @@
+import { SiteLogo } from "@/components/site/SiteLogo";
 import QRCode from "qrcode";
 import { getTranslations } from "next-intl/server";
 import { getServerRepos } from "@/lib/data/server";
@@ -42,8 +43,11 @@ export default async function CardPage({ params }: PageProps<"/[locale]/card/[co
           data-testid="member-card"
           className="relative grid aspect-[86/54] w-full max-w-[34rem] grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr_auto] gap-x-4 gap-y-2 overflow-hidden rounded-xl border-2 border-maroon bg-ivory p-4 text-ink shadow-lg print:max-w-none print:w-[86mm] print:rounded-none print:border-0 print:p-[3mm] print:text-[7pt] print:shadow-none"
         >
-          <header className="col-span-3 flex items-baseline justify-between gap-2 border-b border-brass pb-1">
-            <span className="font-heading text-maroon text-[clamp(0.95rem,2.6vw,1.25rem)] print:text-[9pt]">{pick(loc, trust.nameHi, trust.nameEn)}</span>
+          <header className="col-span-3 flex items-center justify-between gap-2 border-b border-brass pb-1">
+            <span className="flex min-w-0 items-center gap-2">
+              <SiteLogo size={28} className="print:!size-[6mm]" />
+              <span className="font-heading text-maroon text-[clamp(0.95rem,2.6vw,1.25rem)] print:text-[9pt]">{pick(loc, trust.nameHi, trust.nameEn)}</span>
+            </span>
             <span className="text-[0.8rem] uppercase tracking-wide text-ink-soft print:text-[6pt]">{t("title")}</span>
           </header>
           <div className="row-span-1 h-full w-[5.5rem] overflow-hidden rounded border border-line bg-sand print:w-[18mm]">

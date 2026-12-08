@@ -1,22 +1,43 @@
 /**
- * The Trust's mark, the same in both languages and everywhere it appears: a maroon disc, a brass
- * ring, and ज. The favicon, app icons, share image and page transition draw this same mark.
+ * The Jat Samaj emblem (gear, "JUSTICE ACTION TRUTH", sun, crossed rifle and plough, जाट समाज),
+ * the same in both languages and everywhere it appears. Traced from the Trust's artwork to
+ * public/brand/jat-samaj-emblem*.svg; the favicon, app icons and share image are made from it
+ * (see design/emblem/README.md).
+ *
+ * A plain <img> rather than a CSS mask so it also prints (receipts, member cards, their PDFs).
+ * Decorative wherever the Trust's name sits beside it, so the alt text is empty by default.
  */
-export const LOGO_LETTER = "ज";
+export const EMBLEM_SRC = {
+  /** The original black mark: the default on ivory and white. */
+  black: "/brand/jat-samaj-emblem.svg",
+  /** Site maroon (#7A1F1F), for places where black would be too heavy. */
+  maroon: "/brand/jat-samaj-emblem-maroon.svg",
+  /** Ivory, on the maroon footer: the inner disc shows the maroon through. */
+  ivory: "/brand/jat-samaj-emblem-ivory.svg",
+} as const;
 
-/** Round logo placeholder until the Trust's own mark arrives. */
-export function SiteLogo({ size = 44, tone = "maroon" }: { size?: number; tone?: "maroon" | "ivory" }) {
-  const fill = tone === "maroon" ? "bg-maroon text-ivory" : "bg-ivory text-maroon";
+export function SiteLogo({
+  size = 44,
+  tone = "black",
+  alt = "",
+  className = "",
+}: {
+  size?: number;
+  tone?: keyof typeof EMBLEM_SRC;
+  alt?: string;
+  className?: string;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      lang="hi"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-heading leading-none ring-2 ring-brass ring-offset-2 ${
-        tone === "maroon" ? "ring-offset-ivory" : "ring-offset-maroon"
-      } ${fill}`}
-      style={{ width: size, height: size, fontSize: size * 0.48 }}
-    >
-      <span className="translate-y-[0.06em]">{LOGO_LETTER}</span>
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element -- a small static SVG; next/image adds nothing and must also print
+    <img
+      src={EMBLEM_SRC[tone]}
+      alt={alt}
+      aria-hidden={alt ? undefined : true}
+      width={size}
+      height={size}
+      decoding="async"
+      className={`shrink-0 select-none ${className}`}
+      style={{ width: size, height: size }}
+    />
   );
 }

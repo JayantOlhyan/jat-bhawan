@@ -1,3 +1,4 @@
+import { SiteLogo } from "@/components/site/SiteLogo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
@@ -16,6 +17,7 @@ export default async function AdminLogin({ searchParams }: PageProps<"/admin/log
   const message = typeof error === "string" ? ERRORS[error] : undefined;
   return (
     <main className="container-site flex max-w-md flex-col py-16">
+      <SiteLogo size={64} className="mb-3" />
       <h1 className="text-[2rem]">Admin</h1>
       <hr className="rule-mark mt-2" />
       {missing && (
