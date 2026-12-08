@@ -37,7 +37,7 @@ export default async function CardPage({ params }: PageProps<"/[locale]/card/[co
 
   return (
     <div className="bg-sand py-(--space-2xl) print:bg-surface print:py-0">
-      <style>{"@page { size: 86mm 54mm; margin: 0 } @media print { header, footer, nav, [data-quickbar] { display: none !important } }"}</style>
+      <style>{"@page { size: 86mm 54mm; margin: 0 } @media print { :is(header, footer, nav, [data-quickbar]):not([data-testid=\"member-card\"] *) { display: none !important } }"}</style>
       <div className="container-site flex flex-col items-center gap-(--space-md)">
         <article
           data-testid="member-card"
