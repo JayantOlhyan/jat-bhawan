@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ICONS, type IconName } from "@/lib/brand";
 import { sceneImage, type SceneName } from "@/lib/demo-images";
 import { BrassRule } from "./BrassRule";
+import { Breadcrumbs } from "./Breadcrumbs";
 
 export type HeaderScene = Exclude<SceneName, "not-found">;
 
@@ -10,6 +11,7 @@ export type HeaderScene = Exclude<SceneName, "not-found">;
  * An optional `scene` (public/brand/scenes/<scene>.webp, decorative) sits to the right on ≥ 768px;
  * its square is reserved whether or not the file exists, so the header height never changes.
  * Phones don't show it. SiteMotion gives it a rise-in and a slow parallax ([data-scene]).
+ * `path` (e.g. "/hall") adds the visible "Home › page" trail and its BreadcrumbList schema.
  */
 export function PageHeader({
   title,
@@ -17,6 +19,7 @@ export function PageHeader({
   icon,
   centered = false,
   scene,
+  path,
   children,
 }: {
   title: string;
@@ -24,12 +27,14 @@ export function PageHeader({
   icon?: IconName;
   centered?: boolean;
   scene?: HeaderScene;
+  path?: string;
   children?: React.ReactNode;
 }) {
   const withScene = Boolean(scene) && !centered;
   const sceneSrc = withScene && scene ? sceneImage(scene) : null;
   const text = (
     <div className={centered ? "mx-auto flex max-w-[40rem] flex-col items-center text-center" : "min-w-0"}>
+      {path && <Breadcrumbs path={path} title={title} centered={centered} />}
       {icon && <Image src={ICONS[icon]} alt="" width={72} height={72} sizes="72px" className="mb-(--space-xs) size-[72px]" loading="eager" />}
       <h1 className={centered ? "mx-auto" : ""}>{title}</h1>
       {lead && <p className={`lead mt-(--space-sm) ${centered ? "mx-auto" : ""}`}>{lead}</p>}

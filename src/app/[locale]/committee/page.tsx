@@ -14,7 +14,7 @@ export default async function CommitteePage() {
   const t = await getTranslations("Committee");
   return (
     <>
-      <PageHeader title={t("title")} lead={t("lead")} scene="committee" />
+      <PageHeader path="/committee" title={t("title")} lead={t("lead")} scene="committee" />
       <div className="container-site pt-(--space-md)">
         <CommitteeList list={CORE_COMMITTEE} />
         <section className="mt-(--section-gap-s)" aria-labelledby="past">

@@ -5,14 +5,16 @@ import { getRepos } from "@/lib/data";
 import type { Donation, Fund, TrustSettings } from "@/lib/data/types";
 import { formatDate, formatPaymentRef, formatPlaceholderMark, pick } from "@/lib/format";
 import { amountInWordsEn, amountInWordsHi, formatINR } from "@/lib/money";
-import { inScript } from "@/lib/translit";
+import { inScript, storedOrScript } from "@/lib/translit";
 
 export type ReceiptLabels = Record<
   | "title" | "receiptNo" | "date" | "receivedFrom" | "fatherName" | "village" | "amount"
   | "inWords" | "fund" | "mode" | "reference" | "regNo" | "signature"
-  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark",
+  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark" | "oldRegister",
   string
 > & { modes: Record<Donation["source"], string> };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One receipt, printed wholly in the page's language. */
 export function ReceiptView({
@@ -31,16 +33,22 @@ export function ReceiptView({
   uiLocale: "hi" | "en";
 }) {
   const [donation, setDonation] = useState<Donation | null>(initial);
-  const [loading, setLoading] = useState(initial === null);
+  const [loading, setLoading] = useState(initial === null && UUID.test(id));
   const [paper, setPaper] = useState<"A4" | "A5">("A4");
 
   useEffect(() => {
+    // A mistyped or truncated link (shared over WhatsApp) is not a receipt id: show "not found"
+    // straight away instead of asking the server, which would refuse it with a 400.
+    if (!UUID.test(id)) return;
     const repos = getRepos();
     const load = () =>
-      repos.donations.getReceipt(id).then((d) => {
-        setDonation(d);
-        setLoading(false);
-      });
+      repos.donations
+        .getReceipt(id)
+        .then((d) => setDonation(d))
+        .catch(() => {
+          // Keep what the server rendered; a dropped connection must not blank the receipt.
+        })
+        .finally(() => setLoading(false));
     load();
     return repos.subscribe("donations", load);
   }, [id]);
@@ -49,7 +57,7 @@ export function ReceiptView({
   if (!donation || !donation.receiptNo) {
     return (
       <div className="card mx-auto max-w-xl p-(--space-lg) text-center" data-testid="receipt-missing">
-        <p className="text-lg">{donation ? ui.notIssued : ui.notFound}</p>
+        <h1 className="mx-auto max-w-none font-sans text-lg font-normal text-ink">{donation ? ui.notIssued : ui.notFound}</h1>
       </div>
     );
   }
@@ -94,20 +102,20 @@ export function ReceiptView({
           <p className="text-[0.9rem] text-ink-soft">
             {ui.regNo}: {formatPlaceholderMark(locale, trust.regNo)}, {trust.phone}
           </p>
-          <p className="mt-(--space-sm) inline-block border-y border-brass px-(--space-sm) py-(--space-2xs) text-lg font-semibold">{ui.title}</p>
+          <h1 className="mt-(--space-sm) inline-block max-w-none border-y border-brass px-(--space-sm) py-(--space-2xs) font-sans text-lg leading-normal font-semibold text-ink">{ui.title}</h1>
         </header>
 
         <dl className="relative mt-(--space-md) grid grid-cols-1 gap-x-(--space-md) gap-y-(--space-2xs) sm:grid-cols-[minmax(0,13rem)_1fr] sm:gap-y-(--space-xs) print:grid-cols-[minmax(0,13rem)_1fr] [&>dd]:mb-(--space-xs) sm:[&>dd]:mb-0">
           <dt className="font-medium">{ui.receiptNo}</dt>
           <dd className="whitespace-nowrap font-medium tabular-nums" data-testid="receipt-number">{donation.receiptNo}</dd>
           <dt className="font-medium">{ui.date}</dt>
-          <dd>{formatDate(locale, donation.verifiedAt ?? donation.donatedAt)}</dd>
+          <dd>{donation.isLegacy ? ui.oldRegister : formatDate(locale, donation.verifiedAt ?? donation.donatedAt)}</dd>
           <dt className="font-medium">{ui.receivedFrom}</dt>
-          <dd className="text-lg font-medium break-words">{inScript(donation.donorName, locale)}</dd>
+          <dd className="text-lg font-medium break-words">{storedOrScript(donation.donorName, donation.donorNameEn, locale)}</dd>
           <dt className="font-medium">{ui.fatherName}</dt>
           <dd className="break-words">{inScript(donation.donorFatherName, locale)}</dd>
           <dt className="font-medium">{ui.village}</dt>
-          <dd className="break-words">{inScript(donation.donorVillage, locale)}</dd>
+          <dd className="break-words">{storedOrScript(donation.donorVillage, donation.donorVillageEn, locale)}</dd>
           <dt className="font-medium">{ui.amount}</dt>
           <dd className="figure text-[2rem] text-ink" data-testid="receipt-amount">{formatINR(donation.amountPaise)}</dd>
           <dt className="font-medium">{ui.inWords}</dt>

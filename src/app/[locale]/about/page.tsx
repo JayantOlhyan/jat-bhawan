@@ -20,7 +20,7 @@ export default async function AboutPage() {
   return (
     <>
       <SectionSchema section="about" page="AboutPage" />
-      <PageHeader title={t("title")} lead={t("lead")} scene="about" />
+      <PageHeader path="/about" title={t("title")} lead={t("lead")} scene="about" />
       <div className="container-site grid gap-(--space-2xl) pt-(--space-md) lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-(--space-3xl)">
         <div className="space-y-(--space-2xl)">
           <section>

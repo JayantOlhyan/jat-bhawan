@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 import { ReceiptView, type ReceiptLabels } from "@/components/receipt/ReceiptView";
 import { getServerRepos } from "@/lib/data/server";
 import type { DonationSource } from "@/lib/data/types";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/receipt/
 const KEYS = [
   "title", "receiptNo", "date", "receivedFrom", "fatherName", "village", "amount", "inWords",
   "fund", "mode", "reference", "regNo", "signature", "signatureHere", "eightyG",
-  "print", "paper", "paperA4", "paperA5", "notFound", "notIssued", "void", "watermark",
+  "print", "paper", "paperA4", "paperA5", "notFound", "notIssued", "void", "watermark", "oldRegister",
 ] as const;
 const SOURCES: DonationSource[] = ["online", "cash", "cheque", "upi_manual", "legacy"];
 
@@ -32,6 +33,8 @@ export default async function ReceiptPage({ params }: PageProps<"/[locale]/recei
     repos.trust.get(),
     labelsFor(locale as "hi" | "en"),
   ]);
+  // An id with no donation behind it (mistyped, truncated or made up) is a real 404, not a 200 "not found" page.
+  if (!donation) notFound();
   return (
     <div className="bg-sand py-(--space-2xl) print:bg-surface print:py-0">
       <div className="container-site">

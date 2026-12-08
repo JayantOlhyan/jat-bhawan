@@ -79,7 +79,7 @@ function buildBookings(): Booking[] {
     ["2027-01-25", "full", "confirmed"], ["2027-02-05", "full", "confirmed"],
     ["2027-02-10", "morning", "tentative"],
   ];
-  const events = ["Wedding", "Engagement", "Community meeting", "Bhaat ceremony", "Birthday", "Retirement function"];
+  const events = ["wedding", "engagement", "meeting", "bhaat", "birthday", "other"]; // keys, see src/lib/events.ts
   const out: Booking[] = confirmed.map(([date, slot, status], i) => {
     const first = FIRST_NAMES[(i * 3) % FIRST_NAMES.length];
     const gotra = rng.pick(GOTRAS);
@@ -88,7 +88,7 @@ function buildBookings(): Booking[] {
       date, slot, status,
       name: date === "2026-12-08" ? "Jat Bhawan Committee (Inauguration)" : `${first.en} ${gotra.en}`,
       mobile: `98XXXXXX${String(30 + i).padStart(2, "0")}`,
-      eventType: date === "2026-12-08" ? "Inauguration" : rng.pick(events),
+      eventType: date === "2026-12-08" ? "meeting" : rng.pick(events),
       guests: rng.int(150, 600),
       message: "",
       createdAt: "2026-10-01T06:00:00.000Z",

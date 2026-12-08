@@ -31,11 +31,19 @@ describe("public projection", () => {
     expect(p.tierId).toBe("tier-benefactor");
   });
   it("hides the donor for anonymous", () => {
-    const p = toPublicDonation({ ...base, display: "anonymous" }, SEED_TIERS)!;
+    const p = toPublicDonation({ ...base, display: "anonymous", donorNameEn: "Ramesh Dahiya", donorVillageEn: "Kair" }, SEED_TIERS)!;
     expect(p.anonymous).toBe(true);
     expect(p.donorName).toBeNull();
     expect(p.donorVillage).toBeNull();
+    expect(p.donorNameEn).toBeNull();
+    expect(p.donorVillageEn).toBeNull();
     expect(p.amountPaise).toBe(2100000);
+  });
+  it("carries the legacy flag, and nothing else about the register", () => {
+    expect(toPublicDonation(base, SEED_TIERS)!.legacy).toBe(false);
+    const p = toPublicDonation({ ...base, source: "legacy", isLegacy: true, registerNo: 235 }, SEED_TIERS)!;
+    expect(p.legacy).toBe(true);
+    expect(JSON.stringify(p)).not.toContain("235");
   });
   it("hides amount and tier for hide_amount", () => {
     const p = toPublicDonation({ ...base, display: "hide_amount" }, SEED_TIERS)!;

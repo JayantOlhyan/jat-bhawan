@@ -27,10 +27,9 @@ async function rpc(method: string, args: unknown[]): Promise<unknown> {
   const json = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string; code?: string };
   if (!res.ok) {
     if (json.code === "booking_conflict") throw new BookingConflictError(json.error);
-    if (json.code === "auth" && typeof window !== "undefined" && location.pathname.startsWith("/admin")) {
-      // A full reload: the session is gone, so nothing on this page can be trusted.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      location.assign("/admin/login");
+    if ((json.code === "auth" || json.code === "mfa") && typeof window !== "undefined" && location.pathname.startsWith("/admin")) {
+      // A full reload: the session is gone (or still owes the 2-step code), so nothing on this page can be trusted.
+      location.assign(json.code === "mfa" ? "/admin/mfa" : "/admin/login");
     }
     throw new RpcError(json.error ?? `Request failed (${res.status})`, res.status, json.code);
   }
@@ -48,7 +47,7 @@ function startChannel() {
   if (!supabase) return;
   const emit = (topic: ChangeTopic) => listeners.get(topic)?.forEach((cb) => cb());
   const channel = supabase.channel(CHANGES_CHANNEL);
-  (["donations", "bookings", "members", "committee", "settings", "content"] as const).forEach((topic) =>
+  (["donations", "bookings", "members", "committee", "settings", "content", "membership"] as const).forEach((topic) =>
     channel.on("broadcast", { event: topic }, () => emit(topic)),
   );
   channel.subscribe();
@@ -57,9 +56,9 @@ function startChannel() {
 /** Local writes refresh this tab at once, without waiting for the broadcast. */
 const WRITE_TOPICS: Record<string, ChangeTopic> = {
   donations: "donations", bookings: "bookings", members: "members", committee: "committee",
-  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations",
+  trust: "settings", funds: "settings", tiers: "settings", content: "content", photos: "content", admin: "donations", membership: "membership", invitations: "content",
 };
-const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals"];
+const READ_PREFIXES = ["list", "get", "latest", "public", "pending", "new", "messages", "overrides", "sample", "recent", "totals", "plans", "applications", "photo", "card"];
 
 export function createHttpRepos(): Repos {
   const group = (name: string) =>
@@ -85,6 +84,8 @@ export function createHttpRepos(): Repos {
     content: group("content"),
     photos: group("photos"),
     admin: group("admin"),
+    membership: group("membership"),
+    invitations: group("invitations"),
     subscribe(topic: ChangeTopic, cb: () => void) {
       startChannel();
       let set = listeners.get(topic);

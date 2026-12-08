@@ -4,14 +4,14 @@ import { pageRobots, siteUrl } from "./site";
 
 type MetaKey =
   | "home" | "donate" | "success" | "receipt" | "donors" | "members" | "committee"
-  | "hall" | "gallery" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound";
+  | "hall" | "gallery" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound" | "membership" | "card" | "verify";
 
 /** Pages with their own search title and description (Meta.seo.*); the rest use the generic ones. */
-const SEO_KEYS = ["home", "donate", "donors", "hall", "gallery", "committee", "members", "about", "contact", "privacy", "terms", "refund"] as const;
+const SEO_KEYS = ["home", "donate", "donors", "hall", "gallery", "committee", "members", "membership", "about", "contact", "privacy", "terms", "refund"] as const;
 type SeoKey = (typeof SEO_KEYS)[number];
 const isSeoKey = (k: MetaKey): k is SeoKey => (SEO_KEYS as readonly string[]).includes(k);
 
-const PRIVATE_KEYS: readonly MetaKey[] = ["success", "receipt", "notFound"];
+const PRIVATE_KEYS: readonly MetaKey[] = ["success", "receipt", "notFound", "card", "verify"];
 
 /** The share image (public/brand/og.png, made by `npm run og`). */
 export const OG_IMAGE = { url: "/brand/og.png", width: 1200, height: 630 } as const;

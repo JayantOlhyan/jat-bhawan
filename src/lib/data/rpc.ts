@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { istDateKey } from "../fy";
+import { eventKey, isEventType } from "../events";
 import { bookingSlotSchema, MOBILE_RE, normaliseMobile } from "../schemas";
 import type { Repos } from "./repos";
 
@@ -27,6 +28,7 @@ export const RPC_METHODS = {
   "donations.verify": "admin",
   "donations.markFailed": "admin",
   "donations.void": "admin",
+  "donations.setEnglish": "admin",
   "donations.totalsByFund": "admin",
   "donations.pendingCount": "admin",
   "donations.messages": "admin",
@@ -79,6 +81,20 @@ export const RPC_METHODS = {
   "admin.sampleCounts": "admin",
   "admin.removeSampleData": "admin",
   "admin.recentMessages": "admin",
+
+  "membership.plansPublic": "public",
+  "membership.plans": "admin",
+  "membership.savePlan": "admin",
+  "membership.applications": "admin",
+  "membership.photoUrl": "admin",
+  "membership.approve": "admin",
+  "membership.reject": "admin",
+  "membership.pendingCount": "admin",
+
+  // Public pages read invitations on the server (getServerRepos), so nothing here is public.
+  "invitations.list": "admin",
+  "invitations.save": "admin",
+  "invitations.remove": "admin",
 } as const satisfies Record<string, Access>;
 
 export type RpcMethod = keyof typeof RPC_METHODS;
@@ -93,12 +109,38 @@ const enquiryInput = z.object({
   slot: bookingSlotSchema,
   name: z.string().trim().min(2).max(80),
   mobile: z.string().transform(normaliseMobile).refine((v) => MOBILE_RE.test(v), "mobile"),
-  eventType: z.string().trim().min(1).max(60),
+  // Stored as the key; a label in either language (from a page opened before keys) is mapped to it.
+  eventType: z.string().transform(eventKey).refine(isEventType, "event type"),
   guests: z.number().int().min(1).max(2000),
   message: z.string().trim().max(500),
 });
 
+/** Filters a visitor can put in the donor-wall URL: free text, but bounded. */
+const donorFilters = {
+  search: z.string().max(100).optional(),
+  fundId: z.string().max(60).optional(),
+  fy: z.string().max(20).optional(),
+  tierId: z.string().max(60).optional(),
+};
+export const MAX_PUBLIC_PAGE_SIZE = 100;
+/** The hall calendar asks for one month grid (at most 6 weeks); a little over three months is the most any view needs. */
+export const MAX_CALENDAR_DAYS = 93;
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), "date");
+const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+
 const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
+  "donations.listPublic": z.tuple([
+    z.object({
+      ...donorFilters,
+      page: z.number().int().min(1).max(100_000).optional(),
+      pageSize: z.number().int().min(1).max(MAX_PUBLIC_PAGE_SIZE).optional(),
+      sort: z.enum(["newest", "tier"]).optional(),
+    }),
+  ]),
+  "donations.publicTierCounts": z.tuple([z.object(donorFilters).optional()]),
+  "bookings.publicCalendar": z
+    .tuple([isoDate, isoDate])
+    .refine(([from, to]) => daysBetween(from, to) >= 0 && daysBetween(from, to) <= MAX_CALENDAR_DAYS, `from must be on or before to, at most ${MAX_CALENDAR_DAYS} days apart`),
   "bookings.createEnquiry": z.tuple([enquiryInput]),
   "donations.getReceipt": z.tuple([z.string().uuid()]),
   "donations.latestPublic": z.tuple([z.number().int().min(1).max(100)]),
@@ -120,10 +162,11 @@ export async function callRepo(repos: Repos, method: RpcMethod, args: unknown[])
 
 /** Admin writes that change what public pages show: those pages are re-rendered. */
 export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
-  "donations.create", "donations.verify", "donations.void",
+  "donations.create", "donations.verify", "donations.void", "donations.setEnglish",
   "funds.create", "funds.update", "tiers.create", "tiers.update", "tiers.remove",
   "members.create", "members.update", "members.remove",
   "committee.create", "committee.update", "committee.remove",
-  "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove", "bookings.createEnquiry",
-  "trust.update", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
+  "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove",
+  "trust.update", "membership.savePlan", "membership.approve", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
+  "invitations.save", "invitations.remove",
 ]);

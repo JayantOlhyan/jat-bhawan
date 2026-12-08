@@ -77,7 +77,9 @@ export function HallCalendar({
   const slotLabel = (list: PublicBookingDay[]) =>
     list.map((e) => `${t(`slots.${e.slot}`)}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`).join(", ");
 
-  const moveTo = (key: string) => {
+  const moveTo = (target: string) => {
+    // Past days are disabled and can't hold focus; stop at today rather than dropping focus to <body>.
+    const key = target < today ? today : target;
     const [y, m] = key.split("-").map(Number);
     if (y !== year || m - 1 !== month) onMonthChange(y, m - 1);
     onFocusDay(key);
@@ -116,7 +118,7 @@ export function HallCalendar({
         </button>
       </div>
       <p id="cal-help" className="sr-only">{t("help")}</p>
-      <table ref={grid} role="grid" aria-labelledby="cal-title" aria-describedby="cal-help" className="w-full table-fixed border-separate border-spacing-1">
+      <table ref={grid} role="grid" aria-labelledby="cal-title" aria-describedby="cal-help" className="-mx-2 w-[calc(100%+1rem)] table-fixed border-separate border-spacing-0.5 sm:mx-0 sm:w-full sm:border-spacing-1">
         <thead>
           <tr>
             {weekdays.map((w) => (
@@ -176,7 +178,7 @@ export function HallCalendar({
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
           {(["available", "booked", "partial", "tentative"] as const).map((s) => (
             <li key={s} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-[0.7rem] ${STATUS_STYLE[s]}`}>
+              <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
                 {STATUS_MARK[s]}
               </span>
               {label(s)}

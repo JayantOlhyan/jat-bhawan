@@ -1,9 +1,13 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import { fyLabel, istDateKey, istParts } from "../../fy";
+import { invitationInputSchema, isInviteSlug } from "../../invitations";
 import { assertPaise } from "../../money";
+import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
+import { DONATIONS_TAG } from "../cache";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
@@ -12,6 +16,7 @@ import {
   type FundTotals,
   type PublicDonationQuery,
   type Repos,
+  DUPLICATE_UTR,
 } from "../repos";
 import type {
   Booking,
@@ -19,7 +24,11 @@ import type {
   ContentOverride,
   Donation,
   Fund,
+  Invitation,
   Member,
+  MemberCard,
+  MembershipApplication,
+  MembershipPlan,
   OutgoingMessage,
   PublicDonation,
   SitePhoto,
@@ -35,6 +44,8 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
+    // Raised by the donations_utr_guard trigger (migration 0008).
+    if (res.error.message.includes("DUPLICATE_UTR")) throw new InputError(DUPLICATE_UTR);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
     if (/^Cannot verify|not found$/.test(res.error.message) || res.error.code === "23514") throw new InputError(res.error.message);
     throw new Error(res.error.message);
@@ -68,6 +79,8 @@ function fromTrust(p: Partial<TrustSettings>): Row {
 const toDonation = (r: Row): Donation => ({
   id: r.id, fundId: r.fund_id, amountPaise: Number(r.amount_paise),
   donorName: r.donor_name, donorFatherName: r.donor_father_name, donorVillage: r.donor_village,
+  donorNameEn: undef(r.donor_name_en ?? null), donorVillageEn: undef(r.donor_village_en ?? null),
+  isLegacy: !!r.is_legacy, registerNo: r.register_no == null ? undefined : Number(r.register_no),
   donorGotra: undef(r.donor_gotra), donorMobile: r.donor_mobile, donorEmail: undef(r.donor_email), donorPan: undef(r.donor_pan),
   display: r.display, source: r.source, status: r.status, receiptNo: undef(r.receipt_no),
   paymentRef: undef(r.payment_ref), voidReason: undef(r.void_reason),
@@ -77,6 +90,24 @@ const toDonation = (r: Row): Donation => ({
 const toMember = (r: Row): Member => ({
   id: r.id, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, gotra: r.gotra, village: r.village,
   memberType: r.member_type, photo: undef(r.photo), phone: undef(r.phone), phonePublic: r.phone_public, consentDisplay: r.consent_display,
+  memberNo: undef(r.member_no), email: undef(r.email), validTill: undef(r.valid_till), cardCode: undef(r.card_code),
+});
+
+const toPlan = (r: Row): MembershipPlan => ({
+  id: r.id, memberType: r.member_type, nameHi: r.name_hi, nameEn: r.name_en, feePaise: Number(r.fee_paise),
+  validityMonths: undef(r.validity_months), active: r.active, sortOrder: r.sort_order,
+});
+const fromPlan = (p: Omit<MembershipPlan, "id">) => ({
+  member_type: p.memberType, name_hi: p.nameHi, name_en: p.nameEn, fee_paise: p.feePaise,
+  validity_months: p.validityMonths ?? null, active: p.active, sort_order: p.sortOrder,
+});
+const toApplication = (r: Row): MembershipApplication => ({
+  id: r.id, planId: r.plan_id, status: r.status, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name,
+  gotra: r.gotra, village: r.village, address: r.address, dob: undef(r.dob), mobile: r.mobile, email: undef(r.email),
+  photoPath: undef(r.photo_path), proposerName: r.proposer_name, consentDisplay: r.consent_display, feePaise: Number(r.fee_paise),
+  paymentSource: undef(r.payment_source), paymentRef: undef(r.payment_ref), decidedBy: undef(r.decided_by),
+  decidedAt: r.decided_at ? new Date(r.decided_at).toISOString() : undefined, rejectReason: undef(r.reject_reason),
+  memberId: undef(r.member_id), createdAt: new Date(r.created_at).toISOString(),
 });
 const fromMember = (m: Omit<Member, "id">) => ({
   name: m.name, name_hi: m.nameHi || null, father_name: m.fatherName, gotra: m.gotra, village: m.village,
@@ -109,6 +140,12 @@ const fromPhoto = (p: Omit<SitePhoto, "id">) => ({
   sort_order: p.sortOrder, visible: p.visible, on_hall_page: p.onHallPage,
 });
 
+const toInvitation = (r: Row): Invitation => ({
+  id: r.id, slug: r.slug, titleHi: r.title_hi, titleEn: r.title_en, bodyHi: r.body_hi, bodyEn: r.body_en,
+  eventAt: new Date(r.event_at).toISOString(), venueHi: r.venue_hi, venueEn: r.venue_en, mapUrl: undef(r.map_url),
+  cover: undef(r.cover_src), isPublished: r.is_published, updatedAt: new Date(r.updated_at).toISOString(),
+});
+
 const toMessage = (r: Row): OutgoingMessage => ({
   id: r.id, kind: r.kind, donationId: undef(r.donation_id), bookingId: undef(r.booking_id), channel: r.channel,
   toNumber: r.to_number, status: r.status, providerRef: undef(r.provider_ref), error: undef(r.error),
@@ -127,15 +164,25 @@ async function selectAll(build: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
-export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos {
+export interface SupabaseReposOptions {
+  /**
+   * Read the public donation list through the Next data cache (tag "donations",
+   * see ../cache.ts). For page renders only: /api/rpc reads fresh, because the
+   * browser refetches the moment Realtime reports a change, which can be before
+   * the tag is cleared.
+   */
+  cachePublic?: boolean;
+}
+
+export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: SupabaseReposOptions = {}): Repos {
   const tiersList = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
 
   // Public projection: only verified rows, and only the columns a public view may use.
-  const publicAll = async (): Promise<PublicDonation[]> => {
+  const loadPublic = async (): Promise<PublicDonation[]> => {
     const [rows, tiers] = await Promise.all([
       selectAll((a, b) =>
         db.from("donations")
-          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, display, status, donated_at")
+          .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, is_legacy, display, status, donated_at")
           .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
       ),
       tiersList(),
@@ -145,14 +192,26 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
       .filter((d): d is PublicDonation => d !== null)
       .sort(byNewest);
   };
+  const loadPublicCached = opts.cachePublic
+    ? unstable_cache(loadPublic, ["public-donations-v1"], { tags: [DONATIONS_TAG], revalidate: 3600 })
+    : loadPublic;
+  // One read per repos instance; getServerRepos() is React cache()d, so that is one per request.
+  let publicMemo: Promise<PublicDonation[]> | null = null;
+  const publicAll = (): Promise<PublicDonation[]> => {
+    publicMemo ??= loadPublicCached().catch((e) => {
+      publicMemo = null;
+      throw e;
+    });
+    return publicMemo;
+  };
 
   const publicFiltered = async (q: Omit<PublicDonationQuery, "page" | "pageSize" | "sort">) =>
     (await publicAll()).filter(
       (d) =>
         (!q.fundId || d.fundId === q.fundId) &&
-        (!q.fy || d.fy === q.fy) &&
+        (!q.fy || (!d.legacy && d.fy === q.fy)) &&
         (!q.tierId || (q.tierId === "private" ? d.tierId === null : d.tierId === q.tierId)) &&
-        matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName]),
+        matchesSearch(q.search, [d.donorName, d.donorVillage, d.donorFatherName, d.donorNameEn, d.donorVillageEn]),
     );
 
   const getDonation = async (id: string): Promise<Donation | null> => {
@@ -164,10 +223,12 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
   const repos: Repos = {
     donations: {
       async latestPublic(limit) {
-        return (await publicAll()).slice(0, limit);
+        // The ticker is "latest donations": register entries are not new.
+        return (await publicAll()).filter((d) => !d.legacy).slice(0, limit);
       },
       async listPublic(q) {
-        const pageSize = q.pageSize ?? 24;
+        // Bounded here too, for server callers (the browser's calls are checked in rpc.ts).
+        const pageSize = Math.min(100, Math.max(1, Math.trunc(q.pageSize ?? 24) || 24));
         const rows = await publicFiltered(q);
         if (q.sort === "tier") {
           const rank = new Map((await tiersList()).map((t) => [t.id, t.sortOrder]));
@@ -179,7 +240,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           );
         }
         const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-        const page = Math.min(Math.max(1, q.page ?? 1), pageCount);
+        const page = Math.min(Math.max(1, Math.trunc(q.page ?? 1) || 1), pageCount);
         return { items: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page, pageSize, pageCount };
       },
       async publicTierCounts(q = {}) {
@@ -202,7 +263,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
         return out;
       },
       async publicFinancialYears() {
-        return [...new Set((await publicAll()).map((d) => d.fy))].sort().reverse();
+        return [...new Set((await publicAll()).filter((d) => !d.legacy).map((d) => d.fy))].sort().reverse();
       },
       async list(f: AdminDonationFilter = {}) {
         const rows = await selectAll((a, b) => {
@@ -217,7 +278,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           .filter(
             (d) =>
               (!f.fy || fyLabel(new Date(d.donatedAt)) === f.fy) &&
-              matchesSearch(f.search, [d.donorName, d.donorVillage, d.donorFatherName, d.receiptNo, d.paymentRef, d.donorMobile]),
+              matchesSearch(f.search, [d.donorName, d.donorVillage, d.donorFatherName, d.donorNameEn, d.donorVillageEn, d.receiptNo, d.paymentRef, d.donorMobile]),
           );
       },
       get: getDonation,
@@ -256,6 +317,34 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
           if (d.status === "failed") return d;
           throw new InputError(`Cannot fail a ${d.status} donation`);
         }
+        return toDonation(row);
+      },
+      async checkReceipt(receiptNo) {
+        const no = receiptNo.trim().toUpperCase();
+        if (!/^[A-Z0-9-]{2,12}\/\d{4}-\d{2}\/\d{1,6}$|^LIST-\d{1,6}$/.test(no)) return null;
+        const r = check<Row | null>(await db.from("donations").select("*").eq("receipt_no", no).maybeSingle());
+        if (!r || (r.status !== "verified" && r.status !== "void")) return null;
+        const d = toDonation(r);
+        const anonymous = d.display === "anonymous";
+        return {
+          receiptNo: no, status: d.status as "verified" | "void", donatedAt: d.donatedAt, fundId: d.fundId,
+          donorName: anonymous ? null : d.donorName, donorNameEn: anonymous ? null : (d.donorNameEn ?? null),
+          amountPaise: d.display === "full" ? d.amountPaise : null, legacy: !!d.isLegacy,
+        };
+      },
+      async setEnglish(id, names) {
+        const clean = (v: string | undefined, what: string) => {
+          const t = (v ?? "").trim().replace(/\s+/g, " ");
+          if (t.length > 120) throw new InputError(`${what} is too long (120 characters at most)`);
+          if (/[\u0900-\u097F]/.test(t)) throw new InputError(`${what} should be in English letters`);
+          return t || null;
+        };
+        const row = check(
+          await db.from("donations")
+            .update({ donor_name_en: clean(names.nameEn, "English name"), donor_village_en: clean(names.villageEn, "English village") })
+            .eq("id", id).select("*").maybeSingle(),
+        );
+        if (!row) throw new Error(`Donation ${id} not found`);
         return toDonation(row);
       },
       async void(id, reason) {
@@ -323,7 +412,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
     members: {
       async listPublic(q = {}) {
         return check(await db.from("members").select("*").eq("consent_display", true))
-          .map(toMember)
+          .map((r) => ({ ...toMember(r), cardCode: undefined, email: undefined }))
           .filter((m) => (!q.memberType || m.memberType === q.memberType) && matchesSearch(q.search, [m.name, m.nameHi, m.village, m.gotra, m.fatherName]))
           .map((m) => (m.phonePublic ? m : { ...m, phone: undefined }))
           .sort((a, b) => a.name.localeCompare(b.name));
@@ -422,6 +511,10 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
         return toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single()));
       },
       async update(patch) {
+        if (patch.upiId !== undefined && patch.upiId.trim() !== "" && !UPI_ID_RE.test(patch.upiId.trim())) {
+          throw new InputError("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
+        }
+        if (patch.upiId !== undefined) patch = { ...patch, upiId: patch.upiId.trim() };
         return toTrust(check(await db.from("trust_settings").update(fromTrust(patch)).eq("id", 1).select("*").single()));
       },
     },
@@ -463,6 +556,35 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
       },
     },
 
+    invitations: {
+      async getPublic(slug) {
+        if (!isInviteSlug(slug)) return null;
+        const row = check(await db.from("invitations").select("*").eq("slug", slug).eq("is_published", true).maybeSingle());
+        return row ? toInvitation(row) : null;
+      },
+      async list() {
+        return check(await db.from("invitations").select("*").order("event_at", { ascending: false })).map(toInvitation);
+      },
+      async save(id, input) {
+        const parsed = invitationInputSchema.safeParse(input);
+        if (!parsed.success) throw new InputError(`Check the ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
+        const v = parsed.data;
+        const row = {
+          slug: v.slug, title_hi: v.titleHi, title_en: v.titleEn, body_hi: v.bodyHi, body_en: v.bodyEn, event_at: v.eventAt,
+          venue_hi: v.venueHi, venue_en: v.venueEn, map_url: v.mapUrl ?? null, cover_src: v.cover ?? null,
+          is_published: v.isPublished, updated_at: new Date().toISOString(),
+        };
+        const res = id
+          ? await db.from("invitations").update(row).eq("id", id).select("*").single()
+          : await db.from("invitations").insert(row).select("*").single();
+        if (res.error?.code === "23505") throw new InputError(`The web address "${v.slug}" is already used by another invitation`);
+        return toInvitation(check(res));
+      },
+      async remove(id) {
+        check(await db.from("invitations").delete().eq("id", id));
+      },
+    },
+
     admin: {
       async sampleCounts() {
         const count = async (table: string) => {
@@ -478,6 +600,85 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient()): Repos
       },
       async recentMessages(limit) {
         return check(await db.from("notifications").select("*").order("created_at", { ascending: false }).limit(limit)).map(toMessage);
+      },
+    },
+
+    membership: {
+      async plansPublic() {
+        return check(await db.from("membership_plans").select("*").eq("active", true).order("sort_order")).map(toPlan);
+      },
+      async plans() {
+        return check(await db.from("membership_plans").select("*").order("sort_order")).map(toPlan);
+      },
+      async savePlan(id, input) {
+        assertPaise(input.feePaise);
+        const row = fromPlan(input);
+        return toPlan(check(id
+          ? await db.from("membership_plans").update(row).eq("id", id).select("*").single()
+          : await db.from("membership_plans").insert(row).select("*").single()));
+      },
+      async apply(input) {
+        const plan = check<Row | null>(await db.from("membership_plans").select("*").eq("id", input.planId).eq("active", true).maybeSingle());
+        if (!plan) throw new InputError("This membership plan is not open.");
+        const fee = Number(plan.fee_paise);
+        const trust = check<Row>(await db.from("trust_settings").select("upi_manual").eq("id", 1).single());
+        // A paid plan needs proof of payment while online payment is not live.
+        const ref = input.paymentRef?.trim() || null;
+        if (fee > 0 && trust.upi_manual && !ref) throw new InputError("Enter the 12-digit UTR of the fee payment.");
+        const row = check<Row>(await db.from("membership_applications").insert({
+          plan_id: plan.id, name: input.name, name_hi: input.nameHi || null, father_name: input.fatherName,
+          gotra: input.gotra, village: input.village, address: input.address, dob: input.dob || null,
+          mobile: input.mobile, email: input.email || null, photo_path: input.photoPath || null,
+          proposer_name: input.proposerName, consent_display: input.consentDisplay, fee_paise: fee,
+          payment_source: fee === 0 ? "none" : ref ? "upi_manual" : "cash", payment_ref: ref,
+        }).select("id").single());
+        return { id: row.id as string };
+      },
+      async applications(status) {
+        let q = db.from("membership_applications").select("*").order("created_at", { ascending: false }).limit(500);
+        if (status) q = q.eq("status", status);
+        return check(await q).map(toApplication);
+      },
+      async photoUrl(path) {
+        if (!/^[a-z0-9/_.-]+$/i.test(path)) return null;
+        const { data } = await db.storage.from("applications").createSignedUrl(path, 600);
+        return data?.signedUrl ?? null;
+      },
+      async approve(id, actor) {
+        const a = check<Row | null>(await db.from("membership_applications").select("*").eq("id", id).maybeSingle());
+        if (!a) throw new InputError("Application not found");
+        // Publish the photo (private → public "site" bucket) only once approved.
+        let photo: string | null = null;
+        if (a.status === "pending_approval" && a.photo_path) {
+          const file = await db.storage.from("applications").download(a.photo_path);
+          if (file.data) {
+            const ext = a.photo_path.split(".").pop();
+            const dest = `members/${id}.${ext}`;
+            const site = db.storage.from("site");
+            const up = await site.upload(dest, file.data, { contentType: file.data.type || "image/jpeg", upsert: true, cacheControl: "31536000" });
+            if (!up.error) photo = site.getPublicUrl(dest).data.publicUrl;
+          }
+        }
+        return toMember(check(await db.rpc("approve_application", { p_id: id, p_actor: actor, p_photo: photo }).single()) as Row);
+      },
+      async reject(id, actor, reason) {
+        return toApplication(check(await db.rpc("reject_application", { p_id: id, p_actor: actor, p_reason: reason }).single()) as Row);
+      },
+      async pendingCount() {
+        const { count, error } = await db.from("membership_applications").select("id", { count: "exact", head: true }).eq("status", "pending_approval");
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
+      async card(code) {
+        if (!/^[0-9a-f]{12,32}$/.test(code)) return null;
+        const r = check<Row | null>(await db.from("members").select("*").eq("card_code", code).maybeSingle());
+        if (!r || !r.member_no) return null;
+        const card: MemberCard = {
+          memberNo: r.member_no, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, village: r.village,
+          gotra: r.gotra, memberType: r.member_type, photo: undef(r.photo), validTill: undef(r.valid_till),
+          active: !r.valid_till || r.valid_till >= istDateKey(new Date()),
+        };
+        return card;
       },
     },
 

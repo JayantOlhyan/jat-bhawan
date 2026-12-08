@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_PAIRS } from "./data/seed/names";
-import { inScript } from "./translit";
+import { inScript, storedOrScript } from "./translit";
 
 const DEVANAGARI = /[ऀ-ॿ]/;
 const LATIN = /[A-Za-z]/;
@@ -35,5 +35,30 @@ describe("inScript: every known name reads in the page's script", () => {
     for (const w of toHi) expect(inScript(w, "hi")).not.toMatch(LATIN);
     expect(inScript("Amit", "hi")).toBe("अमित");
     expect(inScript("Sandeep", "hi")).toBe("संदीप");
+  });
+  it("reads real register entries the way the families spell them (QA 7 Dec)", () => {
+    const cases: Array<[string, string]> = [
+      ["टेकचन्द पुत्र चुन्नीलाल", "Tekchand s/o Chunnilal"],
+      ["विजेन्द्र राठी", "Vijender Rathi"],
+      ["रोशन गार्डन", "Roshan Garden"],
+      ["सुरखपुर रोड", "Surakhpur Road"],
+      ["नया बाजार", "Naya Bazar"],
+      ["नया बाज़ार", "Naya Bazar"],
+      ["मा. तारीफ सिंह", "Master Tarif Singh"],
+      ["सरोज पत्नी रमेश", "Saroj w/o Ramesh"],
+      ["रामचन्द्र", "Ramchander"],
+      ["आर्य", "Arya"],
+      ["बहादुरगढ", "Bahadurgarh"],
+      ["धनखड", "Dhankhar"],
+      ["डबास", "Dabas"],
+      ["ढांसा", "Dhansa"],
+    ];
+    for (const [hi, en] of cases) expect(inScript(hi, "en")).toBe(en);
+  });
+  it("prefers the office's English spelling on English pages only", () => {
+    expect(storedOrScript("विजेन्द्र राठी", "Vijender Singh Rathee", "en")).toBe("Vijender Singh Rathee");
+    expect(storedOrScript("विजेन्द्र राठी", "  ", "en")).toBe("Vijender Rathi");
+    expect(storedOrScript("विजेन्द्र राठी", null, "en")).toBe("Vijender Rathi");
+    expect(storedOrScript("विजेन्द्र राठी", "Vijender Singh Rathee", "hi")).toBe("विजेन्द्र राठी");
   });
 });

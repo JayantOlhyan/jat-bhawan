@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "id": "01-start-here",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "02-hall",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "03-booking-checklist",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "04-carousel-cover",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "05-carousel-interior",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "06-carousel-final",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "07-story-faq",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1920,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "08-story-visit",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1920,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "09-reel-cover",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1920,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "10-announcement",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "11-testimonial",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "12-support",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    },
+    {
+      "id": "13-promo",
+      "storySafe": true,
+      "width": 1080,
+      "height": 1350,
+      "fonts": [
+        true,
+        true
+      ],
+      "overlap": false,
+      "overflow": false
+    }
+  ],
+  "board": [
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "brokenImages": 0,
+      "fonts": [
+        true,
+        true
+      ]
+    },
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "brokenImages": 0,
+      "fonts": [
+        true,
+        true
+      ]
+    }
+  ],
+  "failures": []
+}

@@ -26,12 +26,18 @@ export function SuccessView() {
   const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!id) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no id means nothing to load
+    // No id, or one mangled in transit (not a uuid): nothing to load, show "not found".
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- nothing to load
       setState({ loading: false, donation: null });
       return;
     }
-    getRepos().donations.getReceipt(id).then((donation) => setState({ loading: false, donation }));
+    getRepos()
+      .donations.getReceipt(id)
+      .then(
+        (donation) => setState({ loading: false, donation }),
+        () => setState({ loading: false, donation: null }),
+      );
   }, [id]);
 
   const verified = state.donation?.status === "verified";
@@ -97,7 +103,7 @@ export function SuccessView() {
   if (!d || (d.status !== "verified" && d.status !== "pending")) {
     return (
       <div className="card-raised p-(--space-lg) text-center">
-        <p className="text-lg">{t("notFound")}</p>
+        <h1 className="mx-auto max-w-none font-sans text-lg font-normal text-ink">{t("notFound")}</h1>
         <Link href="/donate" className="btn btn-primary mt-4">{t("donateAgain")}</Link>
       </div>
     );

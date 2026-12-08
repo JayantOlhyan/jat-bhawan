@@ -23,6 +23,10 @@ export function MembersGrid({ initial }: { initial: Member[] }) {
     initial,
   );
 
+  // No members at all (not a search that found none): say so, without a search box.
+  const noneYet = !search && !type && shown.length === 0;
+  if (noneYet) return <p className="card p-(--space-xl) text-center text-lg text-ink-soft" data-testid="members-empty" data-kind="none">{t("none")}</p>;
+
   return (
     <>
       <div className="card-raised mb-(--space-lg) grid gap-(--space-md) p-(--space-md) sm:grid-cols-[2fr_1fr] lg:sticky lg:top-[5.5rem] lg:z-(--z-raised)" role="search">
@@ -40,7 +44,7 @@ export function MembersGrid({ initial }: { initial: Member[] }) {
       </div>
       <p className="mb-4 text-ink-soft" aria-live="polite">{tc("results", { count: shown.length })}</p>
       {shown.length === 0 ? (
-        <p className="card p-(--space-xl) text-center text-lg text-ink-soft">{t("empty")}</p>
+        <p className="card p-(--space-xl) text-center text-lg text-ink-soft" data-testid="members-empty" data-kind="search">{t("empty")}</p>
       ) : (
         <ul className="grid gap-(--space-md) sm:grid-cols-2 lg:grid-cols-3" data-testid="members">
           {shown.map((m) => {

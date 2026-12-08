@@ -89,7 +89,7 @@ export function PhotoGallery({
                 width={open.width}
                 height={open.height}
                 sizes="(min-width: 768px) 42rem, 100vw"
-                className="h-auto max-h-[62dvh] w-auto max-w-full rounded-(--radius-card) object-contain"
+                className="h-auto max-h-[min(62dvh,calc(90dvh-13rem))] w-auto max-w-full rounded-(--radius-card) object-contain"
               />
             </div>
             <figcaption className="mt-(--space-sm) text-ink-soft">{open.caption}</figcaption>

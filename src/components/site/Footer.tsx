@@ -1,13 +1,18 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
+import { orBuildDefault } from "@/lib/build-fallback";
 import { getServerRepos } from "@/lib/data/server";
+import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
-import { PlaceholderText } from "@/components/ui/PlaceholderText";
+import { ContactValue } from "./ContactValue";
 import { MAPS_URL, pick, whatsappLink, type AppLocale } from "@/lib/format";
-import { indianE164 } from "@/lib/real";
+import { indianE164, real } from "@/lib/real";
 import { QuickBar } from "./QuickBar";
 import { SiteLogo } from "./SiteLogo";
+
+/** The studio that built and maintains the site. */
+const STUDIO_URL = "https://jayant-systems.online";
 
 /** Maroon footer, ivory text: the Trust, its address and phone, the links, the policies, the credit. */
 export async function Footer() {
@@ -16,42 +21,46 @@ export async function Footer() {
   const tn = await getTranslations("Nav");
   const tm = await getTranslations("Meta");
   const tc = await getTranslations("Common");
-  const th = await getTranslations("Home");
-  const trust = await getServerRepos().trust.get();
+  // On every page: a database blip during the build falls back to the built-in details (placeholders show as "Coming soon").
+  const trust = await orBuildDefault("trust settings (footer)", () => getServerRepos().trust.get(), SEED_TRUST);
   const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
-  const linkCls = "inline-flex min-h-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
+  const linkCls = "inline-flex min-h-11 min-w-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
   // Phone quick bar: only with a real office number (never the seed placeholder).
   const tel = indianE164(trust.phone);
   const wa = indianE164(trust.whatsapp) ?? tel;
+  const regNo = real(trust.regNo)?.trim();
   return (
     <>
       <footer className="no-print mt-(--section-gap) bg-maroon text-ivory">
         <div className="container-site grid gap-(--space-xl) pt-(--space-2xl) pb-(--space-xl) lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-(--gap-columns)">
           <address className="not-italic">
             <div className="flex items-center gap-(--space-sm)">
-              <SiteLogo letter={th("titleLine1").slice(0, 1)} size={48} tone="ivory" />
-              <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
+              <SiteLogo size={48} tone="ivory" />
+              <div>
+                <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
+                {regNo && <p className="mt-1 text-sm text-ivory/80">{t("regNo")}: <span className="tabular-nums">{regNo}</span></p>}
+              </div>
             </div>
-            <ul className="mt-(--space-lg) space-y-(--space-xs) text-[1.02rem]">
-              <li className="flex gap-(--space-sm)">
+            <ul className="mt-(--space-lg) space-y-(--space-2xs) text-[1.02rem]">
+              <li className="flex items-start gap-(--space-sm)">
                 <LineIcon name="pin" className="mt-1 size-5 shrink-0 text-brass-light" />
-                <span><span className="sr-only">{t("address")}: </span><PlaceholderText text={pick(locale, trust.addressHi, trust.addressEn)} /></span>
+                <span><span className="sr-only">{t("address")}: </span><ContactValue kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={tc("comingSoon")} mutedClassName="text-ivory/75" /></span>
               </li>
-              <li className="flex gap-(--space-sm)">
-                <LineIcon name="phone" className="mt-1 size-5 shrink-0 text-brass-light" />
-                <span><span className="sr-only">{t("phone")}: </span><a href={`tel:${trust.phone}`} className="text-ivory">{trust.phone}</a></span>
+              <li className="flex items-center gap-(--space-sm)">
+                <LineIcon name="phone" className="size-5 shrink-0 text-brass-light" />
+                <span className="min-w-0"><span className="sr-only">{t("phone")}: </span><ContactValue kind="phone" value={trust.phone} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
               </li>
-              <li className="flex gap-(--space-sm)">
-                <LineIcon name="mail" className="mt-1 size-5 shrink-0 text-brass-light" />
-                <span><span className="sr-only">{t("email")}: </span><a href={`mailto:${trust.email}`} className="text-ivory">{trust.email}</a></span>
+              <li className="flex items-center gap-(--space-sm)">
+                <LineIcon name="mail" className="size-5 shrink-0 text-brass-light" />
+                <span className="min-w-0"><span className="sr-only">{t("email")}: </span><ContactValue kind="email" value={trust.email} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
               </li>
             </ul>
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${linkCls} mt-(--space-xs) font-semibold underline`}>
               {tc("openMaps")}
             </a>
           </address>
-          <div className="grid gap-(--space-lg) border-t border-ivory/25 pt-(--space-lg) min-[25rem]:grid-cols-2 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-(--gap-columns)">
+          <div className="grid gap-(--space-lg) grid-cols-2 gap-x-(--space-md) border-t border-ivory/25 pt-(--space-lg) lg:border-t-0 lg:border-l lg:pt-0 lg:pl-(--gap-columns)">
             <nav aria-label={t("quickLinks")}>
               <p className="text-sm font-semibold text-brass-light">{t("quickLinks")}</p>
               <ul className="mt-(--space-xs)">
@@ -75,12 +84,27 @@ export async function Footer() {
           </div>
         </div>
         <div className="border-t border-ivory/25">
-          <div className="container-site flex flex-col gap-(--space-2xs) py-(--space-md) text-sm text-ivory/90 md:flex-row md:justify-between md:gap-x-(--space-lg)">
-            <span>{t("rights", { year: 2026 })}</span>
-            <span className="flex gap-(--space-md)">
-              <span>{t("credit")}</span>
+          <div className="container-site flex flex-col gap-x-(--space-lg) gap-y-(--space-2xs) py-(--space-sm) text-sm text-ivory/90 md:flex-row md:items-center md:justify-between">
+            <span className="py-(--space-2xs)">{t("rights", { year: 2026 })}</span>
+            <span className="flex flex-wrap items-center gap-x-(--space-md)">
+              <span className="inline-flex items-center gap-1">
+                {t("credit")}{" "}
+                {/* The studio's name stays in Latin script in both languages. */}
+                <a
+                  href={STUDIO_URL}
+                  target="_blank"
+                  rel="noopener"
+                  lang="en"
+                  className={`${linkCls} font-semibold underline`}
+                >
+                  Jayant Systems
+                </a>
+              </span>
+              <span aria-hidden="true" className="h-4 w-px bg-ivory/30" />
               {/* next/link, not the locale Link: /admin has no locale prefix. */}
-              <NextLink href="/admin/login" prefetch={false} rel="nofollow" className={linkCls}>{t("admin")}</NextLink>
+              <NextLink href="/admin/login" prefetch={false} rel="nofollow" className={`${linkCls} text-ivory/75`}>
+                {t("admin")}
+              </NextLink>
             </span>
           </div>
         </div>

@@ -19,8 +19,8 @@
     "notFound": "Page not found",
     "seo": {
       "home": {
-        "title": "Jat Bhawan, Najafgarh | Community Hall, Donations & Booking",
-        "description": "Jat Bhawan in Najafgarh, Delhi is the community's shared home. Donate online, see the donor wall, meet the committee and book the hall for weddings and functions."
+        "title": "Jat Bhawan Najafgarh | Jat Samaj Community Hall, Delhi",
+        "description": "Jat Bhawan in Najafgarh, Delhi is the Jat Samaj's shared home. Book the marriage and community hall, donate online, see the donor wall and meet the committee."
       },
       "donate": {
         "title": "Donate to Jat Bhawan | Jat Bhawan, Najafgarh",
@@ -31,8 +31,8 @@
         "description": "Every verified donor to Jat Bhawan, Najafgarh, grouped by tier: Patron, Grand Donor, Benefactor, Supporter and Donor. Search by name, village or fund."
       },
       "hall": {
-        "title": "Wedding & Function Hall Booking | Jat Bhawan, Najafgarh",
-        "description": "Book the Jat Bhawan hall in Najafgarh for weddings, engagements, bhaat and community events. See free dates on the calendar and send an enquiry; the office calls back."
+        "title": "Marriage & Community Hall in Najafgarh, Delhi | Jat Bhawan",
+        "description": "Jat Bhawan's marriage and community hall in Najafgarh, Delhi for weddings, engagements, bhaat and functions. See free dates on the calendar and send an enquiry."
       },
       "gallery": {
         "title": "Photos of the Bhawan: Hall, Rooms & Terrace | Jat Bhawan, Najafgarh",
@@ -47,11 +47,11 @@
         "description": "Members of the Jat Bhawan society, Najafgarh: name, village, gotra and membership type. Phone numbers are shown only with the member's consent."
       },
       "about": {
-        "title": "About Us | Jat Bhawan, Najafgarh",
+        "title": "About Jat Bhawan & the Jat Samaj, Najafgarh",
         "description": "The story and aims of Jat Bhawan, Najafgarh: a community building run by a registered trust, the shared home for functions, meetings and education in the area."
       },
       "contact": {
-        "title": "Contact Us | Jat Bhawan, Najafgarh",
+        "title": "Contact Jat Bhawan Najafgarh: Address, Phone & Hours",
         "description": "Address, phone, email and office hours of Jat Bhawan, Najafgarh, New Delhi 110043. Talk to the office directly about hall bookings or donations."
       },
       "privacy": {
@@ -65,8 +65,15 @@
       "refund": {
         "title": "Refund & Cancellation Policy | Jat Bhawan, Najafgarh",
         "description": "Rules for donation refunds and hall booking cancellations at Jat Bhawan, Najafgarh: when and how to make a request."
+      },
+      "membership": {
+        "title": "Membership | Jat Bhawan, Najafgarh",
+        "description": "Become a member of Jat Bhawan, Najafgarh. See the membership plans and fees, apply online with your photo, and get your member card once the committee approves."
       }
-    }
+    },
+    "membership": "Membership",
+    "card": "Member card",
+    "verify": "Verify a receipt or card"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -87,15 +94,17 @@
     "language": "हिंदी",
     "languageLabel": "Change language",
     "skip": "Skip to content",
-    "languageSelf": "English"
+    "languageSelf": "English",
+    "breadcrumb": "Breadcrumb"
   },
   "Footer": {
     "address": "Address",
+    "regNo": "Regd. no.",
     "phone": "Phone",
     "email": "Email",
     "policies": "Policies",
     "quickLinks": "Quick links",
-    "credit": "Website by Jayant Solution",
+    "credit": "Website by",
     "admin": "Admin",
     "rights": "© {year} Jat Bhawan Trust, Najafgarh",
     "signoff": "With regards,",
@@ -132,13 +141,16 @@
     "sampleImage": "Sample image",
     "sampleAlt": "{alt} (sample image)",
     "close": "Close",
-    "photoOf": "Photo {n} of {count}"
+    "photoOf": "Photo {n} of {count}",
+    "comingSoon": "Coming soon",
+    "honeypot": "Leave this empty",
+    "rateLimited": "Too many attempts. Please try again after some time, or call the office."
   },
   "Home": {
     "heroPhoto": "Bhawan photo here",
     "title": "Jat Bhawan, Najafgarh",
     "purpose": "The community’s shared home for weddings, meetings, learning and service",
-    "inauguration": "Inauguration: 8 December 2026",
+    "inauguration": "Inauguration: 13 December 2026",
     "donate": "Donate",
     "bookHall": "Book the hall",
     "tickerTitle": "Recent donations",
@@ -156,7 +168,7 @@
     "ledgerTitle": "The donation ledger",
     "stageIdea": "An idea from the village elders",
     "stageVillages": "Built with every village’s help",
-    "stageOpening": "Opening on 8 December 2026",
+    "stageOpening": "Opening on 13 December 2026",
     "stageOpeningLine": "The Bhawan opens to the community on this day",
     "stageHall": "A hall for weddings and gatherings",
     "stageHallLead": "Send an enquiry for your date and the office will call you back",
@@ -176,7 +188,10 @@
     "titleLine2": "Najafgarh",
     "harvestAlt": "A woman carrying cut wheat sheaves across a harvested field",
     "storyPhoto": "Jat Bhawan, Najafgarh, its entrance decorated with saffron and green drapes",
-    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh"
+    "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh",
+    "inaugurationDate": "2026-12-13",
+    "inaugurated": "Inaugurated on 13 December 2026",
+    "tierBelow": "below {amount}"
   },
   "Ticker": {
     "empty": "Donations will appear here",
@@ -212,7 +227,6 @@
     "submitNoAmount": "Continue",
     "upiTitle": "Pay by UPI",
     "upiHelp": "Scan the QR with any UPI app, pay the amount, then enter the 12-digit UTR / reference number below. Your donation will appear after the office verifies it.",
-    "qrHere": "UPI QR code here",
     "qrLabel": "UPI payment QR code",
     "upiPay": "Pay with a UPI app",
     "utr": "UTR / reference number",
@@ -223,7 +237,13 @@
     "stepAmount": "Choose an amount",
     "stepDisplay": "How it is shown",
     "summaryTitle": "Your donation",
-    "reassure": "Payment is secure. Your mobile number and email are never shown publicly."
+    "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
+    "utrUsed": "This UTR number has already been used for another donation. Please check the number in your UPI app.",
+    "closedTitle": "Online donation opens shortly",
+    "closedBody": "We are not taking donations online just yet. To donate, please call or visit the Bhawan office.",
+    "closedContact": "Contact the office",
+    "closedButton": "Online donation opens shortly",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
   },
   "Payment": {
     "title": "Test payment: no money will be charged",
@@ -283,7 +303,8 @@
       "upi_manual": "UPI",
       "legacy": "Earlier record"
     },
-    "inWords": "Amount in words"
+    "inWords": "Amount in words",
+    "oldRegister": "Old register (no date recorded)"
   },
   "Donors": {
     "title": "Donor wall",
@@ -301,7 +322,8 @@
     "empty": "No donations match your search",
     "total": "Showing {count} donations",
     "filters": "Filters",
-    "filtersClose": "Close filters"
+    "filtersClose": "Close filters",
+    "oldRegister": "Old register"
   },
   "Members": {
     "title": "Members",
@@ -315,7 +337,8 @@
       "founder": "Founder member",
       "honorary": "Honorary member"
     },
-    "empty": "No members match your search"
+    "empty": "No members match your search",
+    "none": "No members are listed yet"
   },
   "Committee": {
     "title": "Committee",
@@ -325,8 +348,8 @@
     "pastBody": "[placeholder] Lists of earlier committees will be added here once the office shares them."
   },
   "Hall": {
-    "title": "Hall booking",
-    "lead": "The Bhawan hall is available for weddings, family functions and community events",
+    "title": "Marriage and community hall in Najafgarh",
+    "lead": "Book Jat Bhawan's hall for weddings, engagements, bhaat, family functions and community events in Najafgarh, South West Delhi",
     "photo": "Hall photo here",
     "detailsTitle": "Hall details",
     "capacity": "Capacity",
@@ -342,7 +365,38 @@
     "enquiryLead": "The office will call you back to confirm availability and the rate",
     "photoAlt": "The Jat Bhawan main hall: a carpeted open floor with sofas, chairs and ceiling fans",
     "galleryTitle": "A look inside",
-    "seeAll": "See all {count} photos of the Bhawan"
+    "seeAll": "See all {count} photos of the Bhawan",
+    "faqTitle": "Common questions about booking the hall",
+    "faq": {
+      "events": {
+        "q": "Which events can be held at Jat Bhawan, Najafgarh?",
+        "a": "The Jat Bhawan hall in Najafgarh, New Delhi is booked for weddings, engagements, bhaat, birthdays, family functions and community meetings. Families of every community can enquire. The Jat Bhawan Trust runs the hall, and the office confirms each booking by phone."
+      },
+      "capacity": {
+        "q": "How many guests does the Jat Bhawan hall hold?",
+        "a": "[placeholder] The main hall at Jat Bhawan, Najafgarh seats about 500 guests, or about 800 standing. The dining area and the terrace can be used alongside the hall for larger functions; ask the office which spaces are free on your date."
+      },
+      "rate": {
+        "q": "How much does it cost to book the hall?",
+        "a": "[placeholder] The rate for the Jat Bhawan hall depends on the date, the time slot and the spaces you need. Send an enquiry from this page or call the office, and you will be told the exact rate and the advance needed to hold the date."
+      },
+      "booking": {
+        "q": "How do I book a date?",
+        "a": "Pick a free date on the calendar on this page and send an enquiry with your name, phone number and the event. The Jat Bhawan office in Najafgarh calls you back to confirm availability and the rate. A date is held only after the office confirms it."
+      },
+      "facilities": {
+        "q": "What facilities come with the hall?",
+        "a": "[placeholder] A booking at Jat Bhawan, Najafgarh includes the main hall, a kitchen, a dining area, rooms for the families, lifts, parking, power backup and drinking water. Tell the office what you need when you call, and they will say what is included."
+      },
+      "rules": {
+        "q": "What are the rules for functions at the hall?",
+        "a": "[placeholder] Alcohol and non-vegetarian food are not allowed anywhere on the Jat Bhawan premises. Music must stop by 10 pm, and the hall must be vacated by the agreed time. The full rules are shared when the office confirms your booking."
+      },
+      "where": {
+        "q": "Where is Jat Bhawan in Najafgarh?",
+        "a": "[placeholder] Jat Bhawan is at [address], Najafgarh, New Delhi 110043, near [landmark]. Guests coming from Dwarka, Uttam Nagar or the villages around Najafgarh can use Open in Google Maps on the contact page for directions, and the office can guide you by phone."
+      }
+    }
   },
   "Calendar": {
     "prev": "Previous month",
@@ -391,7 +445,8 @@
     "thanksBody": "Thank you. The office will contact you about {date} ({slot}).",
     "waText": "Namaste, I sent a hall booking enquiry for {date} ({slot}).",
     "another": "Send another enquiry",
-    "unavailable": "This date and slot is already booked. Please choose another."
+    "unavailable": "This date and slot is already booked. Please choose another.",
+    "error": "Could not send the enquiry. Please try again or call the office."
   },
   "Validation": {
     "required": "This field is required.",
@@ -408,7 +463,12 @@
     "date": "Please choose a date.",
     "datePast": "Please choose a future date.",
     "guests": "Enter the number of guests (1 to 2000).",
-    "message": "Message is too long."
+    "message": "Message is too long.",
+    "plan": "Choose a plan.",
+    "dob": "Enter a valid date.",
+    "fatherName": "Please enter the father's or husband's name (2 to 80 characters).",
+    "address": "Please enter your full address (5 to 300 characters).",
+    "village": "Please enter the village or area (2 to 80 characters)."
   },
   "About": {
     "title": "About Jat Bhawan",
@@ -547,5 +607,89 @@
     "call": "Call",
     "whatsapp": "WhatsApp",
     "hall": "Check a date"
+  },
+  "Membership": {
+    "title": "Membership",
+    "lead": "Become a member of Jat Bhawan, Najafgarh",
+    "plans": "Membership plans",
+    "lifetime": "Lifetime",
+    "months": "{count, plural, =12 {1 year} other {# months}}",
+    "fee": "Fee",
+    "apply": "Apply for membership",
+    "formTitle": "Application form",
+    "plan": "Plan",
+    "name": "Full name",
+    "nameHi": "Name in Hindi (optional)",
+    "father": "Father's / husband's name",
+    "gotra": "Gotra",
+    "village": "Village / area",
+    "dob": "Date of birth (optional)",
+    "address": "Address",
+    "phone": "Mobile number",
+    "email": "Email (optional)",
+    "proposer": "Proposed by (existing member, optional)",
+    "photo": "Your photo (JPG, PNG or WebP, up to 5 MB)",
+    "consent": "Show my name, village and photo in the public member list once approved.",
+    "declaration": "I confirm the details above are true.",
+    "submit": "Submit application",
+    "sentTitle": "Application received",
+    "sentBody": "Your application number is {no}. The committee will review it and the office will contact you on your mobile. Your member card is issued once it is approved.",
+    "photoError": "Please choose a JPG, PNG or WebP photo up to 5 MB.",
+    "uploading": "Uploading photo…",
+    "none": "Membership plans will be published soon.",
+    "payTitle": "Pay the fee by UPI",
+    "payHelp": "Scan the QR with any UPI app and pay {amount}, then enter the 12-digit UTR / reference number below.",
+    "payOffice": "Pay the fee of {amount} at the Bhawan office. Your application is approved after the fee is received.",
+    "free": "No fee",
+    "utr": "UTR / reference number",
+    "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
+    "qrLabel": "UPI QR code for the membership fee",
+    "upiPay": "Pay with a UPI app",
+    "error": "Could not send the application. Please try again or call the office.",
+    "membersLink": "Become a member",
+    "upiHint": "If your UPI app refuses, scan the QR code instead."
+  },
+  "Card": {
+    "title": "Member card",
+    "no": "Member no.",
+    "type": "Membership",
+    "validTill": "Valid till",
+    "lifetime": "Lifetime",
+    "expired": "Expired",
+    "father": "S/o / W/o",
+    "village": "Village",
+    "download": "Download card (PDF)",
+    "verify": "Scan to verify",
+    "notFound": "No member card has this code.",
+    "types": {
+      "life": "Life member",
+      "general": "General member",
+      "founder": "Founder member",
+      "honorary": "Honorary member"
+    }
+  },
+  "Verify": {
+    "title": "Verify",
+    "lead": "Check that a receipt or member card is genuine: enter its receipt number or card code.",
+    "code": "Receipt number or card code",
+    "placeholder": "e.g. JBN/2026-27/0001",
+    "check": "Check",
+    "notFound": "No record matches this number or code. Please check it again or contact the office.",
+    "validReceipt": "Valid receipt",
+    "voidReceipt": "This receipt has been cancelled",
+    "validCard": "Valid member card",
+    "expiredCard": "This membership has expired",
+    "receiptNo": "Receipt no.",
+    "date": "Date",
+    "fund": "Fund",
+    "name": "Name",
+    "amount": "Amount",
+    "viewCard": "View card"
+  },
+  "Invite": {
+    "when": "When",
+    "where": "Where",
+    "map": "Open in Google Maps",
+    "share": "Share on WhatsApp"
   }
 }
