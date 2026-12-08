@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { BrassRule } from "@/components/site/BrassRule";
 import { CommitteeList } from "@/components/people/CommitteeList";
 import { PageHeader } from "@/components/site/PageHeader";
-import { CORE_COMMITTEE } from "@/lib/committee";
+import { coreCommitteeWithPhotos } from "@/lib/committee-photos";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/committee">) {
@@ -16,7 +16,7 @@ export default async function CommitteePage() {
     <>
       <PageHeader path="/committee" title={t("title")} lead={t("lead")} scene="committee" />
       <div className="container-site pt-(--space-md)">
-        <CommitteeList list={CORE_COMMITTEE} />
+        <CommitteeList list={coreCommitteeWithPhotos()} />
         <section className="mt-(--section-gap-s)" aria-labelledby="past">
           <h2 id="past">{t("pastTitle")}</h2>
           <BrassRule align="start" className="mt-2" />
