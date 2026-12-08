@@ -18,9 +18,9 @@ export const SEED_TIERS: Tier[] = [
 export const SEED_TRUST: TrustSettings = {
   nameHi: "जाट भवन ट्रस्ट, नजफगढ़",
   nameEn: "Jat Bhawan Trust, Najafgarh",
-  regNo: "REG/XXXX/XXXX (placeholder)",
-  addressHi: "[पता: प्लेसहोल्डर], नजफगढ़, नई दिल्ली 110043",
-  addressEn: "[Address: placeholder], Najafgarh, New Delhi 110043",
+  regNo: "S/284/95",
+  addressHi: "जाट भवन, झाड़ौदा रोड, निकट अनाज मण्डी, नजफगढ़, नई दिल्ली - 110043",
+  addressEn: "Jat Bhawan, Jharoda Road, near Anaj Mandi, Najafgarh, New Delhi - 110043",
   has80g: false,
   receiptPrefix: "JBN",
   phone: "98XXXXXX00",

@@ -7,7 +7,7 @@ import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ContactValue } from "./ContactValue";
 import { MAPS_URL, pick, whatsappLink, type AppLocale } from "@/lib/format";
-import { indianE164 } from "@/lib/real";
+import { indianE164, real } from "@/lib/real";
 import { QuickBar } from "./QuickBar";
 import { SiteLogo } from "./SiteLogo";
 
@@ -29,6 +29,7 @@ export async function Footer() {
   // Phone quick bar: only with a real office number (never the seed placeholder).
   const tel = indianE164(trust.phone);
   const wa = indianE164(trust.whatsapp) ?? tel;
+  const regNo = real(trust.regNo)?.trim();
   return (
     <>
       <footer className="no-print mt-(--section-gap) bg-maroon text-ivory">
@@ -36,7 +37,10 @@ export async function Footer() {
           <address className="not-italic">
             <div className="flex items-center gap-(--space-sm)">
               <SiteLogo size={48} tone="ivory" />
-              <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
+              <div>
+                <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
+                {regNo && <p className="mt-1 text-sm text-ivory/80">{t("regNo")}: <span className="tabular-nums">{regNo}</span></p>}
+              </div>
             </div>
             <ul className="mt-(--space-lg) space-y-(--space-2xs) text-[1.02rem]">
               <li className="flex items-start gap-(--space-sm)">
