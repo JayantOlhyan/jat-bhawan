@@ -1,36 +1,132 @@
-import { useLocale, useTranslations } from "next-intl";
-import type { CommitteePost } from "@/lib/data/types";
-import { pick, type AppLocale } from "@/lib/format";
-import { Avatar } from "./Avatar";
-import { inScript } from "@/lib/translit";
+"use client";
 
-/** The committee as cards: ranks 1–3 large, the rest below. The list is fixed in code (src/lib/committee.ts). */
+import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LineIcon } from "@/components/ui/LineIcon";
+import type { CommitteePost } from "@/lib/data/types";
+import { pick, whatsappLink, type AppLocale } from "@/lib/format";
+import { indianE164 } from "@/lib/real";
+import { inScript } from "@/lib/translit";
+import { Avatar } from "./Avatar";
+
+/**
+ * The committee as cards (ranks 1–3 large, the rest below). Each card opens
+ * the person's profile: photo, post, name in both scripts and how to reach
+ * them. /committee#core-4 opens that profile directly (the home page links so).
+ * The list is fixed in code (src/lib/committee.ts).
+ */
 export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
   const t = useTranslations("Committee");
   const tc = useTranslations("Common");
   const locale = useLocale() as AppLocale;
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState<CommitteePost | null>(null);
   const [lead, rest] = [list.filter((c) => c.postRank <= 3), list.filter((c) => c.postRank > 3)];
 
+  const show = useCallback((c: CommitteePost) => {
+    setOpen(c);
+    if (!ref.current?.open) ref.current?.showModal();
+    history.replaceState(null, "", `#${c.id}`);
+  }, []);
+  // Every way out (✕, Esc, backdrop) comes through here and takes #core-N back out of the address.
+  const close = () => {
+    ref.current?.close();
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  };
+
+  // Open a profile named in the address (#core-4), now and when the hash changes.
+  useEffect(() => {
+    const fromHash = () => {
+      const c = list.find((x) => `#${x.id}` === window.location.hash);
+      if (c) show(c);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, [list, show]);
+
+  const nameOf = (c: CommitteePost) => inScript(pick(locale, c.nameHi || c.name, c.name), locale);
+
   const card = (c: CommitteePost, big: boolean) => {
-    const name = inScript(pick(locale, c.nameHi || c.name, c.name), locale);
+    const name = nameOf(c);
     return (
-      <li key={c.id} data-lift className={`card-raised flex items-start gap-(--space-md) p-(--space-md) ${big ? "border-t-4 border-t-maroon md:p-(--space-lg)" : ""}`}>
-        <Avatar name={name} photo={c.photo} size={big ? "lg" : "md"} fallback="portrait" />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</p>
-          <p className={`${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</p>
-          {c.fatherName && <p className="text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</p>}
-          {c.termLabel && <p className="text-[0.95rem] text-muted">{t("term", { term: c.termLabel })}</p>}
-          {c.phone && c.phonePublic && <a href={`tel:${c.phone}`} className="inline-flex min-h-11 items-center text-maroon">{c.phone}</a>}
-        </div>
+      <li key={c.id} data-lift className={`card-raised ${big ? "border-t-4 border-t-maroon" : ""}`}>
+        <button
+          type="button"
+          onClick={() => show(c)}
+          aria-haspopup="dialog"
+          aria-label={t("openProfile", { name })}
+          className={`flex w-full cursor-pointer items-start gap-(--space-md) rounded-[inherit] p-(--space-md) text-left ${big ? "md:p-(--space-lg)" : ""}`}
+        >
+          <Avatar name={name} photo={c.photo} size={big ? "lg" : "md"} fallback="portrait" />
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
+            <span className={`block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</span>
+            {c.fatherName && <span className="block text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</span>}
+            {c.termLabel && <span className="block text-[0.95rem] text-muted">{t("term", { term: c.termLabel })}</span>}
+            <span className="mt-1 block text-sm font-medium text-maroon underline decoration-brass-light underline-offset-4">{t("viewProfile")}</span>
+          </span>
+        </button>
       </li>
     );
   };
+
+  const name = open ? nameOf(open) : "";
+  const other = open ? (locale === "hi" ? open.name : open.nameHi) : undefined;
+  const tel = open?.phonePublic ? indianE164(open.phone) : undefined;
 
   return (
     <div className="space-y-(--space-lg)" data-testid="committee">
       <ul data-rise className="grid gap-(--space-md) md:grid-cols-3">{lead.map((c) => card(c, true))}</ul>
       <ul data-rise className="grid gap-(--space-md) sm:grid-cols-2 lg:grid-cols-3">{rest.map((c) => card(c, false))}</ul>
+
+      <dialog
+        ref={ref}
+        aria-labelledby="profile-name"
+        onClick={(e) => { if (e.target === e.currentTarget) close(); }}
+        onCancel={(e) => { e.preventDefault(); close(); }}
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-(--radius-card) border border-line bg-ivory p-0 text-ink shadow-xl backdrop:bg-ink/50"
+        data-testid="committee-profile"
+      >
+        {open && (
+          <div className="relative">
+            <button type="button" onClick={close} aria-label={tc("close")} className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center rounded-full bg-ivory/90 text-ink ring-1 ring-line hover:bg-sand">
+              <LineIcon name="close" className="size-5" />
+            </button>
+            <div className="flex justify-center border-b-4 border-maroon bg-sand px-(--space-lg) pt-(--space-xl) pb-(--space-lg)">
+              {open.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local committee photos of unknown size
+                <img src={open.photo} alt={t("photoOf", { name })} className="size-48 rounded-full object-cover ring-2 ring-brass" />
+              ) : (
+                <Avatar name={name} size="xl" fallback="portrait" />
+              )}
+            </div>
+            <div className="space-y-(--space-md) p-(--space-lg) text-center">
+              <div>
+                <p className="text-sm font-semibold text-maroon">{pick(locale, open.postHi, open.postEn)}</p>
+                <h2 id="profile-name" className="mt-1 text-[1.7rem] leading-tight">{name}</h2>
+                {other && other !== name && <p className="mt-1 text-ink-soft" lang={locale === "hi" ? "en" : "hi"}>{other}</p>}
+                <p className="mt-2 text-sm text-muted">{t("org")}</p>
+              </div>
+              {tel ? (
+                <div className="space-y-3">
+                  <p className="text-xl font-semibold tabular-nums">{open.phone}</p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <a href={`tel:${tel}`} className="btn btn-primary inline-flex items-center justify-center gap-2">
+                      <LineIcon name="phone" className="size-5" />{t("call")}
+                    </a>
+                    <a href={whatsappLink("", open.phone)} target="_blank" rel="noopener noreferrer" className="btn btn-outline inline-flex items-center justify-center gap-2">
+                      <LineIcon name="chat" className="size-5" />WhatsApp
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <p className="rounded-(--radius-card) border border-line bg-sand p-3 text-ink-soft">{t("noPhone")}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

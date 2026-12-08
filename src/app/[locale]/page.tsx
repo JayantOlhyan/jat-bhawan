@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { COMMITTEE_LEADERS } from "@/lib/committee";
+import { coreCommitteeWithPhotos } from "@/lib/committee-photos";
 import { getTranslations } from "next-intl/server";
 import { DonorTicker } from "@/components/donors/DonorTicker";
 import { Hero } from "@/components/home/Hero";
@@ -57,7 +58,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
     repos.tiers.list(),
     repos.trust.get(),
   ]);
-  const leaders = COMMITTEE_LEADERS;
+  const leaders = coreCommitteeWithPhotos().filter((c) => COMMITTEE_LEADERS.some((l) => l.id === c.id));
   const contactRows = [
     { icon: "pin", label: tf("address"), value: <ContactValue kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={tc("comingSoon")} /> },
     { icon: "phone", label: tf("phone"), value: <ContactValue kind="phone" value={trust.phone} comingSoon={tc("comingSoon")} linkClassName="no-underline hover:underline" /> },
@@ -118,7 +119,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           {leaders.map((c) => {
             const name = inScript(pick(locale, c.nameHi ?? c.name, c.name), locale);
             return (
-              <li key={c.id} data-lift className="card-raised flex items-center gap-(--space-md) p-(--space-md)">
+              <li key={c.id} data-lift className="card-raised">
+                <Link href={`/committee#${c.id}`} className="flex items-center gap-(--space-md) rounded-[inherit] p-(--space-md) text-ink no-underline">
                 <Avatar name={name} photo={c.photo} fallback="portrait" />
                 <span aria-hidden="true" className="h-14 w-px shrink-0 bg-line" />
                 <div className="min-w-0">
@@ -126,6 +128,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   <p className="text-lg font-semibold break-words">{name}</p>
                   {c.fatherName && <p className="text-sm text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</p>}
                 </div>
+                </Link>
               </li>
             );
           })}

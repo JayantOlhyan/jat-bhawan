@@ -13,10 +13,10 @@ export function Avatar({
 }: {
   name: string;
   photo?: string;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl";
   fallback?: "initials" | "portrait";
 }) {
-  const dim = size === "lg" ? "size-20 text-2xl" : "size-14 text-xl";
+  const dim = size === "xl" ? "size-40 text-5xl" : size === "lg" ? "size-20 text-2xl" : "size-14 text-xl";
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element -- photos are optional client uploads; next/image needs known sizes
     return <img src={photo} alt="" className={`${dim} shrink-0 rounded-full object-cover ring-1 ring-brass`} />;
