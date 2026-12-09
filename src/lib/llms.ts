@@ -11,6 +11,7 @@ const keyOf = (p: string): SeoKey => (p === "" ? "home" : (p.slice(1) as SeoKey)
 /** "[placeholder]" text is shown on the demo site but never handed to AI tools as fact. */
 const clean = (s: string) => s.replace(/^\[(placeholder|प्लेसहोल्डर)\]\s*/i, "");
 const isPlaceholder = (s: string) => /placeholder|प्लेसहोल्डर|XXXX|example\.org/i.test(s);
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** llms.txt: what the site is, and every public page with a one-line description (both languages). */
 export function llmsTxt(): string {
@@ -45,6 +46,11 @@ export async function llmsFullTxt(): Promise<string> {
   const facts = [
     `${en.Meta.siteName} is a community building (bhawan) in Najafgarh, New Delhi, India, run by the ${trust.nameEn}.`,
     `The Bhawan hall is a marriage hall and community hall in Najafgarh, South West Delhi; it can be booked for weddings, engagements, bhaat ceremonies, birthdays, meetings and other community events.`,
+    !isPlaceholder(en.Home.historyBody) && en.Home.historyBody,
+    !isPlaceholder(en.Hall.capacityValue) && `Halls: ${en.Hall.capacityValue}.`,
+    `Guest rooms: ${en.Hall.rooms.join("; ")}. ${en.Hall.roomsRate}`,
+    `Hall bookings are free of charge ${lowerFirst(en.Hall.freeUseValue)}. ${en.Hall.priorityValue}.`,
+    !isPlaceholder(en.Hall.rulesValue) && `Rules on the premises: ${en.Hall.rulesValue}`,
     `Hall availability is shown on a live calendar at ${base}/en/hall, where visitors can send a booking enquiry; the office calls back to confirm the date and the rate.`,
     `Donations to the Bhawan can be made online at ${base}/en/donate, and every donation is recorded with a receipt.`,
     `Donors can choose to show their name and amount, hide the amount, or donate anonymously.`,

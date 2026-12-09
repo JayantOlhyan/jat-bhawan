@@ -99,6 +99,9 @@ export const ALL_PHOTOS: Photo[] = PHOTO_SECTIONS.flatMap((s) => s.photos);
 /** The hall page shows these; the rest are on /gallery. */
 export const HALL_PREVIEW = ["hall-seating", "hall-floor", "room-twin", "lobby-lifts", "terrace", "entrance"];
 
+/** The hall page's "Guest rooms" section shows these, in this order. */
+export const ROOMS_PREVIEW = ["room-twin", "room-bed", "room-bath", "room-single", "room-washbasin", "corridor-rooms"];
+
 export const photoSrc = (id: string) => `/photos/${id}.webp`;
 
 export function photoById(id: string): Photo {

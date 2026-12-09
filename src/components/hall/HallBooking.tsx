@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { EVENT_TYPES } from "@/lib/events";
+import { EVENT_TYPES, ROOMS_EVENT } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
@@ -16,6 +16,7 @@ import type { PublicBookingDay } from "@/lib/data/repos";
 import type { BookingSlot } from "@/lib/data/types";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
+import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
 import { HallCalendar } from "./HallCalendar";
 
 const EVENTS = EVENT_TYPES;
@@ -58,6 +59,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
     register,
     handleSubmit,
     setValue,
+    getValues,
     control,
     reset,
     formState: { errors, isSubmitting },
@@ -68,9 +70,23 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   });
   const date = useWatch({ control, name: "date" });
   const slot = useWatch({ control, name: "slot" });
+  // A guest-room enquiry has no hall slot, and a booked hall does not make the rooms unavailable.
+  const forRooms = useWatch({ control, name: "eventType" }) === ROOMS_EVENT;
   const dayEntries = entries.filter((e) => e.date === date);
-  const unavailable = !!date && slotTaken(dayEntries, slot);
-  const [done, setDone] = useState<{ date: string; slot: BookingSlot } | null>(null);
+  const unavailable = !forRooms && !!date && slotTaken(dayEntries, slot);
+  const [done, setDone] = useState<{ date: string; slot: BookingSlot; rooms: boolean } | null>(null);
+
+  // "Enquire about rooms" / "Enquire about the rent" buttons elsewhere on the page (EnquireLink).
+  useEffect(() => {
+    const onEnquire = (e: Event) => {
+      const want = (e as CustomEvent<EnquireDetail>).detail?.eventType;
+      setDone(null);
+      if (want) setValue("eventType", want);
+      else if (getValues("eventType") === ROOMS_EVENT) setValue("eventType", "wedding");
+    };
+    window.addEventListener(ENQUIRE_EVENT, onEnquire);
+    return () => window.removeEventListener(ENQUIRE_EVENT, onEnquire);
+  }, [setValue, getValues]);
   const [failed, setFailed] = useState<string | null>(null);
   const bot = useFormGuard();
   const err = (k?: string) => (k ? tv(k as Parameters<typeof tv>[0]) : undefined);
@@ -93,7 +109,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
       setFailed(e instanceof RpcError && e.status === 429 ? tCommon("rateLimited") : t("error"));
       return;
     }
-    setDone({ date: v.date, slot: v.slot });
+    setDone({ date: v.date, slot: v.slot, rooms: v.eventType === ROOMS_EVENT });
     track("hall_enquiry", { event_type: v.eventType, slot: v.slot });
   };
 
@@ -124,13 +140,22 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
         {done ? (
           <div className="rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="enquiry-done">
             <h3 className="font-heading text-2xl font-normal text-maroon">{t("thanksTitle")}</h3>
-            <p className="mt-3 text-lg">{t("thanksBody", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) })}</p>
+            <p className="mt-3 text-lg">
+              {done.rooms
+                ? t("thanksRooms", { date: formatDay(locale, done.date) })
+                : t("thanksBody", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) })}
+            </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <a
                 className="btn btn-primary"
                 target="_blank"
                 rel="noopener noreferrer"
-                href={whatsappLink(t("waText", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) }), officePhone)}
+                href={whatsappLink(
+                  done.rooms
+                    ? t("waTextRooms", { date: formatDay(locale, done.date) })
+                    : t("waText", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) }),
+                  officePhone,
+                )}
               >
                 {tCommon("whatsapp")}
               </a>
@@ -153,13 +178,15 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               <Field label={t("date")} error={err(errors.date?.message)} required>
                 {(p) => <input {...p} {...register("date")} type="date" min={today ?? undefined} className="field" />}
               </Field>
-              <Field label={t("slot")} error={undefined} required>
-                {(p) => (
-                  <select {...p} {...register("slot")} className="field">
-                    {SLOTS.map((s) => <option key={s} value={s}>{tc(`slots.${s}`)}</option>)}
-                  </select>
-                )}
-              </Field>
+              {!forRooms && (
+                <Field label={t("slot")} error={undefined} required>
+                  {(p) => (
+                    <select {...p} {...register("slot")} className="field">
+                      {SLOTS.map((s) => <option key={s} value={s}>{tc(`slots.${s}`)}</option>)}
+                    </select>
+                  )}
+                </Field>
+              )}
             </div>
             {unavailable && (
               <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">{t("unavailable")}</p>
