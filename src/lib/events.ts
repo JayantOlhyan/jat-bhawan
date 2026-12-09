@@ -3,16 +3,18 @@
  * label, so an enquiry made on the Hindi page and one made on the English page
  * read the same in the admin and in reports. Labels live in messages
  * (Enquiry.events.<key>); the English ones are repeated here for the
- * English-only admin.
+ * English-only admin. "rooms" is an enquiry for the guest rooms, not the hall:
+ * it never marks the hall calendar (ROOMS_EVENT).
  */
-export const EVENT_TYPES = ["wedding", "engagement", "bhaat", "birthday", "meeting", "other"] as const;
+export const EVENT_TYPES = ["wedding", "engagement", "bhaat", "birthday", "meeting", "rooms", "other"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
+export const ROOMS_EVENT: EventType = "rooms";
 
 export const EVENT_LABEL_EN: Record<EventType, string> = {
-  wedding: "Wedding", engagement: "Engagement", bhaat: "Bhaat ceremony", birthday: "Birthday", meeting: "Community meeting", other: "Other",
+  wedding: "Wedding", engagement: "Engagement", bhaat: "Bhaat ceremony", birthday: "Birthday", meeting: "Community meeting", rooms: "Guest rooms", other: "Other",
 };
 const EVENT_LABEL_HI: Record<EventType, string> = {
-  wedding: "विवाह", engagement: "सगाई", bhaat: "भात", birthday: "जन्मदिन", meeting: "सामाजिक बैठक", other: "अन्य",
+  wedding: "विवाह", engagement: "सगाई", bhaat: "भात", birthday: "जन्मदिन", meeting: "सामाजिक बैठक", rooms: "ठहरने के लिए कमरे", other: "अन्य",
 };
 
 const BY_TEXT = new Map<string, EventType>(

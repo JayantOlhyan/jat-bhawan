@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { EnquireLink } from "@/components/hall/EnquireLink";
 import { HallBooking } from "@/components/hall/HallBooking";
 import { BrassRule } from "@/components/site/BrassRule";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -8,6 +9,7 @@ import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
 import { Link } from "@/i18n/navigation";
 import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
+import { ROOMS_PREVIEW } from "@/lib/photos";
 import { venueSchema } from "@/lib/schema";
 import { JsonLd } from "@/components/site/JsonLd";
 
@@ -24,15 +26,21 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
   const tg = await getTranslations("Gallery");
   const repos = getServerRepos();
   const [trust, photos] = await Promise.all([repos.trust.get(), repos.photos.listPublic()]);
-  // Admin → Photos: "Show on the hall page".
-  const gallery = photos.filter((p) => p.onHallPage).map((p): GalleryItem => {
+  const toItem = (p: (typeof photos)[number]): GalleryItem => {
     const caption = tg.has(`photos.${p.id}`) ? tg(`photos.${p.id}`) : "";
     return { id: p.id, src: p.src, width: p.width, height: p.height, focus: p.focus, alt: caption, caption };
-  });
+  };
+  // Admin → Photos: "Show on the hall page".
+  const gallery = photos.filter((p) => p.onHallPage).map(toItem);
+  // The guest rooms' own photos (a photo hidden in Admin → Photos drops out).
+  const roomPhotos = ROOMS_PREVIEW.flatMap((id) => photos.filter((p) => p.id === id)).map(toItem);
+  const roomFeatures = t.raw("rooms") as string[];
   const labels = { close: tc("close"), previous: tc("previous"), next: tc("next"), of: tc.raw("photoOf") as string };
   const details = [
     ["capacity", "capacityValue"],
     ["facilities", "facilitiesValue"],
+    ["priority", "priorityValue"],
+    ["freeUse", "freeUseValue"],
     ["rules", "rulesValue"],
     ["rate", "rateValue"],
   ] as const;
@@ -52,7 +60,12 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
             {details.map(([k, v]) => (
               <div key={k} className="grid gap-(--space-2xs) py-(--space-md) sm:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] sm:gap-(--space-lg)">
                 <dt className="font-semibold text-maroon">{t(k)}</dt>
-                <dd className="text-ink-soft"><PlaceholderText text={t(v)} /></dd>
+                <dd className="text-ink-soft">
+                  <PlaceholderText text={t(v)} />
+                  {k === "rate" && (
+                    <EnquireLink className="btn btn-quiet mt-(--space-sm) flex w-fit">{t("rateEnquire")}</EnquireLink>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
@@ -71,6 +84,27 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
           </div>
         </section>
       </div>
+      {/* Guest rooms: what every room has, the enquiry button (rent on enquiry), the room photos. */}
+      <section aria-labelledby="rooms" className="container-site pt-(--space-2xl)">
+        <h2 id="rooms">{t("roomsTitle")}</h2>
+        <BrassRule align="start" className="mt-(--space-sm)" />
+        <p className="lead mt-(--space-sm)">{t("roomsLead")}</p>
+        <div className="mt-(--space-lg) grid gap-(--space-xl) lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
+          <div className="min-w-0">
+            <ul className="ledger-rows card-raised px-(--space-lg)">
+              {roomFeatures.map((f) => (
+                <li key={f} className="flex items-baseline gap-(--space-sm) py-(--space-md) text-lg">
+                  <span aria-hidden="true" className="size-2 shrink-0 translate-y-[-0.15em] rounded-full bg-brass" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-(--space-md) text-ink-soft">{t("roomsRate")}</p>
+            <EnquireLink eventType="rooms" className="btn btn-primary mt-(--space-sm)">{t("roomsEnquire")}</EnquireLink>
+          </div>
+          <PhotoGallery id="rooms-gallery" title={t("roomsGalleryTitle")} headingLevel={3} items={roomPhotos} labels={labels} className="min-w-0 lg:mt-0" />
+        </div>
+      </section>
       {/* Plain, always-visible text (no accordion): each answer stands on its own, so search
           and AI tools can quote it. No FAQPage schema: Google retired FAQ rich results in 2026. */}
       <section aria-labelledby="faq" className="container-site pt-(--space-2xl)">

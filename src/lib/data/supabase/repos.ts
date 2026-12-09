@@ -1,6 +1,7 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
+import { ROOMS_EVENT } from "../../events";
 import { fyLabel, istDateKey, istParts } from "../../fy";
 import { invitationInputSchema, isInviteSlug } from "../../invitations";
 import { assertPaise } from "../../money";
@@ -453,8 +454,10 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
 
     bookings: {
       async publicCalendar(from, to) {
+        // A guest-room booking never marks the hall as taken.
         return check(
-          await db.from("bookings").select("date, slot, status").in("status", ["confirmed", "tentative"]).gte("date", from).lte("date", to),
+          await db.from("bookings").select("date, slot, status").in("status", ["confirmed", "tentative"])
+            .neq("event_type", ROOMS_EVENT).gte("date", from).lte("date", to),
         ).map((r: Row) => ({ date: r.date, slot: r.slot, status: r.status }));
       },
       async createEnquiry(input) {

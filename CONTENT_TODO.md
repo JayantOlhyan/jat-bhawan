@@ -48,9 +48,9 @@ When a sample is replaced, delete the `.sample.webp` file too (the real photo wi
 | Existing hall bookings | `SEED_BOOKINGS` (15 sample + 6 enquiries) | date, slot, name, mobile, event, status |
 
 ## Text marked `[placeholder]` / `[प्लेसहोल्डर]` in `messages/hi.json` and `messages/en.json`
-- `Home.historyBody`: the short history of the Bhawan (Hindi first; we'll translate).
-- `About.*`: introduction, aims, trust description.
-- `Hall.capacityValue`, `facilitiesValue`, `rulesValue`, `rateValue`: capacity, facilities, rules, rates by slot/season.
+- ~~`Home.historyBody`~~ **Done (9 Dec 2026):** foundation stone 5 June 2014, inauguration 13 December 2026, built only from the Samaj's donations, no government help.
+- `About.*`: **lead and aims done** (nation first, Samaj priority, free hall for Samaj meetings, nation-building/student education, Army personnel). Still needed: `About.trustBody` (who runs the Bhawan and how the committee is chosen).
+- ~~`Hall.*`~~ **Done:** two halls of 400 (ground floor + basement), 24 AC rooms (double bed, attached western bathroom, geyser), rules (+ no arms/ammunition, no firecrackers). Rent for halls and rooms is deliberately not shown: the page has enquiry buttons instead (rooms ≈ ₹1,100–1,500, office only). Not confirmed, so left out of Facilities: kitchen, dining area, parking, power backup.
 - `Contact.hoursValue`
 - `Privacy.*`: needs the grievance officer's name/phone/email and a review by the trust (DPDP Act 2023).
 - `Terms.*`, `Refund.*`: confirm the refund window and hall cancellation rules.
