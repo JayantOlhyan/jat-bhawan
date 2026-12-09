@@ -36,7 +36,7 @@ export async function Footer() {
         <div className="container-site grid gap-(--space-xl) pt-(--space-2xl) pb-(--space-xl) lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)] lg:gap-(--gap-columns)">
           <address className="not-italic">
             <div className="flex items-center gap-(--space-sm)">
-              <SiteLogo size={48} tone="ivory" />
+              <SiteLogo size={56} tone="ivory" />
               <div>
                 <p className="font-heading text-[clamp(1.4rem,1.2vw+1rem,2rem)] leading-tight">{pick(locale, trust.nameHi, trust.nameEn)}</p>
                 {regNo && <p className="mt-1 text-sm text-ivory/80">{t("regNo")}: <span className="tabular-nums">{regNo}</span></p>}

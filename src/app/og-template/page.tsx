@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- a fixed 1200 × 630 canvas for a screenshot; plain <img> loads every layer eagerly at its exact size. */
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { EMBLEM_SRC } from "@/components/site/SiteLogo";
 import { brand, JHAROKHA_ARCH, JHAROKHA_INNER, JHAROKHA_MASK_STYLE } from "@/lib/brand";
 
 /**
@@ -36,6 +37,7 @@ export default async function OgTemplate() {
       <img src={brand.heroBg} alt="" className="absolute inset-0 size-full object-cover object-[75%_50%]" />
 
       <div className="absolute left-[84px] top-1/2 flex -translate-y-1/2 flex-col gap-[30px]">
+        <img src={EMBLEM_SRC.black} alt="" width={168} height={168} className="size-[168px]" />
         <Rule />
         <div>
           <p lang="hi" className="font-heading text-[66px] leading-[1.25] text-maroon">{hi("siteName")}</p>

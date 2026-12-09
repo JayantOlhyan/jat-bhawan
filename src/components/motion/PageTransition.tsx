@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { LOGO_LETTER } from "@/components/site/SiteLogo";
+import { EMBLEM_SRC } from "@/components/site/SiteLogo";
 
-/** How long the logo takes to draw itself; the next page is shown only after this. */
+/** How long the emblem takes to turn into place; the next page is shown only after this. */
 const DRAW_MS = 500;
 /** The cover lifts this fast once the logo is drawn and the next page is ready. */
 const LIFT_MS = 180;
@@ -14,8 +14,8 @@ const GIVE_UP_MS = 10_000;
 type Phase = "idle" | "drawing" | "lifting";
 
 /**
- * Between pages: an ivory cover on which the logo draws itself in one line (outer ring, inner
- * ring, the letter, then the fill) in 0.5s. The next page loads behind it in the meantime, and the
+ * Between pages: an ivory cover on which the emblem's gear turns into place as it fades in, in
+ * 0.5s (the header already loaded the same SVG, so it is in the cache). The next page loads behind it in the meantime, and the
  * cover lifts only when the drawing is done and that page is ready, so a slow load is never seen
  * half-painted. Taps on in-site links are caught here (capture phase, before next/link), so every
  * link on the site gets it without changes. Skipped for new-tab/modified clicks, downloads, other
@@ -94,26 +94,8 @@ export function PageTransition() {
       aria-hidden="true"
       className={`page-transition fixed inset-0 z-[1000] flex items-center justify-center bg-ivory ${phase === "lifting" ? "page-transition-lift" : ""}`}
     >
-      <svg viewBox="0 0 120 120" className="page-transition-logo size-28 sm:size-32" fill="none">
-        {/* SiteLogo's proportions: disc r48, an ivory gap, then the brass ring. Each drawn as one line. */}
-        <circle className="pt-ring" cx="60" cy="60" r="54.5" stroke="var(--color-brass)" strokeWidth="4.4" pathLength="1" />
-        <circle className="pt-disc" cx="60" cy="60" r="48" stroke="var(--color-maroon)" strokeWidth="3" pathLength="1" />
-        <circle className="pt-fill" cx="60" cy="60" r="48" fill="var(--color-maroon)" />
-        <text
-          lang="hi"
-          className="pt-letter"
-          x="60"
-          y="63"
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontFamily="var(--font-heading)"
-          fontSize="46"
-          stroke="var(--color-ivory)"
-          strokeWidth="1.2"
-        >
-          {LOGO_LETTER}
-        </text>
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the cached header emblem, shown at once */}
+      <img src={EMBLEM_SRC.black} alt="" className="page-transition-logo size-28 sm:size-32" />
     </div>
   );
 }

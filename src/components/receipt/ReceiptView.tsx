@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteLogo } from "@/components/site/SiteLogo";
 import { useEffect, useState } from "react";
 import { getRepos } from "@/lib/data";
 import type { Donation, Fund, TrustSettings } from "@/lib/data/types";
@@ -97,6 +98,7 @@ export function ReceiptView({
         </div>
 
         <header className="relative border-b-2 border-maroon pb-(--space-md) text-center">
+          <SiteLogo size={64} className="mx-auto mb-(--space-xs)" />
           <p className="font-heading text-2xl text-maroon">{pick(locale, trust.nameHi, trust.nameEn)}</p>
           <p className="mt-(--space-2xs) text-[0.9rem] text-ink-soft">{pick(locale, trust.addressHi, trust.addressEn)}</p>
           <p className="text-[0.9rem] text-ink-soft">

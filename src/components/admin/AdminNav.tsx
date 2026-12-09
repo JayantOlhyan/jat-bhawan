@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteLogo } from "@/components/site/SiteLogo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -34,7 +35,7 @@ export function AdminNav({ email }: { email: string }) {
       {/* Phones: title and actions on one row, the sections as a single swipeable row under them.
           ≥ 1024px: everything on one wrapping row. */}
       <div className="container-site flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-1 py-2">
-        <span className="mr-auto font-serif text-lg lg:mr-4">Jat Bhawan admin</span>
+        <span className="mr-auto flex items-center gap-2 font-serif text-lg lg:mr-4"><SiteLogo size={32} />Jat Bhawan admin</span>
         <nav
           ref={navRef}
           aria-label="Admin"
