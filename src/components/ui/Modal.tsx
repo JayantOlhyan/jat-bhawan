@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-/** Native <dialog> modal (focus trap, Esc, inert background). */
+/**
+ * Native <dialog> modal (focus trap, Esc, inert background). Every way out (✕, Esc) calls
+ * onClose and the dialog closes when `open` turns false, so the owner decides how it leaves.
+ */
 export function Modal({
   open,
   title,
@@ -30,7 +33,14 @@ export function Modal({
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      // Only when the browser closed it by itself (a repeated Esc); our own close has open === false.
+      onClose={() => {
+        if (open) onClose();
+      }}
       className={`m-auto max-h-[90dvh] overflow-y-auto rounded-(--radius-card) border border-brass bg-surface p-0 text-ink `}
       style={{ width: `min(${wide ? "44rem" : "30rem"}, calc(100vw - 2rem))` }}
     >

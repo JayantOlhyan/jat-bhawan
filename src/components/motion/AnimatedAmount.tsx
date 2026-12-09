@@ -48,9 +48,3 @@ export function AnimatedAmount({ paise, className = "" }: { paise: number; class
 function setText(el: HTMLElement, text: string) {
   if (el.firstChild) el.firstChild.nodeValue = text;
 }
-
-/** Press feedback for a chip or button: 0.96 → 1 with a small overshoot. Skipped under reduced motion. */
-export function press(el: Element) {
-  if (window.matchMedia(MQ.reduce).matches) return;
-  gsap.fromTo(el, { scale: 0.96 }, { scale: 1, duration: DUR.short, ease: EASE.celebrate, clearProps: "transform" });
-}
