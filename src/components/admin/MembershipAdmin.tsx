@@ -5,6 +5,7 @@ import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { MembershipApplication, MembershipPlan, MemberType } from "@/lib/data/types";
 import { formatINR } from "@/lib/money";
+import { MemberMessages } from "./MessagesLog";
 
 const TYPES: Record<MemberType, string> = { general: "General", life: "Life", founder: "Founder", honorary: "Honorary" };
 const STATUS_STYLE: Record<MembershipApplication["status"], string> = {
@@ -69,7 +70,7 @@ function Application({ app: a, plan, setFlash }: { app: MembershipApplication; p
     setBusy(true);
     try {
       const m = await getRepos().membership.approve(a.id, "");
-      setFlash({ kind: "ok", text: `${m.name} is now member ${m.memberNo}. Card: /hi/card/${m.cardCode}` });
+      setFlash({ kind: "ok", text: `${m.name} is now member ${m.memberNo}. Their number and card are being sent to ${a.mobile}. Card: /hi/card/${m.cardCode}` });
     } catch (e) {
       setFlash({ kind: "bad", text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -116,6 +117,12 @@ function Application({ app: a, plan, setFlash }: { app: MembershipApplication; p
       ) : (
         <button type="button" className="btn btn-quiet min-h-9 px-2" onClick={showPhoto}>Show photo</button>
       ))}
+      {a.status === "approved" && a.memberId && (
+        <details className="pt-1">
+          <summary className="cursor-pointer font-medium">Member number and card message</summary>
+          <div className="pt-2"><MemberMessages memberId={a.memberId} /></div>
+        </details>
+      )}
       {a.status === "pending_approval" && (
         <div className="flex flex-wrap items-end gap-2 pt-1">
           <button type="button" className="btn btn-primary min-h-10" disabled={busy} onClick={approve}>Approve</button>

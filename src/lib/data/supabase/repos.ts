@@ -148,7 +148,7 @@ const toInvitation = (r: Row): Invitation => ({
 });
 
 const toMessage = (r: Row): OutgoingMessage => ({
-  id: r.id, kind: r.kind, donationId: undef(r.donation_id), bookingId: undef(r.booking_id), channel: r.channel,
+  id: r.id, kind: r.kind, donationId: undef(r.donation_id), bookingId: undef(r.booking_id), memberId: undef(r.member_id), channel: r.channel,
   toNumber: r.to_number, status: r.status, providerRef: undef(r.provider_ref), error: undef(r.error),
   createdAt: new Date(r.created_at).toISOString(),
 });
@@ -666,6 +666,9 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       },
       async reject(id, actor, reason) {
         return toApplication(check(await db.rpc("reject_application", { p_id: id, p_actor: actor, p_reason: reason }).single()) as Row);
+      },
+      async messages(memberId) {
+        return check(await db.from("notifications").select("*").eq("member_id", memberId).order("created_at", { ascending: false })).map(toMessage);
       },
       async pendingCount() {
         const { count, error } = await db.from("membership_applications").select("id", { count: "exact", head: true }).eq("status", "pending_approval");

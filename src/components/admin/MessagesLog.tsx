@@ -57,3 +57,38 @@ export function DonationMessages({ donationId }: { donationId: string }) {
     </div>
   );
 }
+
+/** Approval messages (member number + card) for one member, with "Send card now". */
+export function MemberMessages({ memberId }: { memberId: string }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const list = useLiveQuery<OutgoingMessage[] | null>((r) => r.membership.messages(memberId), [memberId, tick], ["membership"], null);
+
+  const send = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const res = await fetch(`/api/admin/members/${memberId}/send-card`, { method: "POST" });
+      const json = (await res.json()) as { sent: boolean; channel?: string; reason?: string };
+      setNote(json.sent ? `Sent by ${json.channel === "whatsapp" ? "WhatsApp" : "SMS"}.` : `Not sent: ${json.reason ?? "unknown error"}.`);
+    } finally {
+      setBusy(false);
+      setTick((n) => n + 1);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      {!list ? (
+        <p className="text-ink-soft">Loading…</p>
+      ) : list.length === 0 ? (
+        <p className="text-ink-soft">No card message has been sent to this member yet.</p>
+      ) : (
+        <ul>{list.map((m) => <MessageRow key={m.id} m={m} />)}</ul>
+      )}
+      {note && <p role="status" className="font-medium">{note}</p>}
+      <button type="button" className="btn btn-outline min-h-10" onClick={send} disabled={busy}>{busy ? "Sending…" : "Send card now"}</button>
+    </div>
+  );
+}

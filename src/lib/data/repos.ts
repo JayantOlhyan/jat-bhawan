@@ -293,6 +293,8 @@ export interface MembershipRepo {
   approve(id: string, actor: string): Promise<Member>;
   reject(id: string, actor: string, reason: string): Promise<MembershipApplication>;
   pendingCount(): Promise<number>;
+  /** Approval messages (member number + card) sent to one member, newest first. */
+  messages(memberId: string): Promise<OutgoingMessage[]>;
   /** Public: the card/verify view by card code, or null. */
   card(code: string): Promise<MemberCard | null>;
 }

@@ -243,9 +243,10 @@ export type NotificationStatus = "sent" | "failed" | "skipped";
 
 export interface OutgoingMessage {
   id: string;
-  kind: "receipt" | "booking_confirmed";
+  kind: "receipt" | "booking_confirmed" | "member_approved";
   donationId?: string;
   bookingId?: string;
+  memberId?: string;
   channel: NotificationChannel;
   toNumber: string;
   status: NotificationStatus;
