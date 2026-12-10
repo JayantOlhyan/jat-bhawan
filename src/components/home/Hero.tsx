@@ -52,7 +52,8 @@ export async function Hero() {
           <div data-hero-mid className="hero-plane">
             {heroBuilding ? (
               <div className="absolute left-[43%] top-[15%] h-[79%] w-[56%]">
-                <Image src={heroBuilding} alt={t("buildingAlt")} fill preload sizes="(min-width: 1024px) 56vw, 95vw" className="object-contain object-bottom" />
+                {/* The phone LCP: high priority so it loads alongside the fonts instead of after them (a preload link alone is fetched at low priority). On phones it shows at about 75vw. */}
+                <Image src={heroBuilding} alt={t("buildingAlt")} fill fetchPriority="high" loading="eager" sizes="(min-width: 1024px) 56vw, 75vw" className="object-contain object-bottom" />
               </div>
             ) : (
               <div data-hero-frame className="absolute left-[60%] top-[20%] h-[70%] w-[26%]">
@@ -61,7 +62,7 @@ export async function Hero() {
                 </svg>
                 {/* The real photo of the front, cut to the inner arch (the mask stretches with the box; the photo keeps its shape). */}
                 <div className="absolute inset-0" style={JHAROKHA_MASK_STYLE}>
-                  <Image src={brand.heroPhoto} alt={t("buildingAlt")} fill preload sizes="(min-width: 1024px) 26vw, 50vw" className="object-cover object-[50%_35%]" />
+                  <Image src={brand.heroPhoto} alt={t("buildingAlt")} fill fetchPriority="high" loading="eager" sizes="(min-width: 1024px) 26vw, 50vw" className="object-cover object-[50%_35%]" />
                 </div>
                 <svg aria-hidden="true" viewBox="0 0 100 150" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
                   <path d={ARCH} transform={JHAROKHA_INNER} fill="none" stroke="var(--color-brass)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
