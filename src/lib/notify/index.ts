@@ -20,11 +20,14 @@ export function siteUrl(): string {
 
 export const receiptPageUrl = (id: string, locale: "hi" | "en" = "hi") => `${siteUrl()}/${locale}/receipt/${id}`;
 export const receiptPdfUrl = (id: string, locale: "hi" | "en" = "hi") => `${siteUrl()}/api/receipts/${id}/pdf?lang=${locale}`;
+export const cardPageUrl = (code: string, locale: "hi" | "en" = "hi") => `${siteUrl()}/${locale}/card/${code}`;
+export const cardPdfUrl = (code: string, locale: "hi" | "en" = "hi") => `${siteUrl()}/api/card/${code}/pdf?lang=${locale}`;
 
 type Log = {
-  kind: "receipt" | "booking_confirmed";
+  kind: "receipt" | "booking_confirmed" | "member_approved";
   donation_id?: string;
   booking_id?: string;
+  member_id?: string;
   channel: NotificationChannel;
   to_number: string;
   status: NotificationStatus;
@@ -48,7 +51,7 @@ export interface DeliveryOutcome {
 
 /** WhatsApp, then SMS. Logs each attempt; never throws. */
 async function deliver(
-  base: Pick<Log, "kind" | "donation_id" | "booking_id">,
+  base: Pick<Log, "kind" | "donation_id" | "booking_id" | "member_id">,
   to: string,
   whatsapp: (() => Promise<SendResult>) | null,
   sms: (() => Promise<SendResult>) | null,
@@ -135,6 +138,55 @@ export async function sendBookingConfirmed(bookingId: string): Promise<DeliveryO
     );
   } catch (e) {
     console.error("sendBookingConfirmed failed:", e);
+    return { sent: false, reason: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Tells a newly approved member their member number and sends their card:
+ * WhatsApp with the card PDF attached, else SMS with the card link.
+ * `onlyIfUnsent`: skip when it was already delivered (approving is idempotent,
+ * so a second approve click must not message them twice).
+ */
+export async function sendMemberApproved(memberId: string, opts: { onlyIfUnsent?: boolean } = {}): Promise<DeliveryOutcome> {
+  try {
+    const db = serviceClient();
+    if (opts.onlyIfUnsent) {
+      const { count } = await db
+        .from("notifications").select("id", { count: "exact", head: true })
+        .eq("member_id", memberId).eq("kind", "member_approved").eq("status", "sent");
+      if (count) return { sent: true, reason: "already sent" };
+    }
+    const { data: m, error } = await db.from("members").select("id, name, phone, member_no, card_code").eq("id", memberId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!m || !m.member_no || !m.card_code) return { sent: false, reason: "no member number issued" };
+    const trust = await createSupabaseRepos().trust.get();
+
+    const memberNo: string = m.member_no;
+    const link = cardPageUrl(m.card_code);
+    const mobile: string = (m.phone ?? "").trim();
+    const waTemplate = process.env.WHATSAPP_MEMBER_TEMPLATE;
+    const smsTemplate = process.env.MSG91_MEMBER_TEMPLATE_ID;
+
+    return await deliver(
+      { kind: "member_approved", member_id: m.id },
+      mobile,
+      whatsappConfigured() && waTemplate
+        ? () =>
+            sendWhatsApp(mobile, {
+              name: waTemplate,
+              language: process.env.WHATSAPP_TEMPLATE_LANG || "hi",
+              document: { link: cardPdfUrl(m.card_code), filename: `Member-card-${memberNo}.pdf` },
+              // Template body: {{1}} name, {{2}} member no., {{3}} trust name, {{4}} card link
+              body: [m.name, memberNo, trust.nameHi, link],
+            })
+        : null,
+      smsConfigured() && smsTemplate
+        ? () => sendSms(mobile, smsTemplate, { name: String(m.name).slice(0, 30), member: memberNo, link })
+        : null,
+    );
+  } catch (e) {
+    console.error("sendMemberApproved failed:", e);
     return { sent: false, reason: e instanceof Error ? e.message : String(e) };
   }
 }

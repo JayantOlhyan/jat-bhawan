@@ -90,6 +90,7 @@ export const RPC_METHODS = {
   "membership.approve": "admin",
   "membership.reject": "admin",
   "membership.pendingCount": "admin",
+  "membership.messages": "admin",
 
   // Public pages read invitations on the server (getServerRepos), so nothing here is public.
   "invitations.list": "admin",

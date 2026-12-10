@@ -8,8 +8,8 @@ import { judgeFormGuard } from "@/lib/abuse/form-guard";
 import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
 import { callRepo, isRpcMethod, parsePublicArgs, REVALIDATES_SITE, RPC_METHODS } from "@/lib/data/rpc";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
-import type { Booking, Donation } from "@/lib/data/types";
-import { sendBookingConfirmed, sendReceipt } from "@/lib/notify";
+import type { Booking, Donation, Member } from "@/lib/data/types";
+import { sendBookingConfirmed, sendMemberApproved, sendReceipt } from "@/lib/notify";
 
 /**
  * The browser's door to the data layer: POST { method, args } → { result }.
@@ -69,6 +69,11 @@ export async function POST(request: NextRequest) {
     }
     if (method === "bookings.setStatus" && (result as Booking).status === "confirmed") {
       after(() => sendBookingConfirmed((result as Booking).id));
+    }
+    // A member number was just issued: send it and the card to their mobile after responding.
+    if (method === "membership.approve") {
+      const m = result as Member;
+      after(() => sendMemberApproved(m.id, { onlyIfUnsent: true }));
     }
 
     return NextResponse.json({ result: result ?? null });
