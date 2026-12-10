@@ -94,6 +94,30 @@ export function enquirySchema(todayKey: string) {
 export type EnquiryInput = z.input<ReturnType<typeof enquirySchema>>;
 export type EnquiryValues = z.output<ReturnType<typeof enquirySchema>>;
 
+/**
+ * Guest-room enquiry (/rooms). It is sent as a hall enquiry with the "rooms"
+ * event type: the check-in date is the booking date, and the rooms and nights
+ * go in front of the message for the office (src/components/rooms/RoomBooking.tsx).
+ */
+export function roomEnquirySchema(todayKey: string) {
+  return z.object({
+    name,
+    mobile,
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "date")
+      .refine((d) => d >= todayKey, "datePast"),
+    nights: z.number({ error: "nights" }).int("nights").min(1, "nights").max(30, "nights"),
+    rooms: z.number({ error: "rooms" }).int("rooms").min(1, "rooms").max(24, "rooms"),
+    guests: z.number({ error: "guests" }).int("guests").min(1, "guests").max(2000, "guests"),
+    // The server takes 500 characters; the rooms and nights line uses the rest.
+    message: z.string().trim().max(400, "message"),
+  });
+}
+
+export type RoomEnquiryInput = z.input<ReturnType<typeof roomEnquirySchema>>;
+export type RoomEnquiryValues = z.output<ReturnType<typeof roomEnquirySchema>>;
+
 // ---------- Admin (English-only) ----------
 
 export const offlineDonationSchema = z.object({

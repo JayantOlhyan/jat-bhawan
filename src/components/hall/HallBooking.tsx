@@ -19,7 +19,8 @@ import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/sche
 import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
 import { HallCalendar } from "./HallCalendar";
 
-const EVENTS = EVENT_TYPES;
+/** Guest rooms have their own form on /rooms, so the hall form leaves them out. */
+const EVENTS = EVENT_TYPES.filter((e) => e !== ROOMS_EVENT);
 const SLOTS: BookingSlot[] = ["full", "morning", "evening"];
 
 function rangeFor(year: number, month: number) {

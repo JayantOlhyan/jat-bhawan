@@ -1,5 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/PageHeader";
+import { PolicySections } from "@/components/site/PolicySections";
+import { officeEmail } from "@/lib/contacts";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/terms">) {
@@ -9,16 +12,16 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/terms">)
 
 export default async function TermsPage() {
   const t = await getTranslations("Terms");
-  const body = t.raw("body") as string[];
+  const trust = await getServerRepos().trust.get();
   return (
     <>
       <PageHeader path="/terms" title={t("title")} />
-      <article className="container-site pt-(--space-md) max-w-[52rem]">
-        <p className="text-ink-soft">{t("updated")}</p>
-        <ol className="mt-6 list-decimal space-y-4 pl-6 text-lg marker:font-medium marker:text-maroon">
-          {body.map((p) => <li key={p}>{p}</li>)}
-        </ol>
-      </article>
+      <PolicySections
+        updated={t("updated")}
+        intro={t("intro")}
+        sections={t.raw("sections") as { title: string; points: string[] }[]}
+        email={officeEmail(trust.email)}
+      />
     </>
   );
 }

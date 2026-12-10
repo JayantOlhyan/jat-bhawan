@@ -3,6 +3,7 @@ import type { TrustSettings } from "./data/types";
 import { MAPS_URL } from "./format";
 import { indianE164, real } from "./real";
 import { siteUrl } from "./site";
+import { officeEmail } from "./contacts";
 
 /** The postal parts that are known for certain; the street line is added once it is real. */
 function address(trust: TrustSettings, locale: string) {
@@ -20,7 +21,7 @@ function address(trust: TrustSettings, locale: string) {
 /** Phone and email, each only once the office has supplied a real one. */
 function contact(trust: TrustSettings) {
   const telephone = indianE164(trust.phone);
-  const email = real(trust.email);
+  const email = officeEmail(trust.email);
   return { ...(telephone ? { telephone } : {}), ...(email ? { email } : {}) };
 }
 

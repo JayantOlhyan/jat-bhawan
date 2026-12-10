@@ -1,6 +1,7 @@
 import "server-only";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
+import { officeEmail } from "./contacts";
 import { getServerRepos } from "./data/server";
 import { formatINR } from "./money";
 import { PUBLIC_PATHS, siteUrl } from "./site";
@@ -48,7 +49,7 @@ export async function llmsFullTxt(): Promise<string> {
     `The Bhawan hall is a marriage hall and community hall in Najafgarh, South West Delhi; it can be booked for weddings, engagements, bhaat ceremonies, birthdays, meetings and other community events.`,
     !isPlaceholder(en.Home.historyBody) && en.Home.historyBody,
     !isPlaceholder(en.Hall.capacityValue) && `Halls: ${en.Hall.capacityValue}.`,
-    `Guest rooms: ${en.Hall.rooms.join("; ")}. ${en.Hall.roomsRate}`,
+    `Guest rooms: 24 air-conditioned rooms, each with ${en.Rooms.features.map(lowerFirst).join("; ")}. ${en.Rooms.rate} Room enquiries are sent from ${base}/en/rooms.`,
     `Hall bookings are free of charge ${lowerFirst(en.Hall.freeUseValue)}. ${en.Hall.priorityValue}.`,
     !isPlaceholder(en.Hall.rulesValue) && `Rules on the premises: ${en.Hall.rulesValue}`,
     `Hall availability is shown on a live calendar at ${base}/en/hall, where visitors can send a booking enquiry; the office calls back to confirm the date and the rate.`,
@@ -57,7 +58,7 @@ export async function llmsFullTxt(): Promise<string> {
     `Every verified donation appears on the public donor wall at ${base}/en/donors.`,
     !isPlaceholder(trust.addressEn) && `The Bhawan's address is ${trust.addressEn}.`,
     !isPlaceholder(trust.phone) && `The office phone number is ${trust.phone}.`,
-    !isPlaceholder(trust.email) && `The office email is ${trust.email}.`,
+    `The office email is ${officeEmail(trust.email)}.`,
     !isPlaceholder(en.Contact.hoursValue) && `Office hours: ${clean(en.Contact.hoursValue)}.`,
   ].filter(Boolean);
   const tierLines = sortTiers(tiers).map((t) => `- ${t.nameEn} (${t.nameHi}): ${t.minAmountPaise > 0 ? `${formatINR(t.minAmountPaise)} or more` : "any amount"}`);

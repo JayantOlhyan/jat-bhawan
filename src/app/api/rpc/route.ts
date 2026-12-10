@@ -2,7 +2,7 @@ import { revalidatePath } from "next/cache";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
 import { getAdminSession } from "@/lib/admin-auth";
-import { revalidateDonations } from "@/lib/data/cache";
+import { revalidateDonations, revalidateSite } from "@/lib/data/cache";
 import { BookingConflictError, InputError } from "@/lib/data/repos";
 import { judgeFormGuard } from "@/lib/abuse/form-guard";
 import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
 
     if (REVALIDATES_SITE.has(method)) {
       revalidateDonations();
+      revalidateSite();
       revalidatePath("/", "layout");
     }
     // A new enquiry changes only what the admin sees (the public calendar shows confirmed and tentative bookings).

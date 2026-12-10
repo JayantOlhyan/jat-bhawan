@@ -69,11 +69,16 @@
       "membership": {
         "title": "Membership | Jat Bhawan, Najafgarh",
         "description": "Become a member of Jat Bhawan, Najafgarh. See the membership plans and fees, apply online with your photo, and get your member card once the committee approves."
+      },
+      "rooms": {
+        "title": "Guest Rooms in Najafgarh, Delhi | Jat Bhawan",
+        "description": "24 air-conditioned guest rooms at Jat Bhawan, Najafgarh, Delhi, each with a double bed and an attached bathroom. Pick a check-in date and send an enquiry."
       }
     },
     "membership": "Membership",
     "card": "Member card",
-    "verify": "Verify a receipt or card"
+    "verify": "Verify a receipt or card",
+    "rooms": "Guest rooms"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -95,7 +100,8 @@
     "languageLabel": "Change language",
     "skip": "Skip to content",
     "languageSelf": "English",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "rooms": "Rooms"
   },
   "Footer": {
     "address": "Address",
@@ -154,9 +160,6 @@
     "donate": "Donate",
     "bookHall": "Book the hall",
     "tickerTitle": "Recent donations",
-    "tickerHelp": "Each new donation is entered here as it arrives. Point at it or focus it to pause.",
-    "highlightsTitle": "Our donors",
-    "highlightsLead": "With thanks to everyone who has helped build the Bhawan",
     "viewAllDonors": "View all donors",
     "historyTitle": "Our story",
     "historyBody": "Jat Bhawan, Najafgarh is built entirely by the Jat Samaj. Its foundation stone was laid on 5 June 2014, and from then to its inauguration on 13 December 2026 every part of it has been paid for by the Samaj’s own donations: farmers, labourers, farmer leaders and ordinary families all gave what they could. The government gave no help; the whole Bhawan stands on the Samaj’s contributions alone.",
@@ -170,8 +173,6 @@
     "stageVillages": "Built with every village’s help",
     "stageOpening": "Opening on 13 December 2026",
     "stageOpeningLine": "The Bhawan opens to the community on this day",
-    "stageHall": "Halls and rooms for weddings and gatherings",
-    "stageHallLead": "Two halls of 400 guests each and 24 AC guest rooms. Send an enquiry for your date and the office will call you back",
     "hallSlots": "Slots",
     "hallSlotsValue": "Full day, morning or evening",
     "hallCapacity": "Capacity",
@@ -191,14 +192,96 @@
     "buildingAlt": "The Jat Bhawan building on the main road in Najafgarh",
     "inaugurationDate": "2026-12-13",
     "inaugurated": "Inaugurated on 13 December 2026",
-    "tierBelow": "below {amount}"
+    "tickerTopTitle": "Top donations",
+    "tickerTopNote": "The largest donations to the Bhawan so far. New donations appear here as they come in.",
+    "storyMore": "It was raised the way the Samaj does things: together. Families from Najafgarh and the villages around it gave what they could, a little or a lot, and those gifts paid for every floor, room and fitting. Every donation is entered on the donor wall, so anyone can see who built the Bhawan.",
+    "timelineTitle": "Twelve years in the making",
+    "timeline": [
+      {
+        "when": "5 June 2014",
+        "title": "The foundation stone",
+        "body": "The foundation stone is laid, and the Samaj begins to give."
+      },
+      {
+        "when": "2014 to 2026",
+        "title": "Built on donations",
+        "body": "Twelve years of building, paid for by farmers, labourers and families, with no government grant."
+      },
+      {
+        "when": "13 December 2026",
+        "title": "The doors open",
+        "body": "The Bhawan is inaugurated and opens to the whole community."
+      }
+    ],
+    "factsTitle": "The Bhawan in numbers",
+    "facts": [
+      {
+        "value": "2",
+        "label": "halls, 400 guests each"
+      },
+      {
+        "value": "24",
+        "label": "air-conditioned guest rooms"
+      },
+      {
+        "value": "2",
+        "label": "lifts to every floor"
+      },
+      {
+        "value": "100%",
+        "label": "paid for by the Samaj"
+      }
+    ],
+    "lifeTitle": "What happens at the Bhawan",
+    "lifeLead": "A home for the Samaj’s celebrations, its meetings and its service",
+    "life": {
+      "weddings": {
+        "title": "Weddings and family functions",
+        "body": "Weddings, engagements, bhaat and birthdays in two halls of 400 guests each, with rooms upstairs for family and guests."
+      },
+      "meetings": {
+        "title": "Where the Samaj meets",
+        "body": "Jat Samaj meetings and activities use the hall free of charge, and the Samaj is always given priority."
+      },
+      "nation": {
+        "title": "Jai Jawan, Jai Kisan",
+        "body": "The hall is free for Army personnel and for nation-building work such as educational programmes for students."
+      },
+      "honour": {
+        "title": "The wall of honour",
+        "body": "Above the entrance, Raja Surajmal, Mahendra Pratap, Chhotu Ram and other heroes of the Samaj greet everyone who comes in."
+      }
+    },
+    "trustLine": "Jat Bhawan is managed by the Jat Bhawan Trust, Najafgarh, on behalf of the whole Samaj.",
+    "aboutMore": "More about the Bhawan",
+    "spacesTitle": "Book the halls and rooms",
+    "spacesLead": "Two halls for your functions and 24 rooms for your guests, under one roof. Choose a date, send an enquiry, and the office calls you back.",
+    "hallsCardTitle": "Two halls",
+    "hallsPoints": [
+      "Ground floor hall, 400 guests",
+      "Basement hall, 400 guests",
+      "Full day, morning or evening",
+      "Free for Samaj meetings, students’ programmes and the Army"
+    ],
+    "roomsCardTitle": "24 guest rooms",
+    "roomsPoints": [
+      "Air-conditioned",
+      "A double bed in every room",
+      "Attached bathroom with a western toilet and geyser",
+      "Lifts to every floor"
+    ],
+    "bookRoom": "Book a room",
+    "spacesNote": "Rent for the halls and rooms is shared on enquiry. The Jat Samaj is always given priority."
   },
   "Ticker": {
     "empty": "Donations will appear here",
     "paused": "Paused",
     "new": "New",
     "live": "Live",
-    "announce": "New donation: {name}, {amount}"
+    "announce": "New donation: {name}, {amount}",
+    "from": "from {village}",
+    "pause": "Pause",
+    "play": "Play"
   },
   "Donate": {
     "title": "Donate to Jat Bhawan",
@@ -349,9 +432,7 @@
     "photoOf": "Photo of {name}",
     "org": "Core committee, Jat Samaj Najafgarh",
     "call": "Call",
-    "noPhone": "Please contact through the Bhawan office.",
-    "pastTitle": "Past committees",
-    "pastBody": "[placeholder] Lists of earlier committees will be added here once the office shares them."
+    "noPhone": "Please contact through the Bhawan office."
   },
   "Hall": {
     "title": "Marriage and community hall in Najafgarh",
@@ -379,16 +460,6 @@
     "seeAll": "See all {count} photos of the Bhawan",
     "roomsTitle": "Guest rooms",
     "roomsLead": "24 air-conditioned rooms for your family and guests",
-    "rooms": [
-      "24 rooms",
-      "Air-conditioned",
-      "A double bed in every room",
-      "Attached bathroom with a western (English) toilet",
-      "Geyser for hot water"
-    ],
-    "roomsRate": "Room rent is shared on enquiry.",
-    "roomsEnquire": "Enquire about rooms",
-    "roomsGalleryTitle": "Inside the rooms",
     "faqTitle": "Common questions about booking the hall",
     "faq": {
       "events": {
@@ -401,7 +472,7 @@
       },
       "rooms": {
         "q": "Are there rooms for guests to stay?",
-        "a": "Yes. Jat Bhawan, Najafgarh has 24 air-conditioned guest rooms, each with a double bed and an attached bathroom with a western toilet and a geyser. The rent is shared on enquiry: choose Guest rooms in the enquiry form on this page, or call the office."
+        "a": "Yes. Jat Bhawan, Najafgarh has 24 air-conditioned guest rooms, each with a double bed and an attached bathroom with a western toilet and a geyser. The rent is shared on enquiry: send an enquiry from the Guest rooms page, or call the office."
       },
       "rate": {
         "q": "How much does it cost to book the hall?",
@@ -427,7 +498,41 @@
         "q": "Where is Jat Bhawan in Najafgarh?",
         "a": "Jat Bhawan is on Jharoda Road, near Anaj Mandi, Najafgarh, New Delhi 110043. Guests coming from Dwarka, Uttam Nagar or the villages around Najafgarh can use Open in Google Maps on the contact page for directions, and the office can guide you by phone."
       }
-    }
+    },
+    "roomsLink": "See the rooms and book"
+  },
+  "Rooms": {
+    "title": "Guest rooms at Jat Bhawan, Najafgarh",
+    "lead": "24 air-conditioned rooms for families and wedding guests, in the same building as the halls",
+    "featuresTitle": "Every room has",
+    "features": [
+      "Air-conditioning",
+      "A double bed",
+      "An attached bathroom with a western (English) toilet",
+      "A geyser for hot water"
+    ],
+    "rate": "Room rent is shared on enquiry.",
+    "galleryTitle": "Inside the rooms",
+    "bookingTitle": "Book a room",
+    "bookingLead": "Choose your check-in date and tell us how many rooms you need. The office will call you to confirm.",
+    "calendarNote": "Pick a check-in date. The office tells you which rooms are free when it calls.",
+    "checkIn": "Check-in date",
+    "nights": "Nights",
+    "rooms": "Rooms",
+    "guests": "Guests",
+    "submit": "Send room enquiry",
+    "thanks": "Thank you. The office will call you about {rooms, plural, one {# room} other {# rooms}} from {date}.",
+    "waText": "Namaste, I sent an enquiry for {rooms, plural, one {# room} other {# rooms}} from {date} for {nights, plural, one {# night} other {# nights}}.",
+    "goodTitle": "Good to know",
+    "good": [
+      "A room is held only after the office confirms the booking.",
+      "Alcohol and non-vegetarian food are not allowed anywhere on the premises.",
+      "Confirmed bookings cannot be cancelled, and payments are not refunded.",
+      "The Jat Samaj is always given priority."
+    ],
+    "hallTitle": "Need a hall too?",
+    "hallBody": "Two halls of 400 guests each, in the same building.",
+    "hallLink": "See the halls"
   },
   "Calendar": {
     "prev": "Previous month",
@@ -502,7 +607,9 @@
     "dob": "Enter a valid date.",
     "fatherName": "Please enter the father's or husband's name (2 to 80 characters).",
     "address": "Please enter your full address (5 to 300 characters).",
-    "village": "Please enter the village or area (2 to 80 characters)."
+    "village": "Please enter the village or area (2 to 80 characters).",
+    "rooms": "Enter the number of rooms (1 to 24).",
+    "nights": "Enter the number of nights (1 to 30)."
   },
   "About": {
     "title": "About Jat Bhawan",
@@ -517,63 +624,171 @@
       "A transparent public record of every donation"
     ],
     "trustTitle": "The Trust",
-    "trustBody": "[placeholder] The Bhawan is managed by the Jat Bhawan Trust, Najafgarh. The managing committee is elected by the members every three years."
+    "trustBody": "Jat Bhawan is managed by the Jat Bhawan Trust, Najafgarh. The Trust looks after the building, its bookings and its accounts on behalf of the Samaj, and keeps a public record of every donation."
   },
   "Contact": {
     "title": "Contact",
     "lead": "Visit the office or call during office hours",
     "hours": "Office hours",
-    "hoursValue": "[placeholder] 10 am to 6 pm, Monday to Saturday",
+    "hoursValue": "9 am to 5 pm",
     "call": "Call the office"
   },
   "Privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: [placeholder]",
-    "intro": "[placeholder] This policy explains how the Jat Bhawan Trust, Najafgarh handles personal data under the Digital Personal Data Protection Act, 2023 (DPDP Act).",
+    "updated": "Last updated: 10 December 2026",
+    "intro": "This policy explains how the Jat Bhawan Trust, Najafgarh handles personal data under the Digital Personal Data Protection Act, 2023 (DPDP Act).",
     "sections": {
       "collect": {
         "title": "What we collect",
-        "body": "[placeholder] For donations: name, father's or husband's name, village, gotra (optional), mobile number, email (optional), PAN (only if an 80G receipt is issued), amount, fund and payment reference. For hall enquiries: name, mobile number, event details. For members: name, father's name, gotra, village, member type, and phone number (only with consent)."
+        "body": "For donations: name, father’s or husband’s name, village, gotra (optional), mobile number, email (optional), PAN (only when a tax receipt needs it), amount, fund and payment reference. For hall and room enquiries: name, mobile number and the details of the event or stay. For membership: name, father’s name, gotra (optional), village, address, date of birth (optional), mobile number, email (optional) and the payment reference of the fee."
       },
       "use": {
         "title": "Why we use it",
-        "body": "[placeholder] To issue receipts, keep the Trust's accounts, show the donor wall as each donor chooses, respond to hall enquiries and maintain the member list. We do not sell personal data or use it for advertising."
+        "body": "To issue receipts, keep the Trust’s accounts, show the donor wall as each donor chooses, reply to hall and room enquiries, keep the member list, and send receipts, member numbers and cards by WhatsApp or SMS. The Trust does not sell personal data or use it for advertising."
       },
       "display": {
         "title": "Your donor wall choice",
-        "body": "[placeholder] When you donate you choose one of: show name and amount; show name but hide the amount; or anonymous, where \"Anonymous\" is shown instead of your name. Your mobile number, email and PAN are never shown publicly."
+        "body": "When you donate you choose one of: show name and amount; show name but hide the amount; or anonymous, where “Anonymous” is shown instead of your name. Your mobile number, email and PAN are never shown publicly."
       },
       "members": {
         "title": "Member phone numbers",
-        "body": "[placeholder] A member's phone number is shown on the website only if the member has given clear consent. Members can withdraw consent at any time and the number will be removed."
+        "body": "A member’s phone number is shown on the website only if the member has given clear consent. Members can withdraw consent at any time and the number will be removed."
       },
       "rights": {
         "title": "Your rights and removal requests",
-        "body": "[placeholder] You may ask to see, correct or remove your personal data, or withdraw consent, by contacting the office. Some records (such as receipts) must be kept for the period required by law, but they can be hidden from public pages. Grievance officer: [placeholder name, phone, email]."
+        "body": "You may ask to see, correct or remove your personal data, or withdraw your consent, by writing to {email} or calling the office. Some records, such as receipts, must be kept for as long as the law requires, but they can be hidden from public pages. Questions or complaints about your data also go to the Trust office at this email."
       },
       "retention": {
         "title": "Storage and security",
-        "body": "[placeholder] Data is stored with reputable service providers in secure systems with restricted access. It is kept only as long as needed for the purposes above or as required by law."
+        "body": "Data is stored with established service providers (for hosting, payments, and WhatsApp and SMS messages) on secure systems with restricted access. It is kept only as long as the purposes above need it or the law requires."
       }
     }
   },
   "Terms": {
     "title": "Terms of use",
-    "updated": "Last updated: [placeholder]",
-    "body": [
-      "[placeholder] This website is run by the Jat Bhawan Trust, Najafgarh.",
-      "[placeholder] Information on the website is provided in good faith. The Trust may update it at any time.",
-      "[placeholder] Hall bookings are confirmed only after the office confirms in writing and the advance is received.",
-      "[placeholder] Any dispute is subject to the jurisdiction of the courts of New Delhi."
+    "updated": "Last updated: 10 December 2026",
+    "intro": "These terms apply to this website and to the donations, enquiries, bookings and membership applications made through it.",
+    "sections": [
+      {
+        "title": "Who runs this website",
+        "points": [
+          "This website is run by the Jat Bhawan Trust, Najafgarh (“the Trust”), which manages Jat Bhawan, Jharoda Road, near Anaj Mandi, Najafgarh, New Delhi 110043.",
+          "By using the website you agree to these terms. If you do not agree, please do not use it."
+        ]
+      },
+      {
+        "title": "Information on the website",
+        "points": [
+          "The Trust takes care to keep the information on the website correct, but rents, timings, rules and other details can change. What the office tells you when it confirms a booking is final.",
+          "Photos show the Bhawan as it was when they were taken."
+        ]
+      },
+      {
+        "title": "Donations",
+        "points": [
+          "Donations are voluntary. Every verified donation gets a receipt from the Trust.",
+          "When you donate, you choose how you appear on the donor wall: with your name and amount, with your name only, or as anonymous. Your mobile number, email and PAN are never shown.",
+          "Donations are final and are not refunded. See the refund and cancellation policy.",
+          "The Trust may correct a donor-wall entry, or hide one that is false or offensive."
+        ]
+      },
+      {
+        "title": "Hall and room bookings",
+        "points": [
+          "Sending an enquiry does not book a hall or a room. A booking is made only when the office confirms it.",
+          "Rent is shared by the office on enquiry.",
+          "A confirmed booking cannot be cancelled, and no amount paid for it is refunded.",
+          "The Jat Samaj is always given priority in bookings.",
+          "The hall is free of charge for Jat Samaj meetings and activities, for nation-building work such as educational programmes for students, and for Army personnel, once the office confirms the date."
+        ]
+      },
+      {
+        "title": "Rules at the Bhawan",
+        "points": [
+          "Alcohol and non-vegetarian food are not allowed anywhere on the premises.",
+          "Arms, ammunition and firecrackers are not allowed.",
+          "Music must stop by 10 pm.",
+          "The hall and rooms must be vacated by the agreed time.",
+          "Damage to the building, furniture or fittings during a booking is to be made good by the person who made the booking.",
+          "The office may stop any activity that breaks these rules."
+        ]
+      },
+      {
+        "title": "Membership",
+        "points": [
+          "Membership is granted when the Trust approves an application. The details in the application must be true.",
+          "Membership fees are not refunded."
+        ]
+      },
+      {
+        "title": "Fair use of the website",
+        "points": [
+          "Do not send false donations, enquiries or applications, try to get into the admin area, or copy donors’ or members’ details from the website for any other use."
+        ]
+      },
+      {
+        "title": "Privacy",
+        "points": [
+          "How the Trust handles personal data is explained in the privacy policy."
+        ]
+      },
+      {
+        "title": "Changes to these terms",
+        "points": [
+          "The Trust may update these terms. The date at the top shows when they last changed."
+        ]
+      },
+      {
+        "title": "Law and courts",
+        "points": [
+          "These terms are governed by the laws of India. Any dispute is subject to the courts at New Delhi."
+        ]
+      },
+      {
+        "title": "Contact",
+        "points": [
+          "For any question about these terms, email {email} or call the office during office hours, 9 am to 5 pm."
+        ]
+      }
     ]
   },
   "Refund": {
     "title": "Refund & cancellation policy",
-    "updated": "Last updated: [placeholder]",
-    "body": [
-      "[placeholder] Donations are voluntary and are generally not refundable.",
-      "[placeholder] If an amount was deducted by mistake or twice, contact the office within 7 days with the payment reference. Verified errors are refunded to the original payment method within 7 to 10 working days.",
-      "[placeholder] Hall booking cancellations and advance refunds follow the rules given at the time of booking."
+    "updated": "Last updated: 10 December 2026",
+    "intro": "There are no refunds and no cancellations at Jat Bhawan. Please read this before you donate or book.",
+    "sections": [
+      {
+        "title": "Donations",
+        "points": [
+          "Donations are voluntary and final. Once made, a donation is not refunded, in part or in full.",
+          "Please check the amount and the fund before you pay."
+        ]
+      },
+      {
+        "title": "Hall and room bookings",
+        "points": [
+          "A confirmed booking of a hall or a room cannot be cancelled.",
+          "No amount paid for a booking, advance or full rent, is refunded, including when the booking is not used."
+        ]
+      },
+      {
+        "title": "Membership fees",
+        "points": [
+          "Membership fees are not refunded."
+        ]
+      },
+      {
+        "title": "Failed payments",
+        "points": [
+          "If money leaves your account but the payment fails, it has not reached the Trust. Banks and payment providers return such amounts on their own, usually within 5 to 7 working days. If it has not come back, contact the office with the payment reference and the Trust will help you take it up with your bank."
+        ]
+      },
+      {
+        "title": "Questions",
+        "points": [
+          "Email {email} or call the office during office hours, 9 am to 5 pm."
+        ]
+      }
     ]
   },
   "NotFound": {

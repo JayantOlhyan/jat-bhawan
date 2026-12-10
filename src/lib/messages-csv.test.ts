@@ -3,11 +3,15 @@ import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
 import { BOM, csvCell, toCsv } from "./csv";
 
-type Tree = { [k: string]: string | string[] | Tree };
+type Tree = { [k: string]: unknown };
+/** Every key path; an array counts its length, and an array of objects (Home.timeline) is walked item by item. */
 const keys = (o: Tree, p = ""): string[] =>
-  Object.entries(o).flatMap(([k, v]) =>
-    typeof v === "object" && !Array.isArray(v) ? keys(v, `${p}${k}.`) : [`${p}${k}${Array.isArray(v) ? `[${v.length}]` : ""}`],
-  );
+  Object.entries(o).flatMap(([k, v]) => {
+    if (Array.isArray(v)) {
+      return [`${p}${k}[${v.length}]`, ...v.flatMap((x, i) => (x && typeof x === "object" ? keys(x as Tree, `${p}${k}[${i}].`) : []))];
+    }
+    return v && typeof v === "object" ? keys(v as Tree, `${p}${k}.`) : [`${p}${k}`];
+  });
 
 describe("messages", () => {
   it("hi and en have identical keys (full parity)", () => {

@@ -1,7 +1,6 @@
 "use client";
 
-import { browserClient } from "../../supabase/browser";
-import { CHANGES_CHANNEL } from "../../supabase/config";
+import { CHANGES_CHANNEL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "../../supabase/config";
 import { BookingConflictError, type ChangeTopic, type Repos } from "../repos";
 
 /**
@@ -40,17 +39,36 @@ type Listener = () => void;
 const listeners = new Map<ChangeTopic, Set<Listener>>();
 let channelStarted = false;
 
+/**
+ * The Supabase client is a large download that no page needs in order to show
+ * itself, so it comes in its own chunk once the page has loaded and the
+ * browser is idle. Refresh once the channel joins to catch changes made
+ * between the initial page read and the subscription, including after reconnecting.
+ */
 function startChannel() {
   if (channelStarted) return;
   channelStarted = true;
-  const supabase = browserClient();
-  if (!supabase) return;
-  const emit = (topic: ChangeTopic) => listeners.get(topic)?.forEach((cb) => cb());
-  const channel = supabase.channel(CHANGES_CHANNEL);
-  (["donations", "bookings", "members", "committee", "settings", "content", "membership"] as const).forEach((topic) =>
-    channel.on("broadcast", { event: topic }, () => emit(topic)),
-  );
-  channel.subscribe();
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return;
+  const connect = () => {
+    import("../../supabase/browser").then(({ browserClient }) => {
+      const supabase = browserClient();
+      if (!supabase) return;
+      const emit = (topic: ChangeTopic) => listeners.get(topic)?.forEach((cb) => cb());
+      const channel = supabase.channel(CHANGES_CHANNEL);
+      (["donations", "bookings", "members", "committee", "settings", "content", "membership"] as const).forEach((topic) =>
+        channel.on("broadcast", { event: topic }, () => emit(topic)),
+      );
+      channel.subscribe((status) => {
+        if (status === "SUBSCRIBED") listeners.forEach((callbacks) => callbacks.forEach((cb) => cb()));
+      });
+    }, (err: unknown) => console.error(err));
+  };
+  const idle = () => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(connect, { timeout: 4000 });
+    else window.setTimeout(connect, 1500);
+  };
+  if (document.readyState === "complete") idle();
+  else window.addEventListener("load", idle, { once: true });
 }
 
 /** Local writes refresh this tab at once, without waiting for the broadcast. */

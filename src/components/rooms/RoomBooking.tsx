@@ -1,0 +1,164 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { HallCalendar } from "@/components/hall/HallCalendar";
+import { Field } from "@/components/ui/Field";
+import { useFormGuard } from "@/components/ui/useFormGuard";
+import { track } from "@/lib/analytics";
+import { addDays, todayKeyIST } from "@/lib/calendar";
+import { getRepos } from "@/lib/data";
+import { RpcError } from "@/lib/data/http/repos";
+import { ROOMS_EVENT } from "@/lib/events";
+import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
+import { roomEnquirySchema, type RoomEnquiryInput, type RoomEnquiryValues } from "@/lib/schemas";
+
+/**
+ * The guest-room booking on /rooms: pick a check-in date on the calendar,
+ * say how many rooms and nights, and send. Room bookings are not tracked by
+ * date, so every future day can be picked and the office confirms which rooms
+ * are free when it calls. It goes to the office as an enquiry of type "rooms"
+ * (it never marks the hall calendar); the rooms, nights and check-out date are
+ * the first line of the message, in English for the English-only admin.
+ */
+export function RoomBooking({ officePhone }: { officePhone: string }) {
+  const t = useTranslations("Rooms");
+  const te = useTranslations("Enquiry");
+  const tv = useTranslations("Validation");
+  const tc = useTranslations("Common");
+  const locale = useLocale() as AppLocale;
+
+  // Clock-dependent state starts after mount so the static HTML never disagrees with the browser.
+  const [today, setToday] = useState<string | null>(null);
+  const [view, setView] = useState<{ year: number; month: number } | null>(null);
+  const [focused, setFocused] = useState("");
+  useEffect(() => {
+    const k = todayKeyIST();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initialise from the browser clock after hydration
+    setToday(k);
+    setView({ year: Number(k.slice(0, 4)), month: Number(k.slice(5, 7)) - 1 });
+    setFocused(k);
+  }, []);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    control,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<RoomEnquiryInput, unknown, RoomEnquiryValues>({
+    resolver: (values, ctx, opts) => zodResolver(roomEnquirySchema(today ?? "0000-00-00"))(values, ctx, opts),
+    defaultValues: { name: "", mobile: "", date: "", nights: 1, rooms: 1, guests: 2, message: "" },
+    mode: "onTouched",
+  });
+  const date = useWatch({ control, name: "date" });
+  const [done, setDone] = useState<{ date: string; rooms: number; nights: number } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const bot = useFormGuard();
+  const err = (k?: string) => (k ? tv(k as Parameters<typeof tv>[0]) : undefined);
+
+  const onSubmit = async (v: RoomEnquiryValues) => {
+    setFailed(null);
+    const stay = `Rooms: ${v.rooms} · Nights: ${v.nights} · Check-out: ${addDays(v.date, v.nights)}`;
+    try {
+      await bot.ready();
+      await getRepos().bookings.createEnquiry({
+        date: v.date,
+        slot: "full",
+        name: v.name,
+        mobile: v.mobile,
+        eventType: ROOMS_EVENT,
+        guests: v.guests,
+        message: v.message ? `${stay}\n${v.message}` : stay,
+      }, bot.guard());
+    } catch (e) {
+      setFailed(e instanceof RpcError && e.status === 429 ? tc("rateLimited") : te("error"));
+      return;
+    }
+    setDone({ date: v.date, rooms: v.rooms, nights: v.nights });
+    track("room_enquiry", { rooms: v.rooms, nights: v.nights });
+  };
+
+  const num = (n: "nights" | "rooms" | "guests", max: number) => (
+    <Field label={t(n)} error={err(errors[n]?.message)} required>
+      {(p) => <input {...p} {...register(n, { valueAsNumber: true })} type="number" inputMode="numeric" min={1} max={max} className="field" />}
+    </Field>
+  );
+
+  return (
+    <div className="grid gap-(--space-lg)">
+      <div>
+        {view && today ? (
+          <HallCalendar
+            year={view.year}
+            month={view.month}
+            onMonthChange={(year, month) => setView({ year, month })}
+            entries={[]}
+            today={today}
+            focused={focused}
+            onFocusDay={setFocused}
+            selected={date || null}
+            legend={false}
+            onSelect={(k) => {
+              setValue("date", k, { shouldValidate: true });
+              document.getElementById("room-enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          />
+        ) : (
+          <div className="flex aspect-square items-center justify-center rounded-(--radius-card) bg-sand text-ink-soft" role="status">{tc("loading")}</div>
+        )}
+        <p className="mt-(--space-sm) text-sm text-muted">{t("calendarNote")}</p>
+      </div>
+
+      <div id="room-enquiry" className="border-t border-line pt-(--space-lg)">
+        {done ? (
+          <div className="rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="room-enquiry-done">
+            <h3 className="font-heading text-2xl font-normal text-maroon">{te("thanksTitle")}</h3>
+            <p className="mt-3 text-lg">{t("thanks", { rooms: done.rooms, date: formatDay(locale, done.date) })}</p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <a
+                className="btn btn-primary"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={whatsappLink(t("waText", { rooms: done.rooms, nights: done.nights, date: formatDay(locale, done.date) }), officePhone)}
+              >
+                {tc("whatsapp")}
+              </a>
+              <button type="button" className="btn btn-quiet" onClick={() => { reset(); setDone(null); }}>
+                {te("another")}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-4" data-testid="room-enquiry-form">
+            {bot.field}
+            <Field label={t("checkIn")} error={err(errors.date?.message)} required>
+              {(p) => <input {...p} {...register("date")} type="date" min={today ?? undefined} className="field" />}
+            </Field>
+            <div className="grid grid-cols-3 gap-3 sm:gap-4">
+              {num("nights", 30)}
+              {num("rooms", 24)}
+              {num("guests", 2000)}
+            </div>
+            <Field label={te("name")} error={err(errors.name?.message)} required>
+              {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}
+            </Field>
+            <Field label={te("mobile")} error={err(errors.mobile?.message)} required>
+              {(p) => <input {...p} {...register("mobile")} type="tel" inputMode="tel" autoComplete="tel-national" className="field" />}
+            </Field>
+            <Field label={te("message")} error={err(errors.message?.message)}>
+              {(p) => <textarea {...p} {...register("message")} rows={3} className="field" />}
+            </Field>
+            {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">{failed}</p>}
+            <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || !today}>
+              {t("submit")}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

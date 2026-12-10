@@ -1,13 +1,26 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
+import { SITE_TAG } from "./data/cache";
 import { createSupabaseRepos } from "./data/supabase/repos";
 
 type Messages = { [key: string]: string | Messages };
 
-/** Admin overrides for one locale, once per request. A database outage falls back to the built-in text. */
+/**
+ * Every page's translations wait on these, so they come from the data cache
+ * (tag "site", cleared by every admin change that re-renders the site, text
+ * edits included) instead of a database round trip per request.
+ */
+const overridesCached = unstable_cache(
+  (locale: "hi" | "en") => createSupabaseRepos().content.overrides(locale),
+  ["content-overrides-v1"],
+  { tags: [SITE_TAG], revalidate: 3600 },
+);
+
+/** Admin overrides for one locale, once per request. A database outage falls back to the built-in text (and is not cached). */
 export const loadOverrides = cache(async (locale: "hi" | "en"): Promise<Record<string, string>> => {
   try {
-    return await createSupabaseRepos().content.overrides(locale);
+    return await overridesCached(locale);
   } catch (e) {
     // Build or run time alike: the built-in text is always a correct page.
     console.warn(`⚠ content overrides (${locale}) unavailable, using the built-in text:`, e instanceof Error ? e.message : e);

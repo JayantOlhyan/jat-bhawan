@@ -8,7 +8,7 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./lib/supabase/config";
 const intl = createMiddleware(routing);
 
 /** First path segments of the public pages under app/[locale]. */
-const PAGES = new Set(["hall", "gallery", "about", "contact", "donate", "donors", "members", "committee", "privacy", "terms", "refund", "receipt"]);
+const PAGES = new Set(["hall", "rooms", "gallery", "about", "contact", "donate", "donors", "members", "committee", "privacy", "terms", "refund", "receipt"]);
 
 /**
  * /admin: refreshes the Supabase Auth session cookies and lets through only a

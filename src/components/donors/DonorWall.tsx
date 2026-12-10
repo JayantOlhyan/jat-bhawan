@@ -17,8 +17,9 @@ interface WallData {
 }
 
 /**
- * Renders the server-rendered first page immediately, then keeps it in sync
- * with the browser repo (demo-created and other-tab donations).
+ * Renders the server-rendered page as it is (this page is rendered for each
+ * request, so it is already current), then refreshes it only when a donation
+ * changes while the page is open.
  */
 export function DonorWall({
   query,
@@ -37,13 +38,14 @@ export function DonorWall({
   const countQuery = tierCountQuery(query);
 
   const data = useLiveQuery<WallData>(
-    async (r) => ({
-      page: await r.donations.listPublic(query),
-      counts: await r.donations.publicTierCounts(countQuery),
-    }),
+    async (r) => {
+      const [page, counts] = await Promise.all([r.donations.listPublic(query), r.donations.publicTierCounts(countQuery)]);
+      return { page, counts };
+    },
     [query],
     ["donations"],
     initial,
+    { refetchOnMount: false },
   );
 
   const groups: Array<{ id: string; tier: Tier | null; items: PublicDonation[] }> = [];

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { revalidateDonations } from "@/lib/data/cache";
+import { revalidateDonations, revalidateSite } from "@/lib/data/cache";
 
 /**
  * Re-renders every public page on its next visit, after data was changed
@@ -10,11 +10,12 @@ import { revalidateDonations } from "@/lib/data/cache";
  * REVALIDATE_SECRET set, this route does not exist (404).
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.REVALIDATE_SECRET ?? "";
-  const given = request.headers.get("x-revalidate-secret") ?? "";
-  const ok = secret.length >= 16 && given.length === secret.length && timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+  const secret = Buffer.from(process.env.REVALIDATE_SECRET ?? "");
+  const given = Buffer.from(request.headers.get("x-revalidate-secret") ?? "");
+  const ok = secret.length >= 16 && given.length === secret.length && timingSafeEqual(given, secret);
   if (!ok) return NextResponse.json({ error: "Not found" }, { status: 404 });
   revalidateDonations();
+  revalidateSite();
   revalidatePath("/", "layout");
   return NextResponse.json({ revalidated: true });
 }

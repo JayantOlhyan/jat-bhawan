@@ -8,7 +8,7 @@ import { assertPaise } from "../../money";
 import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
-import { DONATIONS_TAG } from "../cache";
+import { DONATIONS_TAG, SITE_TAG } from "../cache";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
@@ -168,15 +168,32 @@ async function selectAll(build: (from: number, to: number) => PromiseLike<{ data
 export interface SupabaseReposOptions {
   /**
    * Read the public donation list through the Next data cache (tag "donations",
-   * see ../cache.ts). For page renders only: /api/rpc reads fresh, because the
-   * browser refetches the moment Realtime reports a change, which can be before
-   * the tag is cleared.
+   * see ../cache.ts), and tiers, funds and the trust's details under tag "site".
+   * For page renders only: /api/rpc reads fresh, because the browser refetches
+   * the moment Realtime reports a change, which can be before the tag is cleared.
    */
   cachePublic?: boolean;
 }
 
 export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: SupabaseReposOptions = {}): Repos {
-  const tiersList = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
+  const tiersFresh = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
+
+  /** Page renders: small site data from the data cache (tag "site"), read once per repos instance. */
+  const siteCached = <T,>(key: string, load: () => Promise<T>): (() => Promise<T>) => {
+    if (!opts.cachePublic) return load;
+    const cached = unstable_cache(load, [key], { tags: [SITE_TAG], revalidate: 3600 });
+    let memo: Promise<T> | null = null;
+    return () =>
+      (memo ??= cached().catch((e) => {
+        memo = null;
+        throw e;
+      }));
+  };
+  const tiersList = siteCached("site-tiers-v1", tiersFresh);
+  const fundsActive = siteCached("site-funds-v1", async () =>
+    check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund),
+  );
+  const trustGet = siteCached("site-trust-v1", async () => toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single())));
 
   // Public projection: only verified rows, and only the columns a public view may use.
   const loadPublic = async (): Promise<PublicDonation[]> => {
@@ -186,7 +203,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
           .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, is_legacy, display, status, donated_at")
           .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
       ),
-      tiersList(),
+      // Fresh, not the "site" cache: this list has its own tag and must match the tiers it was built with.
+      tiersFresh(),
     ]);
     return rows
       .map((r) => toPublicDonation({ ...toDonation({ ...r, donor_mobile: "" }) }, tiers))
@@ -383,9 +401,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     },
 
     funds: {
-      async list() {
-        return check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund);
-      },
+      list: fundsActive,
       async listAll() {
         return check(await db.from("funds").select("*").order("sort_order")).map(toFund);
       },
@@ -510,9 +526,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     },
 
     trust: {
-      async get() {
-        return toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single()));
-      },
+      get: trustGet,
       async update(patch) {
         if (patch.upiId !== undefined && patch.upiId.trim() !== "" && !UPI_ID_RE.test(patch.upiId.trim())) {
           throw new InputError("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
