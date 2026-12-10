@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { ContactPeople } from "@/components/site/ContactPeople";
 import { ContactValue } from "@/components/site/ContactValue";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SectionSchema } from "@/components/site/SectionSchema";
+import { officeEmail } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
 import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
@@ -21,8 +23,8 @@ export default async function ContactPage() {
   const link = "text-maroon";
   const rows = [
     [tf("address"), <ContactValue key="a" kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={soon} />],
-    [tf("phone"), <ContactValue key="p" kind="phone" value={trust.phone} comingSoon={soon} linkClassName={link} />],
-    [tf("email"), <ContactValue key="e" kind="email" value={trust.email} comingSoon={soon} linkClassName={link} />],
+    [tf("phone"), <ContactPeople key="p" className="space-y-(--space-sm)" numberClassName={link} whoClassName="text-base font-normal text-ink-soft" />],
+    [tf("email"), <ContactValue key="e" kind="email" value={officeEmail(trust.email)} comingSoon={soon} linkClassName={link} />],
     [t("hours"), <ContactValue key="h" kind="text" value={t("hoursValue")} comingSoon={soon} />],
   ] as const;
   return (
@@ -30,7 +32,7 @@ export default async function ContactPage() {
       <SectionSchema section="contact" page="ContactPage" />
       <PageHeader path="/contact" title={t("title")} lead={t("lead")} scene="contact" />
       <div className="container-site pt-(--space-md)">
-        <dl className="ledger-rows card-raised px-(--space-lg)">
+        <dl className="ledger-rows clay px-(--space-lg)">
           {rows.map(([k, v]) => (
             <div key={String(k)} className="grid gap-(--space-2xs) py-(--space-lg) md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-(--gap-columns)">
               <dt className="font-medium text-ink-soft">{k}</dt>

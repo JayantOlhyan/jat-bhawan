@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { EnquireLink } from "@/components/hall/EnquireLink";
 import { HallBooking } from "@/components/hall/HallBooking";
@@ -32,9 +33,8 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
   };
   // Admin → Photos: "Show on the hall page".
   const gallery = photos.filter((p) => p.onHallPage).map(toItem);
-  // The guest rooms' own photos (a photo hidden in Admin → Photos drops out).
-  const roomPhotos = ROOMS_PREVIEW.flatMap((id) => photos.filter((p) => p.id === id)).map(toItem);
-  const roomFeatures = t.raw("rooms") as string[];
+  // The guest rooms' lead photo for the pointer to /rooms (none if hidden in Admin → Photos).
+  const roomPhoto = photos.find((p) => p.id === ROOMS_PREVIEW[0]);
   const labels = { close: tc("close"), previous: tc("previous"), next: tc("next"), of: tc.raw("photoOf") as string };
   const details = [
     ["capacity", "capacityValue"],
@@ -84,25 +84,19 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
           </div>
         </section>
       </div>
-      {/* Guest rooms: what every room has, the enquiry button (rent on enquiry), the room photos. */}
+      {/* Guest rooms have their own page (/rooms): a pointer to it, with one room photo. */}
       <section aria-labelledby="rooms" className="container-site pt-(--space-2xl)">
-        <h2 id="rooms">{t("roomsTitle")}</h2>
-        <BrassRule align="start" className="mt-(--space-sm)" />
-        <p className="lead mt-(--space-sm)">{t("roomsLead")}</p>
-        <div className="mt-(--space-lg) grid gap-(--space-xl) lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-          <div className="min-w-0">
-            <ul className="ledger-rows card-raised px-(--space-lg)">
-              {roomFeatures.map((f) => (
-                <li key={f} className="flex items-baseline gap-(--space-sm) py-(--space-md) text-lg">
-                  <span aria-hidden="true" className="size-2 shrink-0 translate-y-[-0.15em] rounded-full bg-brass" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-(--space-md) text-ink-soft">{t("roomsRate")}</p>
-            <EnquireLink eventType="rooms" className="btn btn-primary mt-(--space-sm)">{t("roomsEnquire")}</EnquireLink>
+        <div className="clay clay-deep grid overflow-hidden sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          {roomPhoto && (
+            <div className="relative aspect-[16/10] sm:aspect-auto sm:min-h-56">
+              <Image src={roomPhoto.src} alt="" fill sizes="(min-width: 1320px) 500px, (min-width: 640px) 40vw, 100vw" className="object-cover" style={roomPhoto.focus ? { objectPosition: roomPhoto.focus } : undefined} />
+            </div>
+          )}
+          <div className="flex flex-col items-start justify-center p-(--space-lg) md:p-(--space-xl)">
+            <h2 id="rooms">{t("roomsTitle")}</h2>
+            <p className="lead mt-(--space-xs)">{t("roomsLead")}</p>
+            <Link href="/rooms" className="btn btn-primary mt-(--space-md)">{t("roomsLink")}</Link>
           </div>
-          <PhotoGallery id="rooms-gallery" title={t("roomsGalleryTitle")} headingLevel={3} items={roomPhotos} labels={labels} className="min-w-0 lg:mt-0" />
         </div>
       </section>
       {/* Plain, always-visible text (no accordion): each answer stands on its own, so search

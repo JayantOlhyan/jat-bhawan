@@ -2,9 +2,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
 import { orBuildDefault } from "@/lib/build-fallback";
+import { officeEmail } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
 import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
+import { ContactPeople } from "./ContactPeople";
 import { ContactValue } from "./ContactValue";
 import { MAPS_URL, pick, whatsappLink, type AppLocale } from "@/lib/format";
 import { indianE164, real } from "@/lib/real";
@@ -23,7 +25,7 @@ export async function Footer() {
   const tc = await getTranslations("Common");
   // On every page: a database blip during the build falls back to the built-in details (placeholders show as "Coming soon").
   const trust = await orBuildDefault("trust settings (footer)", () => getServerRepos().trust.get(), SEED_TRUST);
-  const links = ["donors", "hall", "gallery", "committee", "members", "about", "contact"] as const;
+  const links = ["donors", "hall", "rooms", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 min-w-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
   // Phone quick bar: only with a real office number (never the seed placeholder).
@@ -47,13 +49,16 @@ export async function Footer() {
                 <LineIcon name="pin" className="mt-1 size-5 shrink-0 text-brass-light" />
                 <span><span className="sr-only">{t("address")}: </span><ContactValue kind="text" value={pick(locale, trust.addressHi, trust.addressEn)} comingSoon={tc("comingSoon")} mutedClassName="text-ivory/75" /></span>
               </li>
-              <li className="flex items-center gap-(--space-sm)">
-                <LineIcon name="phone" className="size-5 shrink-0 text-brass-light" />
-                <span className="min-w-0"><span className="sr-only">{t("phone")}: </span><ContactValue kind="phone" value={trust.phone} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
+              <li className="flex items-start gap-(--space-sm)">
+                <LineIcon name="phone" className="mt-3 size-5 shrink-0 text-brass-light" />
+                <div className="min-w-0">
+                  <span className="sr-only">{t("phone")}: </span>
+                  <ContactPeople className="space-y-(--space-2xs)" numberClassName="inline-flex min-h-11 items-center text-ivory" whoClassName="-mt-2 text-sm text-ivory/80" />
+                </div>
               </li>
               <li className="flex items-center gap-(--space-sm)">
                 <LineIcon name="mail" className="size-5 shrink-0 text-brass-light" />
-                <span className="min-w-0"><span className="sr-only">{t("email")}: </span><ContactValue kind="email" value={trust.email} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
+                <span className="min-w-0"><span className="sr-only">{t("email")}: </span><ContactValue kind="email" value={officeEmail(trust.email)} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
               </li>
             </ul>
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${linkCls} mt-(--space-xs) font-semibold underline`}>

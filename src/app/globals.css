@@ -45,6 +45,7 @@
 
   /* Shape */
   --radius-card: 12px;
+  --radius-clay: 22px;
   --radius-pill: 999px;
   --shadow-raised: 0 1px 2px rgb(94 64 30 / 0.08), 0 8px 24px -10px rgb(94 64 30 / 0.28);
   --shadow-glow: 0 0 0 3px rgb(217 191 140 / 0.55), 0 6px 18px -6px rgb(176 141 87 / 0.7);
@@ -144,6 +145,23 @@
   /* Surfaces */
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
   .card-raised { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-raised); }
+  /* Clay: a soft, puffed surface lit from the top left (committee and contact cards).
+   * Outer drop shadow + a highlight edge on top, a warm inner shade at the bottom right. */
+  .clay {
+    position: relative; border-radius: var(--radius-clay);
+    background: linear-gradient(150deg, #fffdf8 0%, #f8f0e2 55%, #f1e5cf 100%);
+    box-shadow:
+      0 1px 1px rgb(94 64 30 / 0.06),
+      0 14px 30px -14px rgb(94 64 30 / 0.4),
+      inset 0 2px 1px rgb(255 255 255 / 0.95),
+      inset 0 -6px 14px -4px rgb(176 141 87 / 0.28);
+  }
+  .clay-deep { background: linear-gradient(150deg, #fff9ef 0%, #f3e4cb 60%, #ead6b4 100%); }
+  /* A pressed-in well inside a clay card (the portrait sits in one). */
+  .clay-well {
+    border-radius: 999px; background: #efe3cd;
+    box-shadow: inset 3px 4px 8px rgb(122 88 46 / 0.3), inset -3px -3px 6px rgb(255 255 255 / 0.85);
+  }
   .well, .frame { position: relative; background: var(--color-surface); border: 1px solid var(--color-brass); border-radius: var(--radius-card); }
 
   /* Fields */
@@ -231,11 +249,21 @@
   .press:not(:disabled):active { transform: scale(var(--press-scale, 0.97)); }
 }
 
+/* The home page's donation strip (LiveDonations): two copies of the row move left by one copy, then repeat. */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee var(--marquee-dur, 60s) linear infinite; }
+.marquee:hover .marquee-track, .marquee:focus-within .marquee-track, .marquee[data-stopped] .marquee-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee { mask-image: none; }
+  .marquee-track { animation: none; padding-inline: var(--gutter); }
+}
+
 /* Shared-element moves (src/lib/view-transition.ts): a committee card opens into its profile and a
  * photo grows out of its thumbnail into the viewer, and back. Everything else cross-fades. */
 ::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--ease-out); }
 /* The moving box clips what it carries, so the bigger snapshot never spills past it mid-move. */
-::view-transition-group(profile-card),
+::view-transition-group(profile-card) { overflow: clip; border-radius: var(--radius-clay); }
 ::view-transition-group(gallery-photo) { overflow: clip; border-radius: var(--radius-card); }
 ::view-transition-old(gallery-photo),
 ::view-transition-new(gallery-photo) { width: 100%; height: 100%; object-fit: cover; }

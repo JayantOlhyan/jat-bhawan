@@ -71,26 +71,31 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
 
   const nameOf = (c: CommitteePost) => inScript(pick(locale, c.nameHi || c.name, c.name), locale);
 
+  // Clay cards: the three office-bearers stand upright (portrait over name) from 768px; the rest sit in rows.
   const card = (c: CommitteePost, big: boolean) => {
     const name = nameOf(c);
     return (
-      <li key={c.id} data-lift data-profile-card={c.id} className={`card-raised ${big ? "border-t-4 border-t-maroon" : ""}`}>
+      <li key={c.id} data-lift data-profile-card={c.id} className={`clay ${big ? "clay-deep" : ""}`}>
         <button
           type="button"
           onClick={(e) => show(c, e.currentTarget.closest("[data-profile-card]"))}
           aria-haspopup="dialog"
           aria-label={t("openProfile", { name })}
-          className={`press flex w-full cursor-pointer items-start gap-(--space-md) rounded-[inherit] p-(--space-md) text-left [--press-scale:0.98] ${big ? "md:p-(--space-lg)" : ""}`}
+          className={`press flex w-full cursor-pointer items-center gap-(--space-md) rounded-[inherit] p-(--space-md) text-left [--press-scale:0.98] ${
+            big ? "md:flex-col md:gap-(--space-sm) md:px-(--space-lg) md:pt-(--space-xl) md:pb-(--space-lg) md:text-center" : ""
+          }`}
         >
-          <span data-profile-photo className="flex shrink-0 rounded-full">
+          <span data-profile-photo className="clay-well flex shrink-0 rounded-full p-1.5">
             <Avatar name={name} photo={c.photo} size={big ? "lg" : "md"} fallback="portrait" />
           </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
-            <span className={`block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</span>
+          <span className={`min-w-0 ${big ? "md:flex md:flex-col md:items-center" : ""}`}>
+            <span className="inline-block rounded-(--radius-pill) bg-maroon/[0.08] px-(--space-xs) py-px text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
+            <span className={`mt-1 block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</span>
             {c.fatherName && <span className="block text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</span>}
             {c.termLabel && <span className="block text-[0.95rem] text-muted">{t("term", { term: c.termLabel })}</span>}
-            <span className="mt-1 block text-sm font-medium text-maroon underline decoration-brass-light underline-offset-4">{t("viewProfile")}</span>
+            <span className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-maroon">
+              {t("viewProfile")}<span aria-hidden="true">→</span>
+            </span>
           </span>
         </button>
       </li>
@@ -103,15 +108,15 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
 
   return (
     <div className="space-y-(--space-lg)" data-testid="committee">
-      <ul data-rise className="grid gap-(--space-md) md:grid-cols-3">{lead.map((c) => card(c, true))}</ul>
-      <ul data-rise className="grid gap-(--space-md) sm:grid-cols-2 lg:grid-cols-3">{rest.map((c) => card(c, false))}</ul>
+      <ul data-rise className="grid gap-(--space-lg) md:grid-cols-3">{lead.map((c) => card(c, true))}</ul>
+      <ul data-rise className="grid gap-(--space-lg) sm:grid-cols-2 lg:grid-cols-3">{rest.map((c) => card(c, false))}</ul>
 
       <dialog
         ref={ref}
         aria-labelledby="profile-name"
         onClick={(e) => { if (e.target === e.currentTarget) close(); }}
         onCancel={(e) => { e.preventDefault(); close(); }}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-(--radius-card) border border-line bg-ivory p-0 text-ink shadow-xl backdrop:bg-ink/50"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-(--radius-clay) border-0 bg-ivory p-0 text-ink shadow-xl backdrop:bg-ink/50"
         style={{ viewTransitionName: "profile-card" }}
         data-testid="committee-profile"
       >
@@ -120,8 +125,8 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
             <button type="button" onClick={close} aria-label={tc("close")} className="absolute top-2 right-2 z-10 flex size-11 items-center justify-center rounded-full bg-ivory/90 text-ink ring-1 ring-line hover:bg-sand">
               <LineIcon name="close" className="size-5" />
             </button>
-            <div className="flex justify-center border-b-4 border-maroon bg-sand px-(--space-lg) pt-(--space-xl) pb-(--space-lg)">
-              <span className="flex rounded-full" style={{ viewTransitionName: "profile-photo" }}>
+            <div className="flex justify-center bg-[linear-gradient(160deg,#fff9ef,#ead6b4)] px-(--space-lg) pt-(--space-xl) pb-(--space-lg)">
+              <span className="clay-well flex rounded-full p-2" style={{ viewTransitionName: "profile-photo" }}>
                 {open.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- local committee photos of unknown size
                   <img src={open.photo} alt={t("photoOf", { name })} className="size-48 rounded-full object-cover ring-2 ring-brass" />

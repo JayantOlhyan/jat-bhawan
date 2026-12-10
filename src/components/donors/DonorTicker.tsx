@@ -8,7 +8,7 @@ import { ICONS } from "@/lib/brand";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Fund, PublicDonation } from "@/lib/data/types";
 import { formatDate, pick, relativeTime, type AppLocale } from "@/lib/format";
-import { gsap, useGSAP } from "@/lib/gsap";
+import type { gsap as Gsap } from "@/lib/gsap";
 import { formatINR } from "@/lib/money";
 import { DUR, EASE, MQ } from "@/lib/motion";
 import { storedOrScript } from "@/lib/translit";
@@ -41,7 +41,7 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
   const tc = useTranslations("Common");
   const th = useTranslations("Home");
   const locale = useLocale() as AppLocale;
-  const live = useLiveQuery((r) => r.donations.latestPublic(LIMIT), [], ["donations"], initial);
+  const live = useLiveQuery((r) => r.donations.latestPublic(LIMIT), [], ["donations"], initial, { refetchOnMount: "idle" });
 
   const [paused, setPaused] = useState(false);
   const [shown, setShown] = useState(initial);
@@ -49,6 +49,9 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
   const [announce, setAnnounce] = useState("");
   const [now, setNow] = useState<number | null>(null);
   const known = useRef(new Set(initial.map((d) => d.id)));
+  // The first list fetched after mount only catches up with a cached page; it is not news.
+  const synced = useRef(false);
+  const animations = useRef<Array<ReturnType<typeof Gsap.matchMedia>>>([]);
   const hover = useRef(false);
   const focus = useRef(false);
   const listRef = useRef<HTMLOListElement>(null);
@@ -56,10 +59,14 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
   const nameOf = (d: PublicDonation) => (d.anonymous ? tc("anonymous") : storedOrScript(d.donorName, d.donorNameEn, locale));
   const amountOf = (d: PublicDonation) => (d.amountPaise === null ? tc("amountHidden") : formatINR(d.amountPaise));
 
-  // Apply live data unless paused.
+  // Apply live data unless paused. Only donations that arrive after the first
+  // sync are "new": the page may come from a cache a few minutes old, and the
+  // ones it missed must not slide in as new on every visit.
   useEffect(() => {
-    if (paused) return;
-    const fresh = live.filter((d) => !known.current.has(d.id));
+    if (paused || live === initial) return;
+    const first = !synced.current;
+    synced.current = true;
+    const fresh = first ? [] : live.filter((d) => !known.current.has(d.id));
     live.forEach((d) => known.current.add(d.id));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing external live data into view state
     setShown(live);
@@ -78,12 +85,19 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
     return () => clearInterval(id);
   }, []);
 
+  // Stop any running card animations when the ticker goes away.
+  useEffect(() => () => animations.current.forEach((mm) => mm.revert()), []);
+
   // New cards: slide in, one sheen pass, the diya lights, the amount counts up.
-  useGSAP(
-    () => {
-      const list = listRef.current;
-      if (!list || !freshIds.length) return;
+  // GSAP is fetched only when a donation actually arrives, so it never weighs on the page load.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !freshIds.length) return;
+    let alive = true;
+    import("@/lib/gsap").then(({ gsap }) => {
+      if (!alive) return;
       const mm = gsap.matchMedia();
+      animations.current.push(mm);
       mm.add(MQ.motion, () => {
         freshIds.forEach((id) => {
           const card = list.querySelector<HTMLElement>(`[data-id="${id}"]`);
@@ -109,10 +123,12 @@ export function DonorTicker({ initial, funds }: { initial: PublicDonation[]; fun
           }
         });
       });
-      return () => mm.revert();
-    },
-    { dependencies: [freshIds], scope: listRef, revertOnUpdate: false },
-  );
+    }, (err: unknown) => console.error(err));
+    // Earlier arrivals keep animating when more come in; everything stops on unmount (above).
+    return () => {
+      alive = false;
+    };
+  }, [freshIds]);
 
   const update = () => setPaused(hover.current || focus.current);
   const fundName = (id: string) => {

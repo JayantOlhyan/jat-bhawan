@@ -1,6 +1,5 @@
 "use client";
 
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 /** upi://pay link: pa, pn, am (two decimals), cu=INR, tn. */
@@ -30,7 +29,10 @@ export function UpiQr({ upiId, payee, note, amountRupees, label, payLabel, hint 
 
   useEffect(() => {
     let alive = true;
-    QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#1f1a17", light: "#ffffff" } }).then((s) => alive && setSvg(s));
+    // The QR library loads only when a QR is actually shown (the UPI option), not with the form.
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toString(link, { type: "svg", margin: 1, color: { dark: "#1f1a17", light: "#ffffff" } }))
+      .then((s) => alive && setSvg(s), (err: unknown) => console.error(err));
     return () => {
       alive = false;
     };

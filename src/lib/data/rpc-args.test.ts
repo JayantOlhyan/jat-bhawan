@@ -28,5 +28,17 @@ describe("public rpc arguments are bounded", () => {
       expect((parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: given }])[0] as { eventType: string }).eventType).toBe(key);
     }
     expect(() => parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: "<script>" }])).toThrow();
+    expect(() => parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: "rooms", date: "2099-02-29" }])).toThrow();
+  });
+  it("bookings.createEnquiry takes a hall or either; guest rooms never keep one", () => {
+    const base = { date: "2099-01-01", slot: "full", name: "Ram", mobile: "9876543210", eventType: "wedding", guests: 100, message: "" };
+    const hallOf = (input: object) => (parsePublicArgs("bookings.createEnquiry", [input])[0] as { hall: unknown }).hall;
+    expect(hallOf({ ...base, hall: "ground" })).toBe("ground");
+    expect(hallOf({ ...base, hall: "basement" })).toBe("basement");
+    expect(hallOf({ ...base, hall: null })).toBeNull();
+    expect(hallOf(base)).toBeNull(); // a page opened before halls sends none: either hall
+    expect(hallOf({ ...base, eventType: "rooms", hall: "ground" })).toBeNull();
+    expect(hallOf({ ...base, eventType: "ठहरने के लिए कमरे", hall: "basement" })).toBeNull();
+    for (const bad of ["terrace", "", 1, "GROUND"]) expect(() => hallOf({ ...base, hall: bad })).toThrow();
   });
 });

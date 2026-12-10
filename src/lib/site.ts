@@ -21,7 +21,7 @@ export function siteUrl(): string {
 }
 
 /** Public, indexable pages (both locales). Receipts, the payment success page and admin stay out. */
-export const PUBLIC_PATHS = ["", "/donate", "/donors", "/hall", "/gallery", "/committee", "/members", "/membership", "/about", "/contact", "/privacy", "/terms", "/refund"] as const;
+export const PUBLIC_PATHS = ["", "/donate", "/donors", "/hall", "/rooms", "/gallery", "/committee", "/members", "/membership", "/about", "/contact", "/privacy", "/terms", "/refund"] as const;
 
 /** Robots meta for public pages. */
 export const pageRobots = SITE_INDEXABLE

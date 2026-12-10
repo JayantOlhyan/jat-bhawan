@@ -8,18 +8,20 @@ import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
-import { slotTaken, todayKeyIST } from "@/lib/calendar";
+import { freeHalls, slotTaken, todayKeyIST } from "@/lib/calendar";
 import { getRepos } from "@/lib/data";
 import { RpcError } from "@/lib/data/http/repos";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { PublicBookingDay } from "@/lib/data/repos";
-import type { BookingSlot } from "@/lib/data/types";
+import type { BookingSlot, Hall } from "@/lib/data/types";
+import { HALLS, isHall } from "@/lib/halls";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
 import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
 import { HallCalendar } from "./HallCalendar";
 
-const EVENTS = EVENT_TYPES;
+/** Guest rooms have their own form on /rooms, so the hall form leaves them out. */
+const EVENTS = EVENT_TYPES.filter((e) => e !== ROOMS_EVENT);
 const SLOTS: BookingSlot[] = ["full", "morning", "evening"];
 
 function rangeFor(year: number, month: number) {
@@ -48,12 +50,21 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   }, []);
 
   const range = view ? rangeFor(view.year, view.month) : { from: "", to: "" };
-  const entries = useLiveQuery<PublicBookingDay[]>(
-    (r) => (range.from ? r.bookings.publicCalendar(range.from, range.to) : Promise.resolve([])),
+  const availability = useLiveQuery<{ monthStart: string; entries: PublicBookingDay[] | null } | null>(
+    async (r) => {
+      if (!range.from) return null;
+      try {
+        return { monthStart: range.from, entries: await r.bookings.publicCalendar(range.from, range.to) };
+      } catch {
+        return { monthStart: range.from, entries: null };
+      }
+    },
     [range.from, range.to],
     ["bookings"],
-    [],
+    null,
   );
+  const currentAvailability = availability?.monthStart === range.from ? availability : null;
+  const entries = availability?.entries ?? [];
 
   const {
     register,
@@ -65,15 +76,20 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
     formState: { errors, isSubmitting },
   } = useForm<EnquiryInput, unknown, EnquiryValues>({
     resolver: (values, ctx, opts) => zodResolver(enquirySchema(today ?? "0000-00-00"))(values, ctx, opts),
-    defaultValues: { name: "", mobile: "", eventType: "wedding", date: "", slot: "full", guests: 200, message: "" },
+    defaultValues: { name: "", mobile: "", eventType: "wedding", date: "", slot: "full", hall: "", guests: 200, message: "" },
     mode: "onTouched",
   });
   const date = useWatch({ control, name: "date" });
   const slot = useWatch({ control, name: "slot" });
   // A guest-room enquiry has no hall slot, and a booked hall does not make the rooms unavailable.
   const forRooms = useWatch({ control, name: "eventType" }) === ROOMS_EVENT;
+  // Two halls: the visitor may ask for one, or for either ("").
+  const hallValue = useWatch({ control, name: "hall" });
+  const hall: Hall | null = isHall(hallValue) ? hallValue : null;
   const dayEntries = entries.filter((e) => e.date === date);
-  const unavailable = !forRooms && !!date && slotTaken(dayEntries, slot);
+  const free = date ? freeHalls(dayEntries, slot) : [...HALLS];
+  const unavailable = !forRooms && !!date && slotTaken(dayEntries, slot, hall);
+  const hallName = (h: Hall) => tc(`halls.${h}`);
   const [done, setDone] = useState<{ date: string; slot: BookingSlot; rooms: boolean } | null>(null);
 
   // "Enquire about rooms" / "Enquire about the rent" buttons elsewhere on the page (EnquireLink).
@@ -99,6 +115,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
       await getRepos().bookings.createEnquiry({
         date: v.date,
         slot: v.slot,
+        hall: forRooms ? null : v.hall,
         name: v.name,
         mobile: v.mobile,
         eventType: v.eventType, // the key, e.g. "wedding": the admin shows its label
@@ -110,13 +127,13 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
       return;
     }
     setDone({ date: v.date, slot: v.slot, rooms: v.eventType === ROOMS_EVENT });
-    track("hall_enquiry", { event_type: v.eventType, slot: v.slot });
+    track("hall_enquiry", { event_type: v.eventType, slot: v.slot, hall: forRooms ? "" : v.hall ?? "either" });
   };
 
   return (
     <div className="grid gap-(--space-lg)">
       <div>
-        {view && today ? (
+        {view && today && currentAvailability?.entries ? (
           <HallCalendar
             year={view.year}
             month={view.month}
@@ -131,6 +148,8 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               document.getElementById("enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           />
+        ) : currentAvailability ? (
+          <p className="rounded-(--radius-card) bg-sand p-4 text-ink-soft" role="status">{tc("unavailable")}</p>
         ) : (
           <div className="flex aspect-square items-center justify-center rounded-(--radius-card) bg-sand text-ink-soft" role="status">{tCommon("loading")}</div>
         )}
@@ -188,8 +207,28 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
                 </Field>
               )}
             </div>
+            {/* Not for guest rooms: they are not a hall. A hall already booked for the chosen date and slot says so. */}
+            {!forRooms && (
+              <Field label={t("hall")} error={undefined}>
+                {(p) => (
+                  <select {...p} {...register("hall")} className="field" data-testid="enquiry-hall">
+                    <option value="">{t("hallEither")}</option>
+                    {HALLS.map((h) => (
+                      <option key={h} value={h}>{free.includes(h) ? hallName(h) : t("hallTaken", { hall: hallName(h) })}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )}
             {unavailable && (
-              <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">{t("unavailable")}</p>
+              <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">
+                {hall && free.length ? t("hallUnavailable", { hall: hallName(hall) }) : t("unavailable")}
+              </p>
+            )}
+            {!forRooms && !!date && !unavailable && !hall && free.length === 1 && (
+              <p role="status" className="rounded-(--radius-card) border border-line bg-sand p-3 font-medium text-ink">
+                {t("onlyHallFree", { hall: hallName(free[0]) })}
+              </p>
             )}
             <Field label={t("name")} error={err(errors.name?.message)} required>
               {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}

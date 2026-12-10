@@ -5,7 +5,7 @@ const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 
 const ROUTES = [
   "", "/donate", "/donate/success", "/donors", "/gallery", "/members",
-  "/committee", "/hall", "/about", "/contact", "/privacy", "/terms", "/refund",
+  "/committee", "/hall", "/rooms", "/about", "/contact", "/privacy", "/terms", "/refund",
 ];
 
 /**
@@ -155,31 +155,38 @@ test("admin offline donation appears on the public wall", async ({ page }) => {
   await expect(page.getByTestId("donor-wall")).toContainText("₹5,100");
 });
 
-test("confirming a booking blocks the date on /hall; a clashing confirm is rejected", async ({ page }) => {
+test("two halls: confirming both blocks the date on /hall; a clashing confirm in the same hall is rejected", async ({ page }) => {
   test.skip(!WRITES || !ADMIN_PASSWORD, "needs E2E_ALLOW_WRITES=1 and E2E_ADMIN_PASSWORD (Supabase Auth admin)");
-  // 1. A public enquiry for 20 Dec 2026 (evening) — the seed already has another enquiry for that slot.
+  // 1. A public enquiry for 20 Dec 2026 (evening, ground floor) — the seed already has a ground-floor enquiry for that slot.
   await page.goto("/en/hall");
   await page.getByLabel(/^Date/).fill("2026-12-20");
   await page.getByLabel(/^Slot/).selectOption("evening");
+  await page.getByTestId("enquiry-hall").selectOption("ground");
   await page.getByLabel(/^Your name/).fill("Clash Tester");
   await page.getByLabel(/^Mobile number/).fill("9811111111");
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect(page.getByTestId("enquiry-done")).toBeVisible();
 
-  // 2. Admin confirms the seed enquiries for 18 Dec (full) and 20 Dec (evening)…
+  // 2. Admin confirms the seed enquiries for 18 Dec (full day, both halls) and 20 Dec (evening, ground floor)…
   await adminLogin(page);
   await page.goto("/admin/bookings");
   const list = page.getByTestId("bookings-list");
-  await list.locator("li", { hasText: "18 December 2026" }).first().locator('[data-action="confirmed"]').click();
+  const on18 = list.locator("li", { hasText: "18 December 2026" });
+  for (const hall of ["Ground floor hall", "Basement hall"]) {
+    await on18.filter({ has: page.getByTestId("booking-where").getByText(hall) }).first().locator('[data-action="confirmed"]').click();
+    await expect(page.getByTestId("booking-msg")).toContainText("is now confirmed");
+  }
+  // A guest-room booking on the same day is not a hall: it never clashes.
+  await on18.filter({ has: page.getByTestId("booking-where").getByText("Guest rooms") }).first().locator('[data-action="confirmed"]').click();
   await expect(page.getByTestId("booking-msg")).toContainText("is now confirmed");
   await list.locator("li", { hasText: "20 December 2026" }).filter({ hasNotText: "Clash Tester" }).first().locator('[data-action="confirmed"]').click();
   await expect(page.getByTestId("booking-msg")).toContainText("is now confirmed");
 
-  // …and a second confirm on the same date + slot is rejected.
+  // …and a second confirm in the same hall, date and slot is rejected.
   await list.locator("li", { hasText: "Clash Tester" }).locator('[data-action="confirmed"]').click();
   await expect(page.getByTestId("booking-msg")).toContainText("Cannot confirm");
 
-  // 3. The public calendar now shows 18 Dec as booked, and new enquiries for it are blocked.
+  // 3. The public calendar shows 18 Dec as booked (both halls) and 20 Dec as partly booked (one hall).
   await page.goto("/en/hall");
   const cell = page.locator('[data-day="2026-12-18"]');
   for (let i = 0; i < 3 && !(await cell.count()); i++) {
@@ -187,18 +194,27 @@ test("confirming a booking blocks the date on /hall; a clashing confirm is rejec
   }
   await expect(cell).toHaveAttribute("data-status", "booked");
   await expect(cell).toHaveAttribute("aria-label", /Booked/);
+  await expect(page.locator('[data-day="2026-12-20"]')).toHaveAttribute("data-status", "partial");
   await page.getByLabel(/^Date/).fill("2026-12-18");
-  await expect(page.getByText("This date and slot is already booked")).toBeVisible();
+  await expect(page.getByText("This date and slot is already booked in both halls")).toBeVisible();
+
+  // 4. On 20 Dec evening the basement is still free: either hall is fine, the ground floor is not.
+  await page.getByLabel(/^Date/).fill("2026-12-20");
+  await page.getByLabel(/^Slot/).selectOption("evening");
+  await expect(page.getByText("Only the Basement hall is free for this date and slot.")).toBeVisible();
+  await page.getByTestId("enquiry-hall").selectOption("ground");
+  await expect(page.getByText("The Ground floor hall is already booked for this date and slot.")).toBeVisible();
+  await page.getByTestId("enquiry-hall").selectOption("basement");
+  await expect(page.getByText(/is already booked/)).toHaveCount(0);
 });
 
-test("contact details still to be supplied show 'Coming soon', never a tel:/mailto: link", async ({ page }) => {
-  // The seed's phone and email are placeholders (98XXXXXX00, office@example.org).
-  for (const [locale, soon] of [["hi", "जल्द उपलब्ध"], ["en", "Coming soon"]] as const) {
+test("contact pages link to office contacts without exposing placeholder details", async ({ page }) => {
+  for (const locale of ["hi", "en"] as const) {
     await page.goto(`/${locale}/contact`);
-    await expect(page.locator('a[href^="tel:"]', { hasText: "XXXX" })).toHaveCount(0);
+    await expect(page.locator('a[href^="tel:"][href*="XXXX"]')).toHaveCount(0);
     await expect(page.locator('a[href*="example.org"]')).toHaveCount(0);
-    await expect(page.locator("footer [data-coming-soon]").first()).toHaveText(soon);
-    await expect(page.locator("main [data-coming-soon]").first()).toHaveText(soon);
+    await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="mailto:"]').first()).toBeVisible();
   }
 });
 

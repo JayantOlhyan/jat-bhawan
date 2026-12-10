@@ -34,6 +34,7 @@ export function HallCalendar({
   onFocusDay,
   selected,
   onSelect,
+  legend = true,
 }: {
   year: number;
   month: number;
@@ -44,6 +45,8 @@ export function HallCalendar({
   onFocusDay: (key: string) => void;
   selected: string | null;
   onSelect: (key: string) => void;
+  /** The booked / free key. Off for the guest rooms, whose bookings the calendar does not track. */
+  legend?: boolean;
 }) {
   const t = useTranslations("Calendar");
   const locale = useLocale() as AppLocale;
@@ -74,8 +77,11 @@ export function HallCalendar({
   for (const e of entries) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   const label = (s: DayStatus | "past") => t(s);
+  // "Ground floor hall, Evening: Booked; Morning: Tentative" (a tentative booking may have no hall yet).
   const slotLabel = (list: PublicBookingDay[]) =>
-    list.map((e) => `${t(`slots.${e.slot}`)}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`).join(", ");
+    list
+      .map((e) => `${[e.hall && t(`halls.${e.hall}`), t(`slots.${e.slot}`)].filter(Boolean).join(", ")}: ${t(e.status === "confirmed" ? "booked" : "tentative")}`)
+      .join("; ");
 
   const moveTo = (target: string) => {
     // Past days are disabled and can't hold focus; stop at today rather than dropping focus to <body>.
@@ -173,19 +179,22 @@ export function HallCalendar({
           ))}
         </tbody>
       </table>
-      <div className="mt-(--space-md) border-t border-line pt-(--space-sm)">
-        <p className="font-semibold">{t("legend")}</p>
-        <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
-          {(["available", "booked", "partial", "tentative"] as const).map((s) => (
-            <li key={s} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
-                {STATUS_MARK[s]}
-              </span>
-              {label(s)}
-            </li>
-          ))}
-        </ul>
-      </div>
+      {legend && (
+        <div className="mt-(--space-md) border-t border-line pt-(--space-sm)">
+          <p className="font-semibold">{t("legend")}</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
+            {(["available", "booked", "partial", "tentative"] as const).map((s) => (
+              <li key={s} className="flex items-center gap-2">
+                <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
+                  {STATUS_MARK[s]}
+                </span>
+                {label(s)}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[0.95rem] text-ink-soft">{t("hallsNote")}</p>
+        </div>
+      )}
     </div>
   );
 }

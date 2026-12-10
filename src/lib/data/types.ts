@@ -164,12 +164,20 @@ export interface CommitteePost {
 }
 
 export type BookingSlot = "full" | "morning" | "evening";
+/** The Bhawan's two halls, 400 guests each. Guest rooms are not a hall (see ROOMS_EVENT). */
+export type Hall = "ground" | "basement";
 export type BookingStatus = "enquiry" | "tentative" | "confirmed" | "rejected" | "cancelled";
 
 export interface Booking {
   id: string;
   date: ISODate;
   slot: BookingSlot;
+  /**
+   * The hall booked, or on an enquiry the hall asked for. null: a guest-room
+   * booking, or a hall enquiry for either hall that has no hall yet (it needs
+   * one before it can be confirmed).
+   */
+  hall: Hall | null;
   status: BookingStatus;
   name: string;
   mobile: string;

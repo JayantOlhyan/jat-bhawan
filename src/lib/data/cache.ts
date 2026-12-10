@@ -13,3 +13,16 @@ export const DONATIONS_TAG = "donations";
 export function revalidateDonations() {
   revalidateTag(DONATIONS_TAG, { expire: 0 });
 }
+
+/**
+ * Small, rarely changed site data that nearly every page reads (tiers, funds,
+ * the trust's details, the admin's text edits) is cached under this tag, so a
+ * page rendered per request (donor wall, receipts) does not wait on a database
+ * round trip for each. Every admin change that re-renders the site
+ * (REVALIDATES_SITE in rpc.ts, and /api/revalidate) calls revalidateSite().
+ */
+export const SITE_TAG = "site";
+
+export function revalidateSite() {
+  revalidateTag(SITE_TAG, { expire: 0 });
+}

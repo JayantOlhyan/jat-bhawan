@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Script from "next/script";
+import { clientMessages } from "@/i18n/client-messages";
 import { routing } from "@/i18n/routing";
 import { pageRobots } from "@/lib/site";
 import { Analytics } from "@/components/site/Analytics";
@@ -38,6 +39,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   const t = await getTranslations({ locale, namespace: "Nav" });
+  // Client components get only the namespaces they can use (see client-messages.ts).
+  const messages = clientMessages(await getMessages());
 
   return (
     <html lang={locale} className={`${fontVariables} overflow-x-clip`}>
@@ -53,7 +56,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         >
           {t("skip")}
         </a>
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           <Header />
           <main id="main" className="flex-1">
             {children}

@@ -8,7 +8,7 @@ import { assertPaise } from "../../money";
 import { UPI_ID_RE } from "../../schemas";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
-import { DONATIONS_TAG } from "../cache";
+import { DONATIONS_TAG, SITE_TAG } from "../cache";
 import { toPublicDonation } from "../public";
 import {
   BookingConflictError,
@@ -18,6 +18,7 @@ import {
   type PublicDonationQuery,
   type Repos,
   DUPLICATE_UTR,
+  HALL_REQUIRED,
 } from "../repos";
 import type {
   Booking,
@@ -45,6 +46,8 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
+    // Raised by bookings_no_clash (migration 0018): a hall booking is confirmed only once it has a hall.
+    if (res.error.message.includes("HALL_REQUIRED")) throw new InputError(HALL_REQUIRED);
     // Raised by the donations_utr_guard trigger (migration 0008).
     if (res.error.message.includes("DUPLICATE_UTR")) throw new InputError(DUPLICATE_UTR);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
@@ -125,12 +128,15 @@ const fromCommittee = (c: Omit<CommitteePost, "id">) => ({
 });
 
 const toBooking = (r: Row): Booking => ({
-  id: r.id, date: r.date, slot: r.slot, status: r.status, name: r.name, mobile: r.mobile, eventType: r.event_type,
+  id: r.id, date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status, name: r.name, mobile: r.mobile, eventType: r.event_type,
   guests: r.guests, message: r.message, adminNote: r.admin_note,
   amountPaise: r.amount_paise === null ? null : Number(r.amount_paise),
   advancePaise: r.advance_paise === null ? null : Number(r.advance_paise),
   createdAt: new Date(r.created_at).toISOString(),
 });
+
+/** Guest rooms are not a hall, whatever the form sent. */
+const hallFor = (input: { eventType: string; hall?: Booking["hall"] }) => (input.eventType === ROOMS_EVENT ? null : input.hall ?? null);
 
 const toPhoto = (r: Row): SitePhoto => ({
   id: r.id, section: r.section, src: r.src, width: r.width, height: r.height, focus: undef(r.focus),
@@ -168,15 +174,32 @@ async function selectAll(build: (from: number, to: number) => PromiseLike<{ data
 export interface SupabaseReposOptions {
   /**
    * Read the public donation list through the Next data cache (tag "donations",
-   * see ../cache.ts). For page renders only: /api/rpc reads fresh, because the
-   * browser refetches the moment Realtime reports a change, which can be before
-   * the tag is cleared.
+   * see ../cache.ts), and tiers, funds and the trust's details under tag "site".
+   * For page renders only: /api/rpc reads fresh, because the browser refetches
+   * the moment Realtime reports a change, which can be before the tag is cleared.
    */
   cachePublic?: boolean;
 }
 
 export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: SupabaseReposOptions = {}): Repos {
-  const tiersList = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
+  const tiersFresh = async () => check(await db.from("tiers").select("*").order("sort_order")).map(toTier);
+
+  /** Page renders: small site data from the data cache (tag "site"), read once per repos instance. */
+  const siteCached = <T,>(key: string, load: () => Promise<T>): (() => Promise<T>) => {
+    if (!opts.cachePublic) return load;
+    const cached = unstable_cache(load, [key], { tags: [SITE_TAG], revalidate: 3600 });
+    let memo: Promise<T> | null = null;
+    return () =>
+      (memo ??= cached().catch((e) => {
+        memo = null;
+        throw e;
+      }));
+  };
+  const tiersList = siteCached("site-tiers-v1", tiersFresh);
+  const fundsActive = siteCached("site-funds-v1", async () =>
+    check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund),
+  );
+  const trustGet = siteCached("site-trust-v1", async () => toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single())));
 
   // Public projection: only verified rows, and only the columns a public view may use.
   const loadPublic = async (): Promise<PublicDonation[]> => {
@@ -186,7 +209,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
           .select("id, fund_id, amount_paise, donor_name, donor_father_name, donor_village, donor_name_en, donor_village_en, is_legacy, display, status, donated_at")
           .eq("status", "verified").order("donated_at", { ascending: false }).range(a, b),
       ),
-      tiersList(),
+      // Fresh, not the "site" cache: this list has its own tag and must match the tiers it was built with.
+      tiersFresh(),
     ]);
     return rows
       .map((r) => toPublicDonation({ ...toDonation({ ...r, donor_mobile: "" }) }, tiers))
@@ -383,9 +407,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     },
 
     funds: {
-      async list() {
-        return check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund);
-      },
+      list: fundsActive,
       async listAll() {
         return check(await db.from("funds").select("*").order("sort_order")).map(toFund);
       },
@@ -456,15 +478,15 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       async publicCalendar(from, to) {
         // A guest-room booking never marks the hall as taken.
         return check(
-          await db.from("bookings").select("date, slot, status").in("status", ["confirmed", "tentative"])
+          await db.from("bookings").select("date, slot, hall, status").in("status", ["confirmed", "tentative"])
             .neq("event_type", ROOMS_EVENT).gte("date", from).lte("date", to),
-        ).map((r: Row) => ({ date: r.date, slot: r.slot, status: r.status }));
+        ).map((r: Row) => ({ date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status }));
       },
       async createEnquiry(input) {
         return toBooking(
           check(
             await db.from("bookings").insert({
-              date: input.date, slot: input.slot, status: "enquiry", name: input.name, mobile: input.mobile,
+              date: input.date, slot: input.slot, hall: hallFor(input), status: "enquiry", name: input.name, mobile: input.mobile,
               event_type: input.eventType, guests: input.guests, message: input.message,
             }).select("*").single(),
           ),
@@ -477,7 +499,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         return toBooking(
           check(
             await db.from("bookings").insert({
-              date: input.date, slot: input.slot, status: input.status, name: input.name, mobile: input.mobile,
+              date: input.date, slot: input.slot, hall: hallFor(input), status: input.status, name: input.name, mobile: input.mobile,
               event_type: input.eventType, guests: input.guests, message: input.message,
               admin_note: input.adminNote ?? "", amount_paise: input.amountPaise ?? null, advance_paise: input.advancePaise ?? null,
             }).select("*").single(),
@@ -491,6 +513,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         const patch: Row = {};
         if (p.date !== undefined) patch.date = p.date;
         if (p.slot !== undefined) patch.slot = p.slot;
+        if (p.hall !== undefined) patch.hall = p.hall;
         if (p.adminNote !== undefined) patch.admin_note = p.adminNote;
         if (p.amountPaise !== undefined) patch.amount_paise = p.amountPaise;
         if (p.advancePaise !== undefined) patch.advance_paise = p.advancePaise;
@@ -510,9 +533,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     },
 
     trust: {
-      async get() {
-        return toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single()));
-      },
+      get: trustGet,
       async update(patch) {
         if (patch.upiId !== undefined && patch.upiId.trim() !== "" && !UPI_ID_RE.test(patch.upiId.trim())) {
           throw new InputError("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");

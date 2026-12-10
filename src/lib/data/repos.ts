@@ -11,6 +11,7 @@ import type {
   DonationSource,
   DonationStatus,
   Fund,
+  Hall,
   Invitation,
   Member,
   MemberCard,
@@ -160,6 +161,8 @@ export interface CommitteeRepo {
 export interface NewEnquiryInput {
   date: string;
   slot: BookingSlot;
+  /** The hall asked for; null or left out: either hall. Always null for guest rooms. */
+  hall?: Hall | null;
   name: string;
   mobile: string;
   eventType: string;
@@ -167,24 +170,30 @@ export interface NewEnquiryInput {
   message: string;
 }
 
-/** Public calendar entry: no names or contact details. */
+/** Public calendar entry for a hall booking (never guest rooms): no names or contact details. */
 export interface PublicBookingDay {
   date: string;
   slot: BookingSlot;
+  /** null only on a tentative booking whose hall is not chosen yet. */
+  hall: Hall | null;
   status: "confirmed" | "tentative";
 }
 
 export interface BookingsRepo {
-  /** confirmed + tentative slots between two dates (inclusive), no personal data. */
+  /** confirmed + tentative hall slots between two dates (inclusive), no personal data; guest rooms left out. */
   publicCalendar(from: string, to: string): Promise<PublicBookingDay[]>;
   /** `guard` is the public form's bot check (checked and dropped by /api/rpc). */
   createEnquiry(input: NewEnquiryInput, guard?: FormGuard): Promise<Booking>;
   list(): Promise<Booking[]>;
   /** Office entry (phone or walk-in booking), any status. Same clash rule as setStatus. */
   createAdmin(input: AdminBookingInput): Promise<Booking>;
-  /** Throws BookingConflictError when confirming an already-confirmed date + slot. */
+  /**
+   * Throws BookingConflictError when confirming a hall that is already confirmed
+   * for the date + slot, and InputError(HALL_REQUIRED) when confirming a hall
+   * booking that has no hall. Guest-room bookings never clash.
+   */
   setStatus(id: string, status: BookingStatus): Promise<Booking>;
-  /** Office fields: note, agreed amount, advance received; also date/slot changes. */
+  /** Office fields: note, agreed amount, advance received; also date/slot/hall changes. */
   updateDetails(id: string, patch: BookingDetailsPatch): Promise<Booking>;
   remove(id: string): Promise<void>;
   newEnquiryCount(): Promise<number>;
@@ -201,6 +210,8 @@ export interface AdminBookingInput extends NewEnquiryInput {
 export interface BookingDetailsPatch {
   date?: string;
   slot?: BookingSlot;
+  /** A guest-room booking has no hall: setting one is refused (InputError). */
+  hall?: Hall | null;
   adminNote?: string;
   amountPaise?: number | null;
   advancePaise?: number | null;
@@ -209,6 +220,8 @@ export interface BookingDetailsPatch {
 /** A request the data rules refuse (bad input or wrong state): a 4xx, not a server fault. */
 /** InputError message for a UPI reference already used by another live donation. */
 export const DUPLICATE_UTR = "DUPLICATE_UTR";
+/** InputError message for confirming a hall booking that has no hall yet (migration 0018). */
+export const HALL_REQUIRED = "HALL_REQUIRED";
 
 export class InputError extends Error {
   constructor(message: string) {
@@ -218,7 +231,7 @@ export class InputError extends Error {
 }
 
 export class BookingConflictError extends Error {
-  constructor(message = "That date and slot is already confirmed for another booking.") {
+  constructor(message = "That hall is already confirmed for another booking on this date and slot.") {
     super(message);
     this.name = "BookingConflictError";
   }

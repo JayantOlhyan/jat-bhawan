@@ -1,6 +1,6 @@
 "use client";
 
-import { EVENT_LABEL_EN, EVENT_TYPES, eventLabelEn, isEventType } from "@/lib/events";
+import { EVENT_LABEL_EN, EVENT_TYPES, eventLabelEn, isEventType, ROOMS_EVENT } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { HallCalendar } from "@/components/hall/HallCalendar";
 import { Field } from "@/components/ui/Field";
@@ -8,9 +8,10 @@ import { Modal } from "@/components/ui/Modal";
 import { todayKeyIST } from "@/lib/calendar";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
-import { BookingConflictError, type PublicBookingDay } from "@/lib/data/repos";
-import type { Booking, BookingSlot, BookingStatus } from "@/lib/data/types";
+import { BookingConflictError, HALL_REQUIRED, type PublicBookingDay } from "@/lib/data/repos";
+import type { Booking, BookingSlot, BookingStatus, Hall } from "@/lib/data/types";
 import { formatDay } from "@/lib/format";
+import { HALL_LABEL_EN, HALLS, isHall } from "@/lib/halls";
 import { formatINR } from "@/lib/money";
 import { MOBILE_RE, normaliseMobile } from "@/lib/schemas";
 
@@ -31,9 +32,34 @@ const STYLE: Record<BookingStatus, string> = {
 const SLOT = { full: "Full day", morning: "Morning", evening: "Evening" } as const;
 const ACTION: Record<BookingStatus, string> = { enquiry: "", tentative: "Mark tentative", confirmed: "Confirm", rejected: "Reject", cancelled: "Cancel" };
 
+/** Guest rooms are booked like a hall but are not one: no hall, no slot, never on the hall calendar, never a clash. */
+const isRooms = (b: Pick<Booking, "eventType">) => b.eventType === ROOMS_EVENT;
+/** "Full day, Ground floor hall", "Evening, hall not chosen" or "Guest rooms". */
+const where = (b: Pick<Booking, "eventType" | "slot" | "hall">) =>
+  isRooms(b) ? "Guest rooms" : `${SLOT[b.slot]}, ${b.hall ? HALL_LABEL_EN[b.hall] : "hall not chosen"}`;
+const NEEDS_HALL = "Choose the hall (Edit details → Hall) before confirming a hall booking.";
+const problemText = (e: unknown, b: Pick<Booking, "date" | "slot" | "hall">) =>
+  e instanceof BookingConflictError
+    ? `Cannot confirm: the ${b.hall ? HALL_LABEL_EN[b.hall] : "hall"} is already confirmed for another booking on ${formatDay("en", b.date)} (${SLOT[b.slot]}).`
+    : e instanceof Error && e.message === HALL_REQUIRED
+      ? NEEDS_HALL
+      : String(e);
+
+/** List filter: one hall, hall bookings with no hall yet, or guest rooms. */
+type Kind = Hall | "none" | "rooms";
+const KIND_LABEL: Record<Kind, string> = { ...HALL_LABEL_EN, none: "Hall not chosen", rooms: "Guest rooms" };
+const kindOf = (b: Booking): Kind => (isRooms(b) ? "rooms" : (b.hall ?? "none"));
+const KIND_STYLE: Record<Kind, string> = {
+  ground: "border-maroon text-maroon",
+  basement: "border-maroon text-maroon",
+  none: "border-warn bg-warn-tint text-warn",
+  rooms: "border-brass bg-sand text-ink",
+};
+
 export function BookingsAdmin() {
   const bookings = useLiveQuery<Booking[] | null>((r) => r.bookings.list(), [], ["bookings"], null);
   const [statusFilter, setStatusFilter] = useState<BookingStatus | "">("");
+  const [kindFilter, setKindFilter] = useState<Kind | "">("");
   const [dayFilter, setDayFilter] = useState<string | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [today, setToday] = useState<string | null>(null);
@@ -49,30 +75,35 @@ export function BookingsAdmin() {
   }, []);
 
   const change = async (b: Booking, status: BookingStatus) => {
+    // Each hall is confirmed on its own, so a hall booking needs its hall first (the database refuses it too).
+    if (status === "confirmed" && !isRooms(b) && !b.hall) {
+      setMessage({ kind: "bad", text: `${b.name} — ${formatDay("en", b.date)}: ${NEEDS_HALL}` });
+      return;
+    }
     try {
       await getRepos().bookings.setStatus(b.id, status);
       setMessage({
         kind: "ok",
-        text: `${b.name} — ${formatDay("en", b.date)} (${SLOT[b.slot]}) is now ${status}.${status === "confirmed" ? ` A confirmation is being sent to ${b.mobile}.` : ""}`,
+        text: `${b.name} — ${formatDay("en", b.date)} (${where(b)}) is now ${status}.${status === "confirmed" ? ` A confirmation is being sent to ${b.mobile}.` : ""}`,
       });
     } catch (e) {
-      setMessage({
-        kind: "bad",
-        text: e instanceof BookingConflictError ? `Cannot confirm: ${formatDay("en", b.date)} (${SLOT[b.slot]}) is already confirmed for another booking.` : String(e),
-      });
+      setMessage({ kind: "bad", text: problemText(e, b) });
     }
   };
 
   if (!bookings) return <p className="text-ink-soft">Loading…</p>;
+  // The hall calendar, as on the public page: both halls, no guest rooms.
   const calendarEntries: PublicBookingDay[] = bookings
-    .filter((b) => b.status === "confirmed" || b.status === "tentative")
-    .map((b) => ({ date: b.date, slot: b.slot, status: b.status as "confirmed" | "tentative" }));
-  const shown = bookings.filter((b) => (!statusFilter || b.status === statusFilter) && (!dayFilter || b.date === dayFilter));
+    .filter((b) => !isRooms(b) && (b.status === "confirmed" || b.status === "tentative"))
+    .map((b) => ({ date: b.date, slot: b.slot, hall: b.hall, status: b.status as "confirmed" | "tentative" }));
+  const shown = bookings.filter(
+    (b) => (!statusFilter || b.status === statusFilter) && (!kindFilter || kindOf(b) === kindFilter) && (!dayFilter || b.date === dayFilter),
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[2rem]">Hall bookings</h1>
+        <h1 className="text-[2rem]">Hall and room bookings</h1>
         <button type="button" className="btn btn-primary" onClick={() => setEditing("new")}>Add booking</button>
       </div>
       {message && (
@@ -110,6 +141,13 @@ export function BookingsAdmin() {
                 {(Object.keys(NEXT) as BookingStatus[]).map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
+            <div>
+              <label htmlFor="bkind" className="field-label">Hall or rooms</label>
+              <select id="bkind" className="field" value={kindFilter} onChange={(e) => setKindFilter(e.target.value as Kind | "")}>
+                <option value="">All</option>
+                {(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+              </select>
+            </div>
             <p className="pb-2 text-ink-soft">{shown.length} bookings</p>
           </div>
           <ul className="space-y-3" data-testid="bookings-list">
@@ -117,9 +155,14 @@ export function BookingsAdmin() {
               <li key={b.id} className="card p-4" data-id={b.id}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-semibold">{formatDay("en", b.date, { weekday: "short" })}, {SLOT[b.slot]}</p>
+                    <p className="font-semibold">
+                      {formatDay("en", b.date, { weekday: "short" })}{isRooms(b) ? "" : `, ${SLOT[b.slot]}`}
+                      <span className={`ml-2 inline-block rounded border px-2 align-middle text-[0.85rem] font-semibold ${KIND_STYLE[kindOf(b)]}`} data-testid="booking-where">
+                        {isRooms(b) ? "Guest rooms" : b.hall ? HALL_LABEL_EN[b.hall] : b.status === "enquiry" ? "Either hall" : "Hall not chosen"}
+                      </span>
+                    </p>
                     <p>{b.name}, {b.mobile}</p>
-                    <p className="text-ink-soft">{eventLabelEn(b.eventType)}, {b.guests} guests</p>
+                    <p className="text-ink-soft">{isRooms(b) ? `${b.guests} guests` : `${eventLabelEn(b.eventType)}, ${b.guests} guests`}</p>
                     {b.message && <p className="mt-1 text-[0.95rem] italic text-ink-soft">“{b.message}”</p>}
                     {(b.amountPaise != null || b.advancePaise != null) && (
                       <p className="mt-1 tabular-nums">
@@ -177,6 +220,8 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
   const [v, setV] = useState({
     date: booking?.date ?? "",
     slot: (booking?.slot ?? "full") as BookingSlot,
+    /** "" while no hall is chosen (an enquiry for either hall). */
+    hall: (booking?.hall ?? "") as Hall | "",
     status: (booking?.status ?? "tentative") as BookingStatus,
     name: booking?.name ?? "",
     mobile: booking?.mobile ?? "",
@@ -191,6 +236,8 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV((o) => ({ ...o, [k]: e.target.value }));
+  const rooms = isRooms(v);
+  const hall: Hall | null = rooms || !isHall(v.hall) ? null : v.hall;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,21 +249,24 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
     const amountPaise = toPaise(v.amount);
     const advancePaise = toPaise(v.advance);
     if ([amountPaise, advancePaise].some((x) => x !== null && (!Number.isFinite(x) || x < 0))) return setProblem("Amounts must be whole rupees.");
+    if (!rooms && !hall && (booking?.status ?? v.status) === "confirmed") return setProblem("A confirmed hall booking needs its hall: choose the ground floor or the basement.");
     setBusy(true);
     try {
       const repos = getRepos();
       if (booking) {
-        await repos.bookings.updateDetails(booking.id, { date: v.date, slot: v.slot, adminNote: v.adminNote, amountPaise, advancePaise });
+        await repos.bookings.updateDetails(booking.id, {
+          date: v.date, slot: v.slot, ...(rooms ? {} : { hall }), adminNote: v.adminNote, amountPaise, advancePaise,
+        });
         onDone(`Saved ${v.name}'s booking.`);
       } else {
         await repos.bookings.createAdmin({
-          date: v.date, slot: v.slot, status: v.status, name: v.name.trim(), mobile, eventType: v.eventType,
+          date: v.date, slot: v.slot, hall, status: v.status, name: v.name.trim(), mobile, eventType: v.eventType,
           guests: Number(v.guests) || 0, message: v.message, adminNote: v.adminNote, amountPaise, advancePaise,
         });
         onDone(`Added ${v.name}'s booking for ${formatDay("en", v.date)}.`);
       }
     } catch (err) {
-      onError(err instanceof BookingConflictError ? `${formatDay("en", v.date)} (${SLOT[v.slot]}) is already confirmed for another booking.` : String(err));
+      onError(problemText(err, { date: v.date, slot: v.slot, hall }));
       setBusy(false);
     }
   };
@@ -225,9 +275,24 @@ function BookingForm({ booking, onDone, onError }: { booking: Booking | null; on
     <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
       {problem && <p role="alert" className="field-error sm:col-span-2">{problem}</p>}
       <Field label="Date" required>{(p) => <input {...p} type="date" className="field" value={v.date} onChange={set("date")} />}</Field>
-      <Field label="Slot" required>
-        {(p) => <select {...p} className="field" value={v.slot} onChange={set("slot")}>{Object.entries(SLOT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
-      </Field>
+      {rooms ? (
+        <p className="self-end pb-2 text-ink-soft sm:col-span-1">Guest rooms: no hall or slot. Room bookings never block a hall.</p>
+      ) : (
+        <>
+          <Field label="Slot" required>
+            {(p) => <select {...p} className="field" value={v.slot} onChange={set("slot")}>{Object.entries(SLOT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          </Field>
+          {/* Each hall holds its own booking for a date and slot; a booking is confirmed only once it has one. */}
+          <Field label="Hall">
+            {(p) => (
+              <select {...p} className="field" value={v.hall} onChange={set("hall")} data-testid="booking-hall">
+                <option value="">Not chosen yet (either hall)</option>
+                {HALLS.map((h) => <option key={h} value={h}>{HALL_LABEL_EN[h]}</option>)}
+              </select>
+            )}
+          </Field>
+        </>
+      )}
       {!booking && (
         <>
           <Field label="Status" required>

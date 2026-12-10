@@ -4,10 +4,10 @@ import { pageRobots, siteUrl } from "./site";
 
 type MetaKey =
   | "home" | "donate" | "success" | "receipt" | "donors" | "members" | "committee"
-  | "hall" | "gallery" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound" | "membership" | "card" | "verify";
+  | "hall" | "rooms" | "gallery" | "about" | "contact" | "privacy" | "terms" | "refund" | "notFound" | "membership" | "card" | "verify";
 
 /** Pages with their own search title and description (Meta.seo.*); the rest use the generic ones. */
-const SEO_KEYS = ["home", "donate", "donors", "hall", "gallery", "committee", "members", "membership", "about", "contact", "privacy", "terms", "refund"] as const;
+const SEO_KEYS = ["home", "donate", "donors", "hall", "rooms", "gallery", "committee", "members", "membership", "about", "contact", "privacy", "terms", "refund"] as const;
 type SeoKey = (typeof SEO_KEYS)[number];
 const isSeoKey = (k: MetaKey): k is SeoKey => (SEO_KEYS as readonly string[]).includes(k);
 
