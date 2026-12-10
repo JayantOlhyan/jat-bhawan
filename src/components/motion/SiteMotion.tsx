@@ -13,7 +13,7 @@ import { DUR, earlyEnoughForIntro, EASE, lowPower, MQ, STAGGER } from "@/lib/mot
  *  - [data-fade]    one block that fades up by its value in px, once (About photo, 404 scene)
  *  - [data-flicker] a diya glow that breathes (404 scene; the hero has its own)
  *  - [data-scene]   a page-header illustration: rises in with a slight turn, then drifts at 0.85× scroll (desktop)
- *  - [data-lift]    desktop hover: lift + a brass sheen ([data-sheen] inside)
+ *  - [data-lift]    desktop hover or keyboard focus: lift + a brass sheen ([data-sheen] inside)
  *  - [data-jaali]   a lattice of ivory tiles, added here, that falls away (two on the site)
  * plus a 0.2 s fade of <main> on client-side route changes.
  * Re-runs on every route; useGSAP reverts everything on the way out.
@@ -148,11 +148,22 @@ export function SiteMotion() {
             if (sheen) gsap.fromTo(sheen, { xPercent: 0 }, { xPercent: 520, duration: DUR.medium, ease: EASE.transition });
           };
           const leave = () => gsap.to(el, { rotateX: 0, scale: 1, y: 0, duration: DUR.short, ease: EASE.enter });
+          // Keyboard focus lifts the card too (not a mouse click's focus, which hover already covers).
+          const focusIn = (e: FocusEvent) => {
+            if ((e.target as Element).matches(":focus-visible")) enter();
+          };
+          const focusOut = (e: FocusEvent) => {
+            if (!el.contains(e.relatedTarget as Node | null) && !el.matches(":hover")) leave();
+          };
           el.addEventListener("pointerenter", enter);
           el.addEventListener("pointerleave", leave);
+          el.addEventListener("focusin", focusIn);
+          el.addEventListener("focusout", focusOut);
           cleanups.push(() => {
             el.removeEventListener("pointerenter", enter);
             el.removeEventListener("pointerleave", leave);
+            el.removeEventListener("focusin", focusIn);
+            el.removeEventListener("focusout", focusOut);
           });
         });
         return () => cleanups.forEach((c) => c());

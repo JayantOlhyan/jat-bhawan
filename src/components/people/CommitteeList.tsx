@@ -7,13 +7,16 @@ import type { CommitteePost } from "@/lib/data/types";
 import { pick, whatsappLink, type AppLocale } from "@/lib/format";
 import { indianE164 } from "@/lib/real";
 import { inScript } from "@/lib/translit";
+import { nameFor, onScreen, viewTransition } from "@/lib/view-transition";
 import { Avatar } from "./Avatar";
 
 /**
  * The committee as cards (ranks 1–3 large, the rest below). Each card opens
  * the person's profile: photo, post, name in both scripts and how to reach
  * them. /committee#core-4 opens that profile directly (the home page links so).
- * The list is fixed in code (src/lib/committee.ts).
+ * The list is fixed in code (src/lib/committee.ts). A tapped card opens into
+ * the profile and closes back into it (a view transition: the card box and the
+ * photo travel); elsewhere, or without support, the profile just appears.
  */
 export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
   const t = useTranslations("Committee");
@@ -23,15 +26,36 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
   const [open, setOpen] = useState<CommitteePost | null>(null);
   const [lead, rest] = [list.filter((c) => c.postRank <= 3), list.filter((c) => c.postRank > 3)];
 
-  const show = useCallback((c: CommitteePost) => {
-    setOpen(c);
-    if (!ref.current?.open) ref.current?.showModal();
+  /** `card` is the tapped card: the profile grows out of it. */
+  const show = useCallback((c: CommitteePost, card?: Element | null) => {
     history.replaceState(null, "", `#${c.id}`);
+    const d = ref.current;
+    if (!d || d.open || !card) {
+      setOpen(c);
+      if (d && !d.open) d.showModal();
+      return;
+    }
+    tagCard(card, true);
+    void viewTransition(() => {
+      tagCard(card, false);
+      setOpen(c);
+      d.showModal();
+    });
   }, []);
   // Every way out (✕, Esc, backdrop) comes through here and takes #core-N back out of the address.
+  // The profile shrinks back into its card when that card is on screen.
   const close = () => {
-    ref.current?.close();
-    history.replaceState(null, "", window.location.pathname + window.location.search);
+    const d = ref.current;
+    const card = open ? document.querySelector(`[data-profile-card="${open.id}"]`) : null;
+    const shut = () => {
+      d?.close();
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    };
+    if (!d?.open || !onScreen(card)) return shut();
+    void viewTransition(() => {
+      shut();
+      tagCard(card, true);
+    }).then(() => tagCard(card, false));
   };
 
   // Open a profile named in the address (#core-4), now and when the hash changes.
@@ -50,15 +74,17 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
   const card = (c: CommitteePost, big: boolean) => {
     const name = nameOf(c);
     return (
-      <li key={c.id} data-lift className={`card-raised ${big ? "border-t-4 border-t-maroon" : ""}`}>
+      <li key={c.id} data-lift data-profile-card={c.id} className={`card-raised ${big ? "border-t-4 border-t-maroon" : ""}`}>
         <button
           type="button"
-          onClick={() => show(c)}
+          onClick={(e) => show(c, e.currentTarget.closest("[data-profile-card]"))}
           aria-haspopup="dialog"
           aria-label={t("openProfile", { name })}
-          className={`flex w-full cursor-pointer items-start gap-(--space-md) rounded-[inherit] p-(--space-md) text-left ${big ? "md:p-(--space-lg)" : ""}`}
+          className={`press flex w-full cursor-pointer items-start gap-(--space-md) rounded-[inherit] p-(--space-md) text-left [--press-scale:0.98] ${big ? "md:p-(--space-lg)" : ""}`}
         >
-          <Avatar name={name} photo={c.photo} size={big ? "lg" : "md"} fallback="portrait" />
+          <span data-profile-photo className="flex shrink-0 rounded-full">
+            <Avatar name={name} photo={c.photo} size={big ? "lg" : "md"} fallback="portrait" />
+          </span>
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
             <span className={`block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</span>
@@ -86,6 +112,7 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
         onClick={(e) => { if (e.target === e.currentTarget) close(); }}
         onCancel={(e) => { e.preventDefault(); close(); }}
         className="m-auto w-[min(28rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] rounded-(--radius-card) border border-line bg-ivory p-0 text-ink shadow-xl backdrop:bg-ink/50"
+        style={{ viewTransitionName: "profile-card" }}
         data-testid="committee-profile"
       >
         {open && (
@@ -94,12 +121,14 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
               <LineIcon name="close" className="size-5" />
             </button>
             <div className="flex justify-center border-b-4 border-maroon bg-sand px-(--space-lg) pt-(--space-xl) pb-(--space-lg)">
-              {open.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- local committee photos of unknown size
-                <img src={open.photo} alt={t("photoOf", { name })} className="size-48 rounded-full object-cover ring-2 ring-brass" />
-              ) : (
-                <Avatar name={name} size="xl" fallback="portrait" />
-              )}
+              <span className="flex rounded-full" style={{ viewTransitionName: "profile-photo" }}>
+                {open.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- local committee photos of unknown size
+                  <img src={open.photo} alt={t("photoOf", { name })} className="size-48 rounded-full object-cover ring-2 ring-brass" />
+                ) : (
+                  <Avatar name={name} size="xl" fallback="portrait" />
+                )}
+              </span>
             </div>
             <div className="space-y-(--space-md) p-(--space-lg) text-center">
               <div>
@@ -129,4 +158,10 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
       </dialog>
     </div>
   );
+}
+
+/** Names a card (and its photo) for the view transition, or clears the names again. */
+function tagCard(card: Element, on: boolean) {
+  nameFor(card, on ? "profile-card" : null);
+  nameFor(card.querySelector("[data-profile-photo]"), on ? "profile-photo" : null);
 }

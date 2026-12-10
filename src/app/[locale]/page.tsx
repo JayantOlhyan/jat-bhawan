@@ -140,7 +140,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       {/* Hall teaser. */}
       <Section id="hall-title">
         <div className="group card-raised flex flex-col items-start gap-(--space-md) p-(--space-lg) sm:flex-row sm:items-center sm:gap-(--space-lg)">
-          <Image src={brand.hallIcon} alt="" width={1024} height={1024} sizes="(min-width: 640px) 112px, 96px" className="size-24 shrink-0 motion-safe:transition-transform motion-safe:duration-300 group-hover:scale-[1.03] sm:size-28" />
+          <Image src={brand.hallIcon} alt="" width={1024} height={1024} sizes="(min-width: 640px) 112px, 96px" className="size-24 shrink-0 motion-safe:transition-transform motion-safe:duration-300 group-hover:scale-[1.03] group-has-[:focus-visible]:scale-[1.03] sm:size-28" />
           <span aria-hidden="true" className="hidden h-16 w-px shrink-0 bg-line sm:block" />
           <div className="min-w-0 flex-1">
             <h2 id="hall-title" className="text-[length:var(--text-title)] leading-snug">{t("stageHall")}</h2>

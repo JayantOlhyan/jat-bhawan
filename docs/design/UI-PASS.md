@@ -50,14 +50,27 @@ The old Broadside names are renamed, not aliased: `paper → ivory`, `paper-2 �
 1. Hero: H1 lines rise out of a mask (SplitText lines, desktop only), then subtext and buttons fade up. Diya glows flicker (2–3 s, random per diya, on a glow element, not the image). Scroll scrub: bg 0.2×, frame 0.5×, fg 1.2×; frame scales to 0.94 as the hero leaves. Desktop pointer tilt ±4°, perspective 1200px, `quickTo`.
 2. BrassRule under each H2 draws itself at 70% in view, once.
 3. Ticker: a new card slides in, a brass sheen sweeps it once, its diya lights, the amount counts up with Indian grouping. Paused on hover / focus. A separate polite live region announces the new donation.
-4. Tier badges and cards: staggered rise on enter (only for items below the fold at load). Desktop hover: lift (rotateX 6°, scale 1.02) + sheen.
-5. Donate chips: press scale 0.96 → 1 (`back.out`). Pay-bar amount counts to the new value in 0.25 s.
+4. Tier badges and cards: staggered rise on enter (only for items below the fold at load). Desktop hover or keyboard focus: lift (rotateX 6°, scale 1.02) + sheen.
+5. Donate chips: the shared press feedback (below). Pay-bar amount counts to the new value in 0.25 s.
 6. Donate success, the one signature moment: toran swings in (−8° → 0, `back.out`), ~30 marigold petals fall (DOM, ≤ 1.5 s, then removed), the diya glow lights, the receipt number types in.
 7. Hall calendar: month change slides (xPercent ±8 + opacity, 0.35 s).
 8. Jaali reveals, two only: home history placeholder and hall photo placeholder (a lattice of ivory tiles scaled away; the tiles are added by script, so no-JS shows the content).
 9. Route change: 0.2 s fade of `<main>` from 0.6 → 1, never delaying navigation.
 
 Not animated: typing, errors, the language toggle, the sticky Donate button, admin, the receipt / print view.
+
+### Micro-interactions
+
+From the `micro-interactions` skill (`.claude/skills/micro-interactions/SKILL.md`), applied on this site's own stack: CSS transitions and GSAP with the tokens above, not the Motion library the skill reaches for in React projects, so the site keeps one animation system. Only the patterns a screen needs:
+
+- **Press (1):** `.btn`, the donate chips and `.press` (calendar days, committee cards, photo thumbnails) shrink while held and spring back on release (`transform` over `--dur-micro` 120 ms, `--ease-press`). Depth via `--press-scale`: 0.97, big cards 0.98, calendar days 0.95. Disabled controls stay still.
+- **Counter (3):** the pay-bar amount (`AnimatedAmount`), from the old value, `tabular-nums`.
+- **Expanding cards (4):** a committee card opens into its profile and closes back into it; a photo grows out of its thumbnail into the viewer and back. Same-document view transitions (`src/lib/view-transition.ts`): the card box and the photo carry `view-transition-name`s for the move, everything else cross-fades, 300 ms. A photo waits at most 250 ms to decode before it flies. No support, reduced motion, or a card off screen: the dialog just opens or closes.
+- **Slide direction (9):** the calendar's month change (item 7) and the photo viewer's previous / next (40 px + fade from the side it lies on, 0.35 s, `power3.out`).
+- **Interruptible (12):** state changes use transitions or restartable GSAP tweens (`overwrite`); a second tap starts from where the first left off.
+- Hover effects also run on keyboard focus (`:focus-visible`): card lift, photo zoom, the home hall card's icon. Reduced motion: no scaling or sliding anywhere.
+
+Not used: tab indicator (the only tabs are the test-payment dialog's), magnetic buttons and spotlight (opt-in decoration), sorting, drag and drop and undo (no public screen has them; admin stays without motion).
 
 ## Content decisions
 

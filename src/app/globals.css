@@ -58,6 +58,7 @@
 
   --dur-micro: 120ms; --dur-short: 220ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --z-raised: 10; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400;
 }
 
@@ -124,7 +125,7 @@
     background: transparent; color: var(--color-maroon);
     font-family: var(--font-body); font-size: var(--text-md); font-weight: 600; line-height: 1.2;
     text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
-    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-press);
   }
   .btn:hover { color: var(--color-maroon-hover); border-color: var(--color-maroon-hover); background: rgb(122 31 31 / 0.05); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
@@ -175,7 +176,7 @@
     display: flex; align-items: center; justify-content: center; min-height: 52px; padding: var(--space-xs);
     border: 1px solid var(--color-brass); border-radius: var(--radius-card); background: var(--color-surface);
     color: var(--color-ink); font-weight: 600; font-size: var(--text-lg); font-variant-numeric: tabular-nums;
-    transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-press);
   }
   .chip:hover { border-color: var(--color-maroon); }
   .chip[aria-checked="true"] { background: var(--color-maroon); border-color: var(--color-maroon); color: var(--color-ivory); box-shadow: var(--shadow-glow); }
@@ -218,6 +219,26 @@
   content: ""; position: absolute; inset: -20% auto -20% 0; width: 40%; translate: -250% 0; transform: skewX(-18deg);
   background: linear-gradient(90deg, transparent, rgb(255 236 190 / 0.65), transparent);
 }
+
+/* Press feedback: a button, chip or clickable card shrinks while held and springs back on release.
+ * A transition, not keyframes, so a fast double tap reverses from wherever it is. .press adds it to
+ * other controls; --press-scale sets the depth (0.97; big cards 0.98, small calendar days 0.95).
+ * Disabled controls stay still, and reduced motion gets no scaling at all. */
+.press { transition: transform var(--dur-micro) var(--ease-press); }
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, [aria-disabled="true"]):active,
+  button.chip:active,
+  .press:not(:disabled):active { transform: scale(var(--press-scale, 0.97)); }
+}
+
+/* Shared-element moves (src/lib/view-transition.ts): a committee card opens into its profile and a
+ * photo grows out of its thumbnail into the viewer, and back. Everything else cross-fades. */
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--ease-out); }
+/* The moving box clips what it carries, so the bigger snapshot never spills past it mid-move. */
+::view-transition-group(profile-card),
+::view-transition-group(gallery-photo) { overflow: clip; border-radius: var(--radius-card); }
+::view-transition-old(gallery-photo),
+::view-transition-new(gallery-photo) { width: 100%; height: 100%; object-fit: cover; }
 
 /* Page transition (PageTransition.tsx): the emblem turns into place in 0.5s. */
 .page-transition { animation: pt-in 80ms linear both; }

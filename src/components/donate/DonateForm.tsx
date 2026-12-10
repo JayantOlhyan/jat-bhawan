@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { AnimatedAmount, press } from "@/components/motion/AnimatedAmount";
+import { AnimatedAmount } from "@/components/motion/AnimatedAmount";
 import { BrassRule } from "@/components/site/BrassRule";
 import { Field } from "@/components/ui/Field";
 import { useFormGuard } from "@/components/ui/useFormGuard";
@@ -265,7 +265,6 @@ export function DonateForm({
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        onPointerDown={(e) => press(e.currentTarget)}
                         onClick={() => {
                           setCustom("");
                           setValue("amountRupees", r, { shouldValidate: true });

@@ -157,7 +157,7 @@ export function HallCalendar({
                         onSelect(key);
                       }}
                       onKeyDown={(e) => onKey(e, key)}
-                      className={`relative flex aspect-square min-h-11 w-full flex-col items-center justify-center rounded-[10px] text-base font-medium tabular-nums ${STATUS_STYLE[style]} ${
+                      className={`press relative flex aspect-square min-h-11 w-full flex-col items-center justify-center rounded-[10px] text-base font-medium tabular-nums [--press-scale:0.95] ${STATUS_STYLE[style]} ${
                         isSel ? "ring-3 ring-ink ring-offset-2 ring-offset-ivory" : ""
                       } ${key === today ? "underline decoration-2 underline-offset-4" : ""}`}
                     >
