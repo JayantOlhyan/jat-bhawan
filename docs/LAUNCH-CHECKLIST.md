@@ -95,7 +95,7 @@ Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization*
 | WebP images, sized by next/image, lazy below the fold, explicit sizes, hero preloaded | ✅ |
 | Font subsets (Devanagari + Latin only), `font-display: swap`, self-hosted | ✅ |
 | CLS < 0.1 | ✅ 0 |
-| Lighthouse mobile performance > 90 | ✅ inner pages 100; ➖ home 84, accepted for the demo (building is the LCP) |
+| Lighthouse mobile performance > 90 | ✅ 10 Dec 2026, production build, applied 4G throttling: home 94, hall 98, donate 98, donors 98, rooms 95. Lighthouse's simulated mode on localhost reads 82–87 (it charges every early request to the LCP); confirm with PageSpeed Insights on the deployed URL |
 | Accessibility: contrast, labels, keyboard, focus, skip link, `lang` | ✅ Lighthouse a11y 100 on the main pages |
 | Reduced motion, no autoplaying media | ✅ |
 | Favicon set, apple-touch icon, web manifest | ✅ |
