@@ -76,16 +76,14 @@ export type DonationFormValues = z.output<ReturnType<typeof donationFormSchema>>
 
 export const bookingSlotSchema = z.enum(["full", "morning", "evening"]);
 export const hallSchema = z.enum(["ground", "basement"]);
+export const bookingDateSchema = z.iso.date("date").refine((date) => !date.startsWith("0000-"), "date");
 
 export function enquirySchema(todayKey: string) {
   return z.object({
     name,
     mobile,
     eventType: z.string().min(1, "required"),
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "date")
-      .refine((d) => d >= todayKey, "datePast"),
+    date: bookingDateSchema.refine((d) => d >= todayKey, "datePast"),
     slot: bookingSlotSchema,
     // "" is "either hall" in the form's select.
     hall: z.enum(["", "ground", "basement"]).transform((h) => (h === "" ? null : h)),
@@ -106,10 +104,7 @@ export function roomEnquirySchema(todayKey: string) {
   return z.object({
     name,
     mobile,
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "date")
-      .refine((d) => d >= todayKey, "datePast"),
+    date: bookingDateSchema.refine((d) => d >= todayKey, "datePast"),
     nights: z.number({ error: "nights" }).int("nights").min(1, "nights").max(30, "nights"),
     rooms: z.number({ error: "rooms" }).int("rooms").min(1, "rooms").max(24, "rooms"),
     guests: z.number({ error: "guests" }).int("guests").min(1, "guests").max(2000, "guests"),

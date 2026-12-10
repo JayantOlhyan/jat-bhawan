@@ -28,6 +28,7 @@ describe("public rpc arguments are bounded", () => {
       expect((parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: given }])[0] as { eventType: string }).eventType).toBe(key);
     }
     expect(() => parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: "<script>" }])).toThrow();
+    expect(() => parsePublicArgs("bookings.createEnquiry", [{ ...base, eventType: "rooms", date: "2099-02-29" }])).toThrow();
   });
   it("bookings.createEnquiry takes a hall or either; guest rooms never keep one", () => {
     const base = { date: "2099-01-01", slot: "full", name: "Ram", mobile: "9876543210", eventType: "wedding", guests: 100, message: "" };

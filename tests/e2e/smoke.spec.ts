@@ -208,14 +208,13 @@ test("two halls: confirming both blocks the date on /hall; a clashing confirm in
   await expect(page.getByText(/is already booked/)).toHaveCount(0);
 });
 
-test("contact details still to be supplied show 'Coming soon', never a tel:/mailto: link", async ({ page }) => {
-  // The seed's phone and email are placeholders (98XXXXXX00, office@example.org).
-  for (const [locale, soon] of [["hi", "जल्द उपलब्ध"], ["en", "Coming soon"]] as const) {
+test("contact pages link to office contacts without exposing placeholder details", async ({ page }) => {
+  for (const locale of ["hi", "en"] as const) {
     await page.goto(`/${locale}/contact`);
-    await expect(page.locator('a[href^="tel:"]', { hasText: "XXXX" })).toHaveCount(0);
+    await expect(page.locator('a[href^="tel:"][href*="XXXX"]')).toHaveCount(0);
     await expect(page.locator('a[href*="example.org"]')).toHaveCount(0);
-    await expect(page.locator("footer [data-coming-soon]").first()).toHaveText(soon);
-    await expect(page.locator("main [data-coming-soon]").first()).toHaveText(soon);
+    await expect(page.locator('main a[href^="tel:"]').first()).toBeVisible();
+    await expect(page.locator('main a[href^="mailto:"]').first()).toBeVisible();
   }
 });
 

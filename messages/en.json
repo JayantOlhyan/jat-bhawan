@@ -546,6 +546,7 @@
     "selected": "Selected",
     "help": "Use the arrow keys to move between dates. Press Enter to choose a date for your enquiry.",
     "hallsNote": "Two halls of 400 guests each. A date shows as booked only when both halls are taken.",
+    "unavailable": "Hall availability could not be loaded. You can still request a date below and the office will check it.",
     "weekdays": [
       "Mon",
       "Tue",

@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { istDateKey } from "../fy";
 import { eventKey, isEventType, ROOMS_EVENT } from "../events";
-import { bookingSlotSchema, hallSchema, MOBILE_RE, normaliseMobile } from "../schemas";
+import { bookingDateSchema, bookingSlotSchema, hallSchema, MOBILE_RE, normaliseMobile } from "../schemas";
 import type { Repos } from "./repos";
 
 /**
@@ -106,7 +106,7 @@ export function isRpcMethod(m: string): m is RpcMethod {
 
 /** Public writes get their input checked on the server, not just in the form. */
 const enquiryInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= istDateKey(new Date()), "date in the past"),
+  date: bookingDateSchema.refine((d) => d >= istDateKey(new Date()), "date in the past"),
   slot: bookingSlotSchema,
   // The hall asked for; null or left out (a page opened before halls) is either hall. Dropped for guest rooms.
   hall: hallSchema.nullish().transform((h) => h ?? null),
@@ -128,7 +128,6 @@ const donorFilters = {
 export const MAX_PUBLIC_PAGE_SIZE = 100;
 /** The hall calendar asks for one month grid (at most 6 weeks); a little over three months is the most any view needs. */
 export const MAX_CALENDAR_DAYS = 93;
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), "date");
 const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
 
 const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
@@ -142,7 +141,7 @@ const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
   ]),
   "donations.publicTierCounts": z.tuple([z.object(donorFilters).optional()]),
   "bookings.publicCalendar": z
-    .tuple([isoDate, isoDate])
+    .tuple([bookingDateSchema, bookingDateSchema])
     .refine(([from, to]) => daysBetween(from, to) >= 0 && daysBetween(from, to) <= MAX_CALENDAR_DAYS, `from must be on or before to, at most ${MAX_CALENDAR_DAYS} days apart`),
   "bookings.createEnquiry": z.tuple([enquiryInput]),
   "donations.getReceipt": z.tuple([z.string().uuid()]),

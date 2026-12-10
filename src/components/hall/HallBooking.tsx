@@ -50,12 +50,21 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   }, []);
 
   const range = view ? rangeFor(view.year, view.month) : { from: "", to: "" };
-  const entries = useLiveQuery<PublicBookingDay[]>(
-    (r) => (range.from ? r.bookings.publicCalendar(range.from, range.to) : Promise.resolve([])),
+  const availability = useLiveQuery<{ monthStart: string; entries: PublicBookingDay[] | null } | null>(
+    async (r) => {
+      if (!range.from) return null;
+      try {
+        return { monthStart: range.from, entries: await r.bookings.publicCalendar(range.from, range.to) };
+      } catch {
+        return { monthStart: range.from, entries: null };
+      }
+    },
     [range.from, range.to],
     ["bookings"],
-    [],
+    null,
   );
+  const currentAvailability = availability?.monthStart === range.from ? availability : null;
+  const entries = availability?.entries ?? [];
 
   const {
     register,
@@ -124,7 +133,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   return (
     <div className="grid gap-(--space-lg)">
       <div>
-        {view && today ? (
+        {view && today && currentAvailability?.entries ? (
           <HallCalendar
             year={view.year}
             month={view.month}
@@ -139,6 +148,8 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               document.getElementById("enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           />
+        ) : currentAvailability ? (
+          <p className="rounded-(--radius-card) bg-sand p-4 text-ink-soft" role="status">{tc("unavailable")}</p>
         ) : (
           <div className="flex aspect-square items-center justify-center rounded-(--radius-card) bg-sand text-ink-soft" role="status">{tCommon("loading")}</div>
         )}

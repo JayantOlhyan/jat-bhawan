@@ -22,6 +22,9 @@ const IDENTIFIERS = [
   /[\w.+-]+@[\w-]+(\.[\w-]+)*/g, // emails and UPI ids
   /https?:\/\/\S+/g,
   /\bREG\/X+\/X+\b/g, // registration number placeholder
+  /\bS\/\d+\/\d+\b/g, // registered trust number
+  /\bJayant Systems\b/g, // studio credit
+  /\bDPDP\b/g, // legal abbreviation
   /\bTESTPAY\w+\b/g, // test payment references
 ];
 
