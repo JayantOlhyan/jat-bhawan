@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { FadeImage } from "@/components/ui/FadeImage";
 import { demoImage } from "@/lib/demo-images";
 import { SampleChip } from "./SampleChip";
 
@@ -42,12 +42,12 @@ export async function PhotoSlot({
       data-slot={slot}
       data-sample={own?.isSample ? "" : undefined}
       data-jaali={jaali ? "" : undefined}
-      data-fade={fade ? "24" : undefined}
+      data-fade={fade ? "" : undefined}
       className={`photo-slot ${className}`}
     >
       {own ? (
         <>
-          <Image
+          <FadeImage
             src={own.src}
             alt={own.isSample ? tc("sampleAlt", { alt }) : alt}
             fill

@@ -19,11 +19,11 @@ export const CORE_COMMITTEE: readonly CommitteePost[] = [
   post(1, "अध्यक्ष", "President", "Ranbir Singh Gahlot", "रणबीर सिंह गहलोत", "9717871267"),
   post(2, "वरिष्ठ उपाध्यक्ष", "Sr. Vice President", "Om Parkash Sehrawat", "ओम प्रकाश सहरावत", "9212402230"),
   post(3, "उपाध्यक्ष", "Vice President", "Sewa Singh Dalal", "सेवा सिंह दलाल", "9654880908"),
-  post(4, "महासचिव", "General Secretary", "Jagbir Singh", "जगबीर सिंह"),
-  post(5, "सचिव", "Secretary", "Jagbir Gahlot", "जगबीर गहलोत", "9868816792"),
+  post(4, "महासचिव", "General Secretary", "Jagbir Singh (Jaggu)", "जगवीर सिंह (जग्गू)"),
+  post(5, "सचिव", "Secretary", "Jagbir Gahlot", "जगवीर गहलोत", "9868816792"),
   post(6, "कोषाध्यक्ष", "Treasurer", "Pankaj Shokeen", "पंकज शौकीन", "9990029999"),
-  post(7, "उप-कोषाध्यक्ष", "Vice Treasurer", "Dilbag Drall", "दिलबाग डराल", "9717314440"),
-  post(8, "लेखा परीक्षक", "Auditor", "Bijender Chhikara", "बिजेंद्र छिकारा", "9711234040"),
+  post(7, "उपकोषाध्यक्ष", "Vice Treasurer", "Dilbag Drall", "दिलबाग दराल", "9717314440"),
+  post(8, "ऑडिटर", "Auditor", "Bijender Chhikara", "बिजेंदर छिकारा", "9711234040"),
   post(9, "मीडिया प्रभारी", "Media In-Charge", "Vijay Dhankhar", "विजय धनखड़", "9212645657"),
 ];
 

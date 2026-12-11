@@ -4,8 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { CalendarSkeleton } from "@/components/hall/CalendarSkeleton";
 import { HallCalendar } from "@/components/hall/HallCalendar";
 import { Field } from "@/components/ui/Field";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import { addDays, todayKeyIST } from "@/lib/calendar";
@@ -108,15 +110,18 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
             }}
           />
         ) : (
-          <div className="flex aspect-square items-center justify-center rounded-(--radius-card) bg-sand text-ink-soft" role="status">{tc("loading")}</div>
+          <CalendarSkeleton label={tc("loading")} />
         )}
         <p className="mt-(--space-sm) text-sm text-muted">{t("calendarNote")}</p>
       </div>
 
       <div id="room-enquiry" className="border-t border-line pt-(--space-lg)">
         {done ? (
-          <div className="rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="room-enquiry-done">
-            <h3 className="font-heading text-2xl font-normal text-maroon">{te("thanksTitle")}</h3>
+          <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="room-enquiry-done">
+            <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
+              <SuccessCheck />
+              <span className="min-w-0">{te("thanksTitle")}</span>
+            </h3>
             <p className="mt-3 text-lg">{t("thanks", { rooms: done.rooms, date: formatDay(locale, done.date) })}</p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <a
@@ -153,7 +158,7 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
               {(p) => <textarea {...p} {...register("message")} rows={3} className="field" />}
             </Field>
             {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">{failed}</p>}
-            <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || !today}>
+            <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || !today} aria-busy={isSubmitting}>
               {t("submit")}
             </button>
           </form>

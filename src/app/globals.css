@@ -57,7 +57,8 @@
   --section-gap: 96px; --section-gap-s: 72px;
   --paybar-h: 0px;
 
-  --dur-micro: 120ms; --dur-short: 220ms;
+  /* Press 120 ms, hover colour 150 ms, other state changes 220 ms. */
+  --dur-micro: 120ms; --dur-hover: 150ms; --dur-short: 220ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
   --z-raised: 10; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400;
@@ -92,7 +93,10 @@
   :lang(hi) body { line-height: 1.7; }
   ::selection { background: rgb(176 141 87 / 0.35); }
   :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  a {
+    color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+    transition: color var(--dur-hover) var(--ease-out), text-decoration-color var(--dur-hover) var(--ease-out);
+  }
   a:hover { color: var(--color-maroon); }
   h1, h2, h3 { margin: 0; overflow-wrap: break-word; min-width: 0; text-wrap: balance; color: var(--color-ink); }
   /* Tiro for H1/H2 only; everything else is Mukta. */
@@ -126,7 +130,7 @@
     background: transparent; color: var(--color-maroon);
     font-family: var(--font-body); font-size: var(--text-md); font-weight: 600; line-height: 1.2;
     text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
-    transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-press);
+    transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), transform var(--dur-micro) var(--ease-press);
   }
   .btn:hover { color: var(--color-maroon-hover); border-color: var(--color-maroon-hover); background: rgb(122 31 31 / 0.05); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
@@ -171,6 +175,7 @@
     background: var(--color-surface); color: var(--color-ink);
     border: 1px solid var(--color-brass); border-radius: var(--radius-card);
     font: inherit; font-size: max(1rem, 16px);
+    transition: border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
   }
   .field::placeholder { color: var(--color-muted); opacity: 1; }
   .field:focus-visible, .field:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; border-color: var(--color-maroon); }
@@ -194,7 +199,7 @@
     display: flex; align-items: center; justify-content: center; min-height: 52px; padding: var(--space-xs);
     border: 1px solid var(--color-brass); border-radius: var(--radius-card); background: var(--color-surface);
     color: var(--color-ink); font-weight: 600; font-size: var(--text-lg); font-variant-numeric: tabular-nums;
-    transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-press);
+    transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out), box-shadow var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-press);
   }
   .chip:hover { border-color: var(--color-maroon); }
   .chip[aria-checked="true"] { background: var(--color-maroon); border-color: var(--color-maroon); color: var(--color-ivory); box-shadow: var(--shadow-glow); }
@@ -249,6 +254,94 @@
   .press:not(:disabled):active { transform: scale(var(--press-scale, 0.97)); }
 }
 
+/* Keyboard focus: the ring settles in from a little further out as it fades in. */
+@media (prefers-reduced-motion: no-preference) {
+  :focus-visible { animation: focus-in 160ms var(--ease-out); }
+}
+@keyframes focus-in { from { outline-offset: 6px; outline-color: transparent; } }
+
+/* Working: a submit button with aria-busy="true" swaps its label for a turning ring, at the same
+ * size (nothing around it moves) and at full strength rather than the faded disabled look.
+ * With reduced motion it keeps its label and only the cursor says it is working. */
+.btn[aria-busy="true"] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn[aria-busy="true"], .btn[aria-busy="true"]:hover { position: relative; color: transparent; }
+  .btn[aria-busy="true"]:disabled { opacity: 1; }
+  .btn[aria-busy="true"] > * { opacity: 0; transition: opacity var(--dur-hover) var(--ease-out); }
+  .btn[aria-busy="true"]::after {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 1.3em; height: 1.3em; border-radius: 50%;
+    border: 2.5px solid var(--color-maroon); border-right-color: transparent;
+    animation: btn-spin 700ms linear infinite, fade-in var(--dur-hover) var(--ease-out) both;
+  }
+  .btn-primary[aria-busy="true"]::after { border-color: var(--color-ivory); border-right-color: transparent; }
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* A panel that appears in answer to the visitor (an enquiry sent, an application received). */
+.reveal-in { animation: reveal-in 320ms var(--ease-out) both; }
+@keyframes reveal-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* SuccessCheck: the circle draws itself, then the tick. */
+.success-check circle, .success-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 420ms var(--ease-out) forwards; }
+.success-check circle { animation-delay: 100ms; }
+.success-check path { animation-delay: 360ms; animation-duration: 300ms; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* A field's error message eases in under it instead of popping. */
+.field-error { animation: field-msg 160ms var(--ease-out) both; }
+@keyframes field-msg { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* The picked day on a calendar (HallCalendar): its ring settles in with a slight overshoot. */
+.day-picked::after {
+  content: ""; position: absolute; inset: -5px; pointer-events: none;
+  border: 3px solid var(--color-ink); border-radius: 15px;
+  animation: ring-in 260ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+@keyframes ring-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+
+/* Loading stand-ins (CalendarSkeleton): sand blocks in the real layout, a slow sheen passing over. */
+.skeleton { position: relative; overflow: hidden; }
+.skeleton-block { display: block; background: var(--color-sand); }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 25%, rgb(255 248 230 / 0.75) 50%, transparent 75%);
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* FadeImage: a photo that arrives after the page is up fades in over the sand behind it. */
+img[data-img-fade]:not([data-img-loaded]) { opacity: 0; }
+img[data-img-loaded] { animation: fade-in 300ms var(--ease-out) both; }
+/* A search result that was not there before (MembersGrid). */
+.result-in { animation: fade-in 180ms var(--ease-out) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in, .field-error, .day-picked::after, img[data-img-loaded], .result-in { animation: none; }
+  .success-check circle, .success-check path { animation: none; stroke-dashoffset: 0; }
+  .skeleton::after { display: none; }
+}
+
+/* Desktop nav (DesktopNav.tsx): a brass bar under the current section; DesktopNav slides it from the
+ * old link to the new one (nav-slide). Hover or keyboard focus grows a fainter one under any other link. */
+.nav-link { position: relative; }
+.nav-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; border-radius: 1px; pointer-events: none;
+  background: var(--color-brass); opacity: 0.55; transform: scaleX(0);
+  transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+}
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: none; }
+.nav-link[aria-current="page"]::after { transform: none; opacity: 1; }
+.nav-still::after { transition: none; }
+.nav-slide::after { transform-origin: left; animation: nav-slide 320ms var(--ease-out); }
+@keyframes nav-slide { from { transform: translateX(var(--from-x, 0)) scaleX(var(--from-s, 1)); opacity: 1; } }
+
+/* Header (Header.tsx): once the page scrolls, its hairline gives way to a soft shadow. Driven by the
+ * scroll itself, no script; browsers without scroll timelines keep the line. */
+@supports (animation-timeline: scroll()) {
+  .site-header { animation: header-raise linear both; animation-timeline: scroll(root); animation-range: 0 80px; }
+}
+@keyframes header-raise { to { border-bottom-color: transparent; box-shadow: 0 10px 24px -16px rgb(94 64 30 / 0.55); } }
+
 /* The home page's donation strip (LiveDonations): two copies of the row move left by one copy, then repeat. */
 @keyframes marquee { to { transform: translateX(-50%); } }
 .marquee { mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
@@ -268,10 +361,10 @@
 ::view-transition-old(gallery-photo),
 ::view-transition-new(gallery-photo) { width: 100%; height: 100%; object-fit: cover; }
 
-/* Page transition (PageTransition.tsx): the emblem turns into place in 0.5s. */
+/* Page transition (PageTransition.tsx), only for a page still loading after 150 ms: the emblem turns into place in 0.3s. */
 .page-transition { animation: pt-in 80ms linear both; }
-.page-transition-lift { animation: pt-out 180ms var(--ease-out) both; }
-.page-transition-logo { opacity: 0; transform: rotate(-40deg) scale(0.86); animation: pt-emblem 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.page-transition-lift { animation: pt-out 160ms var(--ease-out) both; }
+.page-transition-logo { opacity: 0; transform: rotate(-40deg) scale(0.86); animation: pt-emblem 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 @keyframes pt-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pt-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes pt-emblem { to { opacity: 1; transform: none; } }
@@ -289,6 +382,30 @@
 @keyframes menu-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .menu-sheet[open], .menu-sheet[open]::backdrop, .menu-sheet[open] .menu-rise, .menu-sheet[data-closing], .menu-sheet[data-closing]::backdrop { animation: none; }
+}
+
+/* Modal (ui/Modal.tsx): grows in from 97% as it fades in; closing (data-closing) fades and settles back,
+   then Modal calls close() when that ends. */
+.modal[open] { animation: modal-in 200ms var(--ease-out) both; }
+.modal[open]::backdrop { animation: menu-fade 200ms ease-out both; }
+.modal[data-closing] { animation: modal-out 150ms ease-in both; }
+.modal[data-closing]::backdrop { animation: menu-fade 150ms ease-in reverse both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.98); } }
+
+/* Donor filters on phones (FilterSheet.tsx): the sheet slides up from the bottom over a fading scrim, and back down. */
+@media (width < 64rem) {
+  .filter-sheet { animation: sheet-up 280ms var(--ease-out) both; }
+  .filter-sheet-closing { animation: sheet-down 200ms ease-in both; }
+  .filter-scrim { animation: menu-fade 280ms ease-out both; }
+  .filter-scrim-closing { animation: menu-fade 200ms ease-in reverse both; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open], .modal[open]::backdrop, .modal[data-closing], .modal[data-closing]::backdrop,
+  .filter-sheet, .filter-sheet-closing, .filter-scrim, .filter-scrim-closing { animation: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

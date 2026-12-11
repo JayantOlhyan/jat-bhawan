@@ -6,6 +6,7 @@ import { EVENT_TYPES, ROOMS_EVENT } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import { freeHalls, slotTaken, todayKeyIST } from "@/lib/calendar";
@@ -18,6 +19,7 @@ import { HALLS, isHall } from "@/lib/halls";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
 import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
+import { CalendarSkeleton } from "./CalendarSkeleton";
 import { HallCalendar } from "./HallCalendar";
 
 /** Guest rooms have their own form on /rooms, so the hall form leaves them out. */
@@ -151,14 +153,17 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
         ) : currentAvailability ? (
           <p className="rounded-(--radius-card) bg-sand p-4 text-ink-soft" role="status">{tc("unavailable")}</p>
         ) : (
-          <div className="flex aspect-square items-center justify-center rounded-(--radius-card) bg-sand text-ink-soft" role="status">{tCommon("loading")}</div>
+          <CalendarSkeleton label={tCommon("loading")} />
         )}
       </div>
 
       <div id="enquiry" className="border-t border-line pt-(--space-lg)">
         {done ? (
-          <div className="rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="enquiry-done">
-            <h3 className="font-heading text-2xl font-normal text-maroon">{t("thanksTitle")}</h3>
+          <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="enquiry-done">
+            <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
+              <SuccessCheck />
+              <span className="min-w-0">{t("thanksTitle")}</span>
+            </h3>
             <p className="mt-3 text-lg">
               {done.rooms
                 ? t("thanksRooms", { date: formatDay(locale, done.date) })
@@ -252,7 +257,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               {(p) => <textarea {...p} {...register("message")} rows={3} className="field" />}
             </Field>
             {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error" data-testid="enquiry-failed">{failed}</p>}
-            <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || unavailable || !today}>
+            <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || unavailable || !today} aria-busy={isSubmitting}>
               {t("submit")}
             </button>
           </form>

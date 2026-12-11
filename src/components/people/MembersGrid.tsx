@@ -10,18 +10,35 @@ import { inScript } from "@/lib/translit";
 
 const TYPES: MemberType[] = ["founder", "life", "general", "honorary"];
 
+/**
+ * The member list with a search box and a type filter. While a search is answering, the old
+ * results stay, dimmed only if the answer takes more than a moment; members a new answer brings
+ * back into the list fade in (nothing does on page load, so nothing blinks then).
+ */
 export function MembersGrid({ initial }: { initial: Member[] }) {
   const t = useTranslations("Members");
   const tc = useTranslations("Common");
   const locale = useLocale() as AppLocale;
   const [search, setSearch] = useState("");
   const [type, setType] = useState<MemberType | "">("");
-  const shown = useLiveQuery(
-    (r) => r.members.listPublic({ search: search || undefined, memberType: type || undefined }),
+  // Each answer carries the search it answers, so the list knows when it is out of date.
+  const key = JSON.stringify([search, type]);
+  const result = useLiveQuery(
+    async (r) => ({ for: key, rows: await r.members.listPublic({ search: search || undefined, memberType: type || undefined }) }),
     [search, type],
     ["members"],
-    initial,
+    { for: JSON.stringify(["", ""]), rows: initial },
   );
+  const shown = result.rows;
+  const pending = result.for !== key;
+  // Members not in the list shown before this answer: only those fade in.
+  const [prevRows, setPrevRows] = useState(shown);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
+  if (prevRows !== shown) {
+    const before = new Set(prevRows.map((m) => m.id));
+    setFresh(new Set(shown.filter((m) => !before.has(m.id)).map((m) => m.id)));
+    setPrevRows(shown);
+  }
 
   // No members at all (not a search that found none): say so, without a search box.
   const noneYet = !search && !type && shown.length === 0;
@@ -46,11 +63,15 @@ export function MembersGrid({ initial }: { initial: Member[] }) {
       {shown.length === 0 ? (
         <p className="card p-(--space-xl) text-center text-lg text-ink-soft" data-testid="members-empty" data-kind="search">{t("empty")}</p>
       ) : (
-        <ul className="grid gap-(--space-md) sm:grid-cols-2 lg:grid-cols-3" data-testid="members">
+        <ul
+          className={`grid gap-(--space-md) transition-opacity duration-150 sm:grid-cols-2 lg:grid-cols-3 ${pending ? "opacity-60 delay-150" : ""}`}
+          aria-busy={pending}
+          data-testid="members"
+        >
           {shown.map((m) => {
             const name = inScript(pick(locale, m.nameHi || m.name, m.name), locale);
             return (
-              <li key={m.id} className="card-raised flex gap-(--space-md) p-(--space-md)">
+              <li key={m.id} className={`card-raised flex gap-(--space-md) p-(--space-md) ${fresh.has(m.id) ? "result-in" : ""}`}>
                 <Avatar name={name} photo={m.photo} />
                 <div className="min-w-0">
                   <p className="text-lg font-semibold break-words">{name}</p>

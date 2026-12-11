@@ -164,7 +164,7 @@ export function HallCalendar({
                       }}
                       onKeyDown={(e) => onKey(e, key)}
                       className={`press relative flex aspect-square min-h-11 w-full flex-col items-center justify-center rounded-[10px] text-base font-medium tabular-nums [--press-scale:0.95] ${STATUS_STYLE[style]} ${
-                        isSel ? "ring-3 ring-ink ring-offset-2 ring-offset-ivory" : ""
+                        isSel ? "day-picked" : ""
                       } ${key === today ? "underline decoration-2 underline-offset-4" : ""}`}
                     >
                       {dayNum}

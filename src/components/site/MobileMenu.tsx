@@ -50,7 +50,7 @@ export function MobileMenu() {
     <>
       <button
         type="button"
-        className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface text-maroon lg:hidden"
+        className="press inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface text-maroon lg:hidden [--press-scale:0.94]"
         aria-haspopup="dialog"
         onClick={() => ref.current?.showModal()}
       >
