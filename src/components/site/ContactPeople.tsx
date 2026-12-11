@@ -5,7 +5,7 @@ import { indianE164 } from "@/lib/real";
 import { inScript } from "@/lib/translit";
 
 /**
- * The President's and Senior Vice President's numbers (src/lib/contacts.ts),
+ * The Treasurer's and Media In-Charge's numbers (src/lib/contacts.ts),
  * each a tap-to-call link with the name and post under it.
  */
 export async function ContactPeople({
