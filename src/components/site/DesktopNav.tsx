@@ -56,7 +56,7 @@ export function DesktopNav() {
 
   return (
     <nav aria-label={t("mainNav")}>
-      <ul ref={list} className="flex items-center justify-center gap-(--space-md) xl:gap-(--space-lg)">
+      <ul ref={list} className="flex items-center justify-center gap-(--space-sm) xl:gap-(--space-lg)">
         {NAV_ITEMS.slice(1).map((item) => {
           const active = pathname.startsWith(item.href);
           return (

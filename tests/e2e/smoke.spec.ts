@@ -225,11 +225,10 @@ test("members: a search with no match says so", async ({ page }) => {
   await expect(page.getByTestId("members-empty")).toHaveText("No members match your search");
 });
 
-test("home: the hero shows the 13 December inauguration and the lowest tier reads 'below'", async ({ page }) => {
+// The home page no longer lists the donor tiers (38d6137), and no page shows tier amounts now; the "below ₹…" wording is covered by tierRange's unit test.
+test("home: the hero shows the 13 December inauguration", async ({ page }) => {
   await page.goto("/en?sim=0");
   await expect(page.locator("#hero")).toContainText(/Inauguration: 13 December 2026|Inaugurated on 13 December 2026/);
-  await expect(page.getByText(/^below ₹[\d,]+$/)).toHaveCount(1);
-  await expect(page.getByText("₹0+")).toHaveCount(0);
 });
 
 test("admin pages, 2-step page included, need a sign-in", async ({ page }) => {
