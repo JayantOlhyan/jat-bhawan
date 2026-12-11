@@ -9,7 +9,7 @@ export function DesktopNav() {
   const pathname = usePathname();
   return (
     <nav aria-label={t("mainNav")}>
-      <ul className="flex items-center justify-center gap-(--space-md) xl:gap-(--space-lg)">
+      <ul className="flex items-center justify-center gap-(--space-sm) xl:gap-(--space-lg)">
         {NAV_ITEMS.slice(1).map((item) => {
           const active = pathname.startsWith(item.href);
           return (

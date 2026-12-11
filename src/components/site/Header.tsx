@@ -17,7 +17,7 @@ export async function Header() {
   // Phones held sideways (≤ 480px tall): the bar scrolls away so it does not take a fifth of the screen.
   return (
     <header className="no-print sticky top-0 z-(--z-sticky-nav) border-b border-line bg-ivory [@media(max-height:30rem)_and_(max-width:63.99rem)]:static">
-      <div className="container-site flex min-h-16 items-center gap-(--space-xs) py-(--space-xs) min-[23rem]:gap-(--space-sm) lg:min-h-20 xl:gap-(--space-lg)">
+      <div className="container-site flex min-h-16 items-center gap-(--space-xs) py-(--space-xs) min-[23rem]:gap-(--space-sm) lg:min-h-20 lg:gap-(--space-lg)">
         <Link href="/" className="flex min-h-11 min-w-0 shrink items-center gap-(--space-xs) no-underline min-[23rem]:gap-(--space-sm)">
           <SiteLogo size={44} />
           <span className="min-w-0 font-heading text-[1.12rem] leading-tight text-maroon sm:text-[1.3rem] xl:whitespace-nowrap">
@@ -25,7 +25,8 @@ export async function Header() {
             <span className="max-sm:hidden">{tm("siteName")}</span>
           </span>
         </Link>
-        <div className="hidden min-w-0 flex-1 lg:block">
+        {/* No min-w-0: the links never shrink below their own width. When space runs short (English, 1024 to about 1090px) the name wraps to two lines instead of the bar running over it. */}
+        <div className="hidden flex-1 lg:block">
           <DesktopNav />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-(--space-xs) min-[23rem]:gap-(--space-sm) lg:ml-0">
