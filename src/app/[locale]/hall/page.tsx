@@ -8,6 +8,7 @@ import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
 import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
 import { Link } from "@/i18n/navigation";
+import { officeWhatsApp } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 import { ROOMS_PREVIEW } from "@/lib/photos";
@@ -80,7 +81,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
             <h2 id="avail" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("calendarTitle")}</h2>
             <BrassRule className="mt-(--space-sm)" />
             <p className="mt-(--space-sm) mb-(--space-md) text-center text-ink-soft">{t("enquiryLead")}</p>
-            <HallBooking officePhone={trust.whatsapp || trust.phone} />
+            <HallBooking officePhone={officeWhatsApp(trust)} />
           </div>
         </section>
       </div>

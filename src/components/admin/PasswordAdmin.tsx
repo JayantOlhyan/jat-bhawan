@@ -21,7 +21,7 @@ export function PasswordAdmin() {
   return (
     <div className="space-y-6">
       <h1 className="text-[2rem]">Admin password</h1>
-      <p className="max-w-3xl text-ink-soft">Anyone with this password can change anything in the admin: donations, bookings, website text, photos and settings. Share it only with trusted committee members, and change it when someone leaves.</p>
+      <p className="max-w-3xl text-ink-soft">Anyone with this password can change anything in the admin: donations, bookings, website text, photos and settings. Share it only with trusted committee members, and change it when someone leaves. Sign-in with the trust&apos;s Google account is not affected.</p>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-md border p-3 ${msg.ok ? "border-success bg-success-tint text-success" : "border-error bg-error-tint text-error"}`}>{msg.text}</p>}
       <form className="card grid max-w-2xl items-end gap-3 p-4 sm:grid-cols-2" onSubmit={submit}>
         <h2 className="font-sans text-xl font-semibold sm:col-span-2">Change the password</h2>

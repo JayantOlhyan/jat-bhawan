@@ -2,7 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import NextLink from "next/link";
 import { Link } from "@/i18n/navigation";
 import { orBuildDefault } from "@/lib/build-fallback";
-import { officeEmail } from "@/lib/contacts";
+import { officeEmail, officePhone, officeWhatsApp } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
 import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
@@ -28,9 +28,9 @@ export async function Footer() {
   const links = ["donors", "hall", "rooms", "gallery", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 min-w-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
-  // Phone quick bar: only with a real office number (never the seed placeholder).
-  const tel = indianE164(trust.phone);
-  const wa = indianE164(trust.whatsapp) ?? tel;
+  // Phone quick bar: the number saved in Admin → Settings, else the Treasurer's (src/lib/contacts.ts).
+  const tel = indianE164(officePhone(trust.phone));
+  const wa = indianE164(officeWhatsApp(trust)) ?? tel;
   const regNo = real(trust.regNo)?.trim();
   return (
     <>

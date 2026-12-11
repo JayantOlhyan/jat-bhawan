@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, loginRules, rateLimit } from "@/lib/abuse/rate-limit";
-import { adminAccountEmail } from "@/lib/admin-account";
+import { adminAccountEmail, isAdminClaims } from "@/lib/admin-account";
 import { sessionClient } from "@/lib/admin-auth";
 
 /**
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 
   const supabase = await sessionClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user || data.user.app_metadata?.role !== "admin") {
+  if (error || !data.user || !isAdminClaims({ email: data.user.email, app_metadata: { role: data.user.app_metadata?.role as string | undefined } })) {
     if (data?.user) await supabase.auth.signOut();
     await rateLimit(rules);
     return back("1");

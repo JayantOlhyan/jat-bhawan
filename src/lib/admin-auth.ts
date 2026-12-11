@@ -2,13 +2,16 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { isAdminClaims } from "./admin-account";
 import { serviceClient } from "./supabase/server";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabase/config";
 
 /**
- * Admin sign-in is Supabase Auth (email + password). A user is an admin when
- * their app_metadata.role is "admin"; only the server (secret key) can set
- * app_metadata, so a user cannot make themself an admin.
+ * Admin sign-in is Supabase Auth, by password (/api/admin/login) or by Google
+ * (/api/admin/google → /api/admin/callback). A user is an admin when their
+ * app_metadata.role is "admin" and their address is one of the two admin
+ * accounts (isAdminClaims); only the server (secret key) can set app_metadata,
+ * so a user cannot make themself an admin.
  *
  * 2-step sign-in (TOTP): once the admin has a verified authenticator factor,
  * every admin page and API call needs an aal2 session (password + code).
@@ -61,7 +64,7 @@ export const getAdminSession = cache(async (): Promise<AdminSession> => {
   const { data, error } = await supabase.auth.getClaims();
   if (error || !data?.claims) return { state: "anonymous" };
   const claims = data.claims as { sub: string; email?: string; aal?: string; app_metadata?: { role?: string } };
-  if (claims.app_metadata?.role !== "admin") return { state: "anonymous" };
+  if (!isAdminClaims(claims)) return { state: "anonymous" };
   const admin = { id: claims.sub, email: claims.email ?? "" };
   // aal comes from the verified JWT: aal2 means the code was given this session.
   if (claims.aal === "aal2") return { state: "ok", admin, mfa: true };

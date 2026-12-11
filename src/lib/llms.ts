@@ -1,7 +1,7 @@
 import "server-only";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
-import { officeEmail } from "./contacts";
+import { CONTACT_PEOPLE, officeEmail, spacedMobile } from "./contacts";
 import { getServerRepos } from "./data/server";
 import { formatINR } from "./money";
 import { PUBLIC_PATHS, siteUrl } from "./site";
@@ -57,7 +57,7 @@ export async function llmsFullTxt(): Promise<string> {
     `Donors can choose to show their name and amount, hide the amount, or donate anonymously.`,
     `Every verified donation appears on the public donor wall at ${base}/en/donors.`,
     !isPlaceholder(trust.addressEn) && `The Bhawan's address is ${trust.addressEn}.`,
-    !isPlaceholder(trust.phone) && `The office phone number is ${trust.phone}.`,
+    `For bookings and questions, call ${CONTACT_PEOPLE.map((c) => `${c.name} (${c.postEn}) on ${spacedMobile(c.phone!)}`).join(" or ")}.`,
     `The office email is ${officeEmail(trust.email)}.`,
     !isPlaceholder(en.Contact.hoursValue) && `Office hours: ${clean(en.Contact.hoursValue)}.`,
   ].filter(Boolean);

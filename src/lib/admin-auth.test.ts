@@ -11,9 +11,11 @@ const listFactors = vi.fn();
 vi.mock("./supabase/server", () => ({ serviceClient: () => ({ auth: { admin: { mfa: { listFactors } } } }) }));
 
 const { getAdminSession, getAdmin } = await import("./admin-auth");
-const { adminAccountEmail } = await import("./admin-account");
+const { adminAccountEmail, adminGoogleEmail, isAdminClaims } = await import("./admin-account");
 
-const claims = (c: Record<string, unknown>) => getClaims.mockResolvedValue({ data: { claims: { sub: "u1", email: "a@x", ...c } }, error: null });
+const PASSWORD_ACCOUNT = "admin@localhost.test"; // the development fallback
+const OFFICE = "jaatsabhanajafgarh@gmail.com";
+const claims = (c: Record<string, unknown>) => getClaims.mockResolvedValue({ data: { claims: { sub: "u1", email: PASSWORD_ACCOUNT, ...c } }, error: null });
 const factors = (f: { factor_type: string; status: string }[]) => listFactors.mockResolvedValue({ data: { factors: f }, error: null });
 const admin = { app_metadata: { role: "admin" } };
 
@@ -31,7 +33,7 @@ describe("admin session and 2-step sign-in", () => {
     claims({ ...admin, aal: "aal1" });
     factors([{ factor_type: "totp", status: "unverified" }]);
     expect(await getAdminSession()).toMatchObject({ state: "ok", mfa: false });
-    expect(await getAdmin()).toEqual({ id: "u1", email: "a@x" });
+    expect(await getAdmin()).toEqual({ id: "u1", email: PASSWORD_ACCOUNT });
   });
 
   it("with a verified authenticator: a password-only (aal1) session still owes the code", async () => {
@@ -53,6 +55,37 @@ describe("admin session and 2-step sign-in", () => {
     listFactors.mockResolvedValue({ data: null, error: new Error("down") });
     expect(await getAdminSession()).toMatchObject({ state: "needs_mfa" });
     log.mockRestore();
+  });
+});
+
+describe("the two admin accounts", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("the trust's Google address with the admin role is let in, whatever the letter case", async () => {
+    claims({ ...admin, email: "JaatSabhaNajafgarh@Gmail.com", aal: "aal1" });
+    factors([]);
+    expect(await getAdminSession()).toMatchObject({ state: "ok" });
+  });
+
+  it("either address without the role is refused (the Google callback has not marked it yet)", async () => {
+    claims({ email: OFFICE, app_metadata: {}, aal: "aal1" });
+    expect(await getAdminSession()).toEqual({ state: "anonymous" });
+  });
+
+  it("any other address is refused, even one marked admin", async () => {
+    claims({ ...admin, email: "someone@gmail.com", aal: "aal2" });
+    expect(await getAdminSession()).toEqual({ state: "anonymous" });
+  });
+
+  it("ADMIN_GOOGLE_EMAIL replaces the Google address; production without ADMIN_ACCOUNT_EMAIL has no password account", () => {
+    expect(adminGoogleEmail()).toBe(OFFICE);
+    vi.stubEnv("ADMIN_GOOGLE_EMAIL", " Other@Example.com ");
+    expect(isAdminClaims({ ...admin, email: OFFICE })).toBe(false);
+    expect(isAdminClaims({ ...admin, email: "other@example.com" })).toBe(true);
+    vi.stubEnv("ADMIN_ACCOUNT_EMAIL", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(isAdminClaims({ ...admin, email: PASSWORD_ACCOUNT })).toBe(false);
+    vi.unstubAllEnvs();
   });
 });
 

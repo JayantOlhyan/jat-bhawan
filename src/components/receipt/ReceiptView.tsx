@@ -2,6 +2,7 @@
 
 import { SiteLogo } from "@/components/site/SiteLogo";
 import { useEffect, useState } from "react";
+import { officePhone, spacedMobile } from "@/lib/contacts";
 import { getRepos } from "@/lib/data";
 import type { Donation, Fund, TrustSettings } from "@/lib/data/types";
 import { formatDate, formatPaymentRef, formatPlaceholderMark, pick } from "@/lib/format";
@@ -102,7 +103,7 @@ export function ReceiptView({
           <p className="font-heading text-2xl text-maroon">{pick(locale, trust.nameHi, trust.nameEn)}</p>
           <p className="mt-(--space-2xs) text-[0.9rem] text-ink-soft">{pick(locale, trust.addressHi, trust.addressEn)}</p>
           <p className="text-[0.9rem] text-ink-soft">
-            {ui.regNo}: {formatPlaceholderMark(locale, trust.regNo)}, {trust.phone}
+            {ui.regNo}: {formatPlaceholderMark(locale, trust.regNo)}, <span className="tabular-nums">{spacedMobile(officePhone(trust.phone))}</span>
           </p>
           <h1 className="mt-(--space-sm) inline-block max-w-none border-y border-brass px-(--space-sm) py-(--space-2xs) font-sans text-lg leading-normal font-semibold text-ink">{ui.title}</h1>
         </header>

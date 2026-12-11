@@ -5,6 +5,7 @@ import { BrassRule } from "@/components/site/BrassRule";
 import { PageHeader } from "@/components/site/PageHeader";
 import { PhotoGallery, type GalleryItem } from "@/components/site/PhotoGallery";
 import { Link } from "@/i18n/navigation";
+import { officeWhatsApp } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 import { ROOMS_PREVIEW } from "@/lib/photos";
@@ -73,7 +74,7 @@ export default async function RoomsPage() {
             <h2 id="book" className="text-center text-[clamp(1.4rem,1vw+1.1rem,1.8rem)]">{t("bookingTitle")}</h2>
             <BrassRule className="mt-(--space-sm)" />
             <p className="mt-(--space-sm) mb-(--space-md) text-center text-ink-soft">{t("bookingLead")}</p>
-            <RoomBooking officePhone={trust.whatsapp || trust.phone} />
+            <RoomBooking officePhone={officeWhatsApp(trust)} />
           </div>
         </section>
       </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { isGoogleAdmin } from "@/lib/admin-account";
 import { getAdminSession } from "@/lib/admin-auth";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +12,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   return (
     <>
       <AdminNav email={s.admin.email} />
-      {!s.mfa && (
+      {/* The Google account is guarded by Google's own 2-step verification. */}
+      {!s.mfa && !isGoogleAdmin(s.admin.email) && (
         <div className="container-site max-w-7xl pt-4">
           <p role="status" className="rounded-md border border-warn bg-warn-tint p-3 text-warn" data-testid="mfa-off">
             <strong>2-step sign-in is off.</strong> Anyone with the password can open this panel.{" "}

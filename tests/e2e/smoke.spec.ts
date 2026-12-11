@@ -236,6 +236,8 @@ test("admin pages, 2-step page included, need a sign-in", async ({ page }) => {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);
   }
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
 });
 
 test("/donate is a static page that still takes the home page's ?amount=", async ({ page }) => {
