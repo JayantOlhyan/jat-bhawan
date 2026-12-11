@@ -16,7 +16,10 @@ export function QuickBar({ tel, whatsapp }: { tel: string; whatsapp?: string }) 
   const pathname = usePathname();
   if (pathname.startsWith("/donate") || pathname.startsWith("/receipt")) return null;
   const onHall = pathname.startsWith("/hall");
-  const item = "flex min-h-12 flex-1 items-center justify-center gap-(--space-2xs) font-semibold no-underline";
+  // min-w-0 and slim padding: three buttons share a 320px screen without running off its edge (the .btn defaults are wider).
+  const item = "flex min-h-12 min-w-0 flex-1 items-center justify-center gap-(--space-2xs) px-(--space-2xs) font-semibold leading-tight whitespace-normal no-underline";
+  // Below 360px the icons give their room to the labels.
+  const icon = "size-5 shrink-0 max-[359px]:hidden";
   return (
     <>
       <div aria-hidden="true" className="h-16 md:hidden" />
@@ -25,11 +28,11 @@ export function QuickBar({ tel, whatsapp }: { tel: string; whatsapp?: string }) 
         className="no-print fixed inset-x-0 bottom-0 z-(--z-sticky) flex gap-(--space-2xs) border-t border-line bg-ivory px-(--gutter) pt-(--space-2xs) pb-[max(var(--space-2xs),env(safe-area-inset-bottom))] md:hidden"
       >
         <a href={`tel:${tel}`} className={`${item} btn btn-outline`}>
-          <LineIcon name="phone" className="size-5" /> {t("call")}
+          <LineIcon name="phone" className={icon} /> {t("call")}
         </a>
         {whatsapp && (
           <a href={whatsapp} target="_blank" rel="noopener" className={`${item} btn btn-outline`}>
-            <LineIcon name="chat" className="size-5" /> {t("whatsapp")}
+            <LineIcon name="chat" className={icon} /> {t("whatsapp")}
           </a>
         )}
         {!onHall && (
