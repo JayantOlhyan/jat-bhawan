@@ -3,13 +3,13 @@
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { DUR, earlyEnoughForIntro, EASE, lowPower, MQ, STAGGER } from "@/lib/motion";
+import { DUR, earlyEnoughForIntro, EASE, lowPower, MQ, REVEAL, STAGGER, STAGGER_CAP } from "@/lib/motion";
 
 /**
  * Page-level motion, wired by data attributes so server components stay
  * server components:
  *  - [data-draw]    an SVG line that draws itself at 70% in view, once (BrassRule)
- *  - [data-rise]    a list whose children rise in, staggered, once (value = distance in px, default 28)
+ *  - [data-rise]    a list whose children rise in, staggered (the first six), once (value = distance in px, default 18)
  *  - [data-fade]    one block that fades up by its value in px, once (About photo, 404 scene)
  *  - [data-flicker] a diya glow that breathes (404 scene; the hero has its own)
  *  - [data-scene]   a page-header illustration: rises in with a slight turn, then drifts at 0.85× scroll (desktop)
@@ -52,12 +52,13 @@ export function SiteMotionImpl() {
           const items = Array.from(list.children).filter(below);
           if (!items.length) return;
           gsap.from(items, {
-            y: Number(list.dataset.rise) || 28,
+            y: Number(list.dataset.rise) || REVEAL.rise,
             opacity: 0,
-            duration: DUR.medium,
+            duration: DUR.reveal,
             ease: EASE.enter,
-            stagger: STAGGER.cards,
-            scrollTrigger: { trigger: list, start: "top 85%", once: true },
+            // A long list does not keep the reader waiting: past the sixth, items rise together.
+            stagger: (i: number) => Math.min(i, STAGGER_CAP - 1) * STAGGER.cards,
+            scrollTrigger: { trigger: list, start: REVEAL.start, once: true },
           });
         });
 
@@ -65,8 +66,8 @@ export function SiteMotionImpl() {
         // change), never later, so nothing the reader is looking at blinks out.
         const intro = navigated || earlyEnoughForIntro();
         main.querySelectorAll<HTMLElement>("[data-fade]").forEach((el) => {
-          const from = { y: Number(el.dataset.fade) || 24, opacity: 0, duration: DUR.medium, ease: EASE.enter, clearProps: "opacity,transform" };
-          if (below(el)) gsap.from(el, { ...from, scrollTrigger: { trigger: el, start: "top 85%", once: true } });
+          const from = { y: Number(el.dataset.fade) || REVEAL.rise, opacity: 0, duration: DUR.reveal, ease: EASE.enter, clearProps: "opacity,transform" };
+          if (below(el)) gsap.from(el, { ...from, scrollTrigger: { trigger: el, start: REVEAL.start, once: true } });
           else if (intro) gsap.from(el, from);
         });
 

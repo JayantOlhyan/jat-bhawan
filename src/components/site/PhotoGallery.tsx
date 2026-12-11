@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrassRule } from "@/components/site/BrassRule";
+import { FadeImage } from "@/components/ui/FadeImage";
 import { Modal } from "@/components/ui/Modal";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { DUR, EASE, MQ } from "@/lib/motion";
@@ -99,7 +100,7 @@ export function PhotoGallery({
     <section aria-labelledby={id} className={`mt-(--space-xl) ${className}`}>
       <H id={id}>{title}</H>
       <BrassRule align="start" className="mt-(--space-sm)" />
-      <ul data-rise="24" className="mt-(--space-md) grid grid-cols-2 gap-(--space-sm) lg:grid-cols-3">
+      <ul data-rise className="mt-(--space-md) grid grid-cols-2 gap-(--space-sm) lg:grid-cols-3">
         {items.map((item, i) => {
           const wide = item.width / item.height > 3;
           return (
@@ -113,7 +114,7 @@ export function PhotoGallery({
                 aria-haspopup="dialog"
                 className={`photo-slot press group block w-full cursor-zoom-in shadow-(--shadow-raised) [--press-scale:0.98] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-maroon ${wide ? "aspect-[5/1]" : "aspect-[4/3]"}`}
               >
-                <Image
+                <FadeImage
                   src={item.src}
                   alt={item.alt}
                   fill
@@ -127,7 +128,7 @@ export function PhotoGallery({
         })}
       </ul>
       {children}
-      <Modal open={open !== null} title={title} onClose={close} wide closeLabel={labels.close}>
+      <Modal open={open !== null} title={title} onClose={close} wide closeLabel={labels.close} animated={false}>
         {open && index !== null && (
           <figure>
             <div className="flex justify-center overflow-hidden rounded-(--radius-card) bg-sand">

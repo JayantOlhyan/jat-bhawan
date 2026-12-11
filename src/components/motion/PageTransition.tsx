@@ -1,47 +1,62 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EMBLEM_SRC } from "@/components/site/SiteLogo";
 
-/** How long the emblem takes to turn into place; the next page is shown only after this. */
-const DRAW_MS = 500;
-/** The cover lifts this fast once the logo is drawn and the next page is ready. */
-const LIFT_MS = 180;
+/** Most pages are prefetched and arrive at once; the cover appears only if one is still loading after this. */
+const SHOW_AFTER_MS = 150;
+/** Once shown, the cover stays at least this long (the emblem's turn), so it never just flashes. */
+const MIN_SHOW_MS = 300;
+/** The cover lifts this fast once the next page is ready. */
+const LIFT_MS = 160;
 /** If a page never arrives (offline), stop covering the screen and let the browser load it. */
 const GIVE_UP_MS = 10_000;
 
-type Phase = "idle" | "drawing" | "lifting";
+/** waiting: the next page is loading but the cover is not shown yet. */
+type Phase = "idle" | "waiting" | "drawing" | "lifting";
 
 /**
- * Between pages: an ivory cover on which the emblem's gear turns into place as it fades in, in
- * 0.5s (the header already loaded the same SVG, so it is in the cache). The next page loads behind it in the meantime, and the
- * cover lifts only when the drawing is done and that page is ready, so a slow load is never seen
- * half-painted. Taps on in-site links are caught here (capture phase, before next/link), so every
- * link on the site gets it without changes. Skipped for new-tab/modified clicks, downloads, other
- * sites, same-page anchors, /admin, and for anyone who has asked their device for reduced motion.
+ * Between pages. A tap on an in-site link asks for the page at once; if it is ready within
+ * 150 ms (the usual case, as links prefetch) it simply appears, with SiteMotion's short fade.
+ * Only a slower page gets the ivory cover, on which the emblem's gear turns into place (the
+ * header already loaded the same SVG, so it is in the cache); the cover lifts as soon as the
+ * page is ready and the emblem has had its 0.3 s, so a slow load is never seen half-painted.
+ * "Ready" is the address bar changing: the router writes the new URL in the same commit that
+ * puts the new page on screen (a transition's isPending can end sooner, so it is not used).
+ * Taps on in-site links are caught here (capture phase, before next/link), so every link on
+ * the site gets it without changes. Skipped for new-tab/modified clicks, downloads, other
+ * sites, same-page anchors, /admin, and for anyone who has asked for reduced motion.
  */
 export function PageTransition() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("idle");
-  const [isPending, startTransition] = useTransition();
+  /** The next page is on screen. */
+  const [arrived, setArrived] = useState(false);
   const [drawn, setDrawn] = useState(false);
   const timers = useRef<number[]>([]);
+  const frame = useRef(0);
 
   const clearTimers = () => {
     timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
+    cancelAnimationFrame(frame.current);
   };
 
-  // Lift once both are true: the logo has finished drawing and the navigation has committed.
   useEffect(() => {
-    if (phase !== "drawing" || !drawn || isPending) return;
-    clearTimers(); // drops the give-up timer too
-    timers.current.push(
-      window.setTimeout(() => setPhase("lifting"), 0),
-      window.setTimeout(() => setPhase("idle"), LIFT_MS),
-    );
-  }, [phase, drawn, isPending]);
+    if (!arrived || (phase !== "waiting" && phase !== "drawing")) return;
+    if (phase === "waiting") {
+      // Arrived before the cover was due: never show it.
+      clearTimers();
+      timers.current.push(window.setTimeout(() => setPhase("idle"), 0));
+    } else if (drawn) {
+      clearTimers(); // drops the give-up timer too
+      timers.current.push(
+        window.setTimeout(() => setPhase("lifting"), 0),
+        window.setTimeout(() => setPhase("idle"), LIFT_MS),
+      );
+    }
+  }, [phase, drawn, arrived]);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,17 +78,28 @@ export function PageTransition() {
       const href = url.pathname + url.search + url.hash;
 
       clearTimers();
+      setArrived(false);
       setDrawn(false);
-      // Dialogs (the phone menu, the photo viewer) sit in the top layer, above any z-index.
-      document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
-      setPhase("drawing");
+      setPhase("waiting");
+      router.push(href);
+      // Watch the address bar, once a frame, for the new page.
+      const from = location.pathname + location.search;
+      const watch = () => {
+        if (location.pathname + location.search !== from) setArrived(true);
+        else frame.current = requestAnimationFrame(watch);
+      };
+      frame.current = requestAnimationFrame(watch);
 
-      // Ask for the page now so it loads while the logo draws.
-      startTransition(() => router.push(href));
       timers.current.push(
-        window.setTimeout(() => setDrawn(true), DRAW_MS),
+        window.setTimeout(() => {
+          // Still loading: cover it. Dialogs (the phone menu, the photo viewer) sit in the top layer, above any z-index.
+          document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach((d) => d.close());
+          setPhase((p) => (p === "waiting" ? "drawing" : p));
+        }, SHOW_AFTER_MS),
+        window.setTimeout(() => setDrawn(true), SHOW_AFTER_MS + MIN_SHOW_MS),
         window.setTimeout(() => {
           // Never strand the visitor behind the cover.
+          cancelAnimationFrame(frame.current);
           setPhase("idle");
           if (location.pathname + location.search !== url.pathname + url.search) location.assign(href);
         }, GIVE_UP_MS),
@@ -87,7 +113,7 @@ export function PageTransition() {
     };
   }, [router]);
 
-  if (phase === "idle") return null;
+  if (phase === "idle" || phase === "waiting") return null;
   return (
     <div
       data-page-transition={phase}

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { LiveDonations } from "@/components/donors/LiveDonations";
 import { Hero } from "@/components/home/Hero";
@@ -8,6 +7,7 @@ import { ContactPeople } from "@/components/site/ContactPeople";
 import { ContactValue } from "@/components/site/ContactValue";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PhotoSlot } from "@/components/site/PhotoSlot";
+import { FadeImage } from "@/components/ui/FadeImage";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { Link } from "@/i18n/navigation";
 import { STORY_FOCUS } from "@/lib/brand";
@@ -45,7 +45,7 @@ function Photo({ photo, sizes, className = "" }: { photo?: SitePhoto; sizes: str
   if (!photo) return null;
   return (
     <div className={`relative overflow-hidden bg-sand ${className}`}>
-      <Image src={photo.src} alt="" fill sizes={sizes} className="object-cover" style={photo.focus ? { objectPosition: photo.focus } : undefined} />
+      <FadeImage src={photo.src} alt="" fill sizes={sizes} className="object-cover" style={photo.focus ? { objectPosition: photo.focus } : undefined} />
     </div>
   );
 }
@@ -212,7 +212,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               const name = inScript(pick(locale, c.nameHi ?? c.name, c.name), locale);
               return (
                 <li key={c.id} data-lift className="clay clay-deep">
-                  <Link href={`/committee#${c.id}`} className="flex items-center gap-(--space-md) rounded-[inherit] p-(--space-md) text-ink no-underline md:flex-col md:gap-(--space-sm) md:px-(--space-lg) md:pt-(--space-xl) md:pb-(--space-lg) md:text-center">
+                  <Link href={`/committee#${c.id}`} className="press flex items-center [--press-scale:0.98] gap-(--space-md) rounded-[inherit] p-(--space-md) text-ink no-underline md:flex-col md:gap-(--space-sm) md:px-(--space-lg) md:pt-(--space-xl) md:pb-(--space-lg) md:text-center">
                     <span className="clay-well flex shrink-0 rounded-full p-1.5">
                       <Avatar name={name} photo={c.photo} size="lg" fallback="portrait" />
                     </span>
@@ -257,7 +257,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <Section id="visit-title">
         <h2 id="visit-title" className="sr-only">{t("visitTitle")}</h2>
         <div className="grid gap-(--space-xl) md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-center">
-          <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="photo-slot group relative block aspect-[16/10] rounded-(--radius-clay) no-underline">
+          <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="photo-slot press group relative block aspect-[16/10] rounded-(--radius-clay) no-underline [--press-scale:0.98]">
             <svg aria-hidden="true" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full text-ivory" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
               <path d="M-10 60 C60 50 110 90 180 70 S280 40 340 70M40 -10 C60 60 40 120 70 210M150 -10 C140 60 170 130 150 210M-10 150 C80 140 160 170 250 140 S310 130 340 150M230 -10 C240 50 220 120 260 210" />
               <path d="M-10 110 C50 100 120 120 200 105 S300 95 340 110" strokeWidth="2.5" />

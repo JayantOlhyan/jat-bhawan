@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { UpiQr } from "@/components/donate/UpiQr";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import type { MembershipPlan } from "@/lib/data/types";
@@ -43,8 +44,11 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
   if (!plans.length) return <p className="text-ink-soft">{t("none")}</p>;
   if (done) {
     return (
-      <div className="rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="membership-done">
-        <h3 className="font-heading text-2xl font-normal text-maroon">{t("sentTitle")}</h3>
+      <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="membership-done">
+        <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
+          <SuccessCheck />
+          <span className="min-w-0">{t("sentTitle")}</span>
+        </h3>
         <p className="mt-3 text-lg">{t("sentBody", { no: done })}</p>
       </div>
     );

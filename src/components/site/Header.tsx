@@ -15,8 +15,9 @@ export async function Header() {
   const tm = await getTranslations("Meta");
   const th = await getTranslations("Home");
   // Phones held sideways (≤ 480px tall): the bar scrolls away so it does not take a fifth of the screen.
+  // Once the page scrolls, its hairline gives way to a soft shadow (.site-header in globals.css).
   return (
-    <header className="no-print sticky top-0 z-(--z-sticky-nav) border-b border-line bg-ivory [@media(max-height:30rem)_and_(max-width:63.99rem)]:static">
+    <header className="site-header no-print sticky top-0 z-(--z-sticky-nav) border-b border-line bg-ivory [@media(max-height:30rem)_and_(max-width:63.99rem)]:static">
       <div className="container-site flex min-h-16 items-center gap-(--space-xs) py-(--space-xs) min-[23rem]:gap-(--space-sm) lg:min-h-20 xl:gap-(--space-lg)">
         <Link href="/" className="flex min-h-11 min-w-0 shrink items-center gap-(--space-xs) no-underline min-[23rem]:gap-(--space-sm)">
           <SiteLogo size={44} />

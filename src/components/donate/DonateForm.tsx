@@ -395,6 +395,7 @@ export function DonateForm({
               type="submit"
               className="btn btn-primary relative min-h-14 w-full gap-(--space-sm) text-lg md:w-auto md:px-(--space-2xl)"
               disabled={isSubmitting || busy || overMax || closed}
+              aria-busy={isSubmitting || busy}
               data-testid="donate-submit"
             >
               <span>{submitLabel}</span>

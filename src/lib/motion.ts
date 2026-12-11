@@ -1,6 +1,7 @@
 /** Motion tokens. Every tween takes its duration, ease and stagger from here. */
-/** `slide` is the hall calendar's month change, set at 0.35 s by the brief. */
-export const DUR = { short: 0.25, slide: 0.35, medium: 0.6, long: 1.0, maxSequence: 1.4 } as const;
+/** `slide` is the hall calendar's month change, set at 0.35 s by the brief. `reveal` is a block
+ *  or card rising in on scroll: quick, so the page never seems to be catching up with the reader. */
+export const DUR = { short: 0.25, slide: 0.35, reveal: 0.45, medium: 0.6, long: 1.0, maxSequence: 1.4 } as const;
 
 export const EASE = {
   enter: "power3.out",
@@ -9,6 +10,12 @@ export const EASE = {
 } as const;
 
 export const STAGGER = { cards: 0.06, words: 0.04, lines: 0.08 } as const;
+
+/** A staggered list waits for at most this many items; the rest rise with the last of them. */
+export const STAGGER_CAP = 6;
+
+/** Scroll reveals: default rise distance in px, and how far up the screen they start. */
+export const REVEAL = { rise: 18, start: "top 90%" } as const;
 
 /** gsap.matchMedia() conditions shared by every animated component. */
 export const MQ = {
