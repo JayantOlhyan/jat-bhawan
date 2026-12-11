@@ -3,6 +3,7 @@ import { hasLocale } from "next-intl";
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "./i18n/routing";
+import { isAdminClaims } from "./lib/admin-account";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./lib/supabase/config";
 
 const intl = createMiddleware(routing);
@@ -11,9 +12,9 @@ const intl = createMiddleware(routing);
 const PAGES = new Set(["hall", "rooms", "gallery", "about", "contact", "donate", "donors", "members", "committee", "privacy", "terms", "refund", "receipt"]);
 
 /**
- * /admin: refreshes the Supabase Auth session cookies and lets through only a
- * user whose app_metadata.role is "admin" (checked again in the panel layout
- * and in every admin API call). Everything else: next-intl locale routing.
+ * /admin: refreshes the Supabase Auth session cookies and lets through only the
+ * two admin accounts (isAdminClaims: the Google or the password account, with
+ * role "admin"; checked again in the panel layout and in every admin API call). Everything else: next-intl locale routing.
  */
 async function adminGate(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -29,10 +30,10 @@ async function adminGate(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getClaims();
-  const role = (data?.claims as { app_metadata?: { role?: string } } | undefined)?.app_metadata?.role;
+  const admin = isAdminClaims(data?.claims as Parameters<typeof isAdminClaims>[0]);
 
   if (request.nextUrl.pathname === "/admin/login") return response;
-  if (role !== "admin") {
+  if (!admin) {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";
     url.search = "";

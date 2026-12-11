@@ -38,11 +38,17 @@ describe("admin login", () => {
 
   it("the right password goes to the panel, or to /admin/mfa when an authenticator is set up", async () => {
     rateLimit.mockResolvedValue({ ok: true });
-    signInWithPassword.mockResolvedValue({ data: { user: { app_metadata: { role: "admin" }, factors: [] } }, error: null });
+    signInWithPassword.mockResolvedValue({ data: { user: { email: "admin@trust.example", app_metadata: { role: "admin" }, factors: [] } }, error: null });
     expect(where(await login("right"))).toBe("http://site.test/admin");
-    signInWithPassword.mockResolvedValue({ data: { user: { app_metadata: { role: "admin" }, factors: [{ factor_type: "totp", status: "verified" }] } }, error: null });
+    signInWithPassword.mockResolvedValue({ data: { user: { email: "admin@trust.example", app_metadata: { role: "admin" }, factors: [{ factor_type: "totp", status: "verified" }] } }, error: null });
     expect(where(await login("right"))).toBe("http://site.test/admin/mfa");
     expect(rateLimit).toHaveBeenCalledTimes(2); // only the two checks, no failures recorded
     expect(signInWithPassword).toHaveBeenLastCalledWith({ email: "admin@trust.example", password: "right" });
+  });
+
+  it("a user with the admin role but another address is signed out again", async () => {
+    rateLimit.mockResolvedValue({ ok: true });
+    signInWithPassword.mockResolvedValue({ data: { user: { email: "old@trust.example", app_metadata: { role: "admin" }, factors: [] } }, error: null });
+    expect(where(await login("right"))).toBe("http://site.test/admin/login?error=1");
   });
 });
