@@ -123,6 +123,7 @@ function Application({ app: a, plan, setFlash }: { app: MembershipApplication; p
           <div className="pt-2"><MemberMessages memberId={a.memberId} /></div>
         </details>
       )}
+      {a.status === "approved" && !a.memberId && <p className="text-ink-soft">This member was deleted later. The application stays as the record of the fee.</p>}
       {a.status === "pending_approval" && (
         <div className="flex flex-wrap items-end gap-2 pt-1">
           <button type="button" className="btn btn-primary min-h-10" disabled={busy} onClick={approve}>Approve</button>

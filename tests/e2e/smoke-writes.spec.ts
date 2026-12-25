@@ -87,6 +87,20 @@ test.describe("manual UPI with a UPI ID", () => {
     const card = await page.goto(`/en/card/${member.card_code}`);
     expect(card?.status()).toBe(200);
     await expect(page.getByText(member.member_no).first()).toBeVisible();
+
+    // The fee's UTR can't be claimed again as a donation, not even after the member is deleted.
+    const donateAgain = () => page.request.post("/api/donate", {
+      data: { fundId: "fund-general", amountRupees: 2100, donorName: "Dup Test", donorFatherName: "Sh. A", donorVillage: "Kair",
+        donorMobile: "9811122244", display: "full", consent: true, utr: ref },
+    });
+    const res = await donateAgain();
+    expect(res.status()).toBe(409);
+    expect((await res.json()).code).toBe("duplicate_utr");
+    const { error: deleteError } = await db().from("members").delete().eq("id", member.id);
+    expect(deleteError).toBeNull();
+    const { data: kept } = await db().from("membership_applications").select("status, member_id").eq("id", apps![0].id);
+    expect(kept).toEqual([{ status: "approved", member_id: null }]);
+    expect((await donateAgain()).status()).toBe(409);
   });
 });
 

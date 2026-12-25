@@ -49,7 +49,7 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
-    // Raised by the booking and UTR rules (migrations 0008, 0018, 0021), always as the bare code.
+    // Raised by the booking and UTR rules (migrations 0009, 0018, 0019, 0021), always as the bare code.
     const code = BOOKING_CODES.find((c) => res.error!.message.includes(c));
     if (code) throw new InputError(code);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
