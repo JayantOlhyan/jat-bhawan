@@ -44,15 +44,15 @@ export const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /**
- * Badge art per tier id. The top three tiers have images; the rest are drawn
- * in CSS (see TierBadge), with the ring colour given here.
+ * Badge art per tier id (tiers 4 and 5: design/tiers/make.py). A tier added in
+ * the admin has none: TierBadge draws a plain disc with the ring colour given here.
  */
 export const TIER_ART: Record<string, { image: string } | { ring: "brass" | "maroon" }> = {
   "tier-patron": { image: `${BASE}/tiers/tier-1.webp` },
   "tier-grand": { image: `${BASE}/tiers/tier-2.webp` },
   "tier-benefactor": { image: `${BASE}/tiers/tier-3.webp` },
-  "tier-supporter": { ring: "brass" },
-  "tier-donor": { ring: "maroon" },
+  "tier-supporter": { image: `${BASE}/tiers/tier-4.webp` },
+  "tier-donor": { image: `${BASE}/tiers/tier-5.webp` },
 };
 
 /**

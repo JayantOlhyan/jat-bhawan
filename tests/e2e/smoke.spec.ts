@@ -258,3 +258,11 @@ test("a receipt link with an unknown id is a real 404 with the site's not-found 
     await expect(page.getByTestId("receipt")).toHaveCount(0);
   }
 });
+
+test("a certificate link with an unknown id is a real 404, page and PDF", async ({ page, request }) => {
+  const id = "00000000-0000-4000-8000-000000000000";
+  const res = await page.goto(`/hi/certificate/${id}`);
+  expect(res?.status()).toBe(404);
+  await expect(page.getByTestId("certificate")).toHaveCount(0);
+  expect((await request.get(`/api/certificates/${id}/pdf`)).status()).toBe(404);
+});

@@ -25,9 +25,11 @@ const nextConfig: NextConfig = {
   // Headless Chromium for receipt PDFs: load from node_modules at run time, and ship its binary.
   serverExternalPackages: ["playwright-core", "@sparticuz/chromium"],
   // Ship the whole playwright-core package: it reads browsers.json at run time, which tracing misses.
-  outputFileTracingIncludes: {
-    "/api/receipts/\\[id\\]/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./node_modules/playwright-core/**"],
-  },
+  outputFileTracingIncludes: Object.fromEntries(
+    ["/api/receipts/\\[id\\]/pdf", "/api/card/\\[code\\]/pdf", "/api/certificates/\\[id\\]/pdf"].map((route) => [
+      route, ["./node_modules/@sparticuz/chromium/bin/**", "./node_modules/playwright-core/**"],
+    ]),
+  ),
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
@@ -52,6 +54,7 @@ const nextConfig: NextConfig = {
       { source: "/(admin|api|og-template)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // Receipts carry donor names and the success page is per payment: never indexed, even if linked from elsewhere.
       { source: "/:locale(hi|en)/receipt/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/:locale(hi|en)/certificate/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/:locale(hi|en)/donate/success", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },

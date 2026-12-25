@@ -27,8 +27,8 @@ type Result =
 /**
  * Is this receipt or member card genuine? /verify?code=… or /verify/<code>
  * (a receipt number's slashes arrive as path segments). Shows only what the
- * donor wall or the member's own card already shows. Certificate codes join
- * here once certificates exist (docs/ports/K4-honour-certificate.md).
+ * donor wall or the member's own card already shows. The QR on an
+ * honour certificate opens this page with its receipt number.
  */
 export default async function VerifyPage({ params, searchParams }: PageProps<"/[locale]/verify/[[...code]]">) {
   const { locale, code: parts } = await params;
