@@ -4,20 +4,23 @@ import { useState } from "react";
 import { Field } from "@/components/ui/Field";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
-import type { Fund, Tier, TrustSettings } from "@/lib/data/types";
+import type { BookingRates, Fund, Tier, TrustSettings } from "@/lib/data/types";
 import { formatINR } from "@/lib/money";
 import { UPI_ID_RE, upiMissing } from "@/lib/schemas";
+import { RatesForm } from "./RatesForm";
 
 /** Trust details, payment mode, receipts, funds and tiers. */
 export function SettingsAdmin() {
   const trust = useLiveQuery<TrustSettings | null>((r) => r.trust.get(), [], ["settings"], null);
   const funds = useLiveQuery<Fund[] | null>((r) => r.funds.listAll(), [], ["settings"], null);
   const tiers = useLiveQuery<Tier[] | null>((r) => r.tiers.list(), [], ["settings"], null);
+  const rates = useLiveQuery<BookingRates | null>((r) => r.bookings.getRates(), [], ["settings"], null);
   if (!trust || !funds || !tiers) return <p className="text-ink-soft">Loading…</p>;
   return (
     <div className="space-y-8">
       <h1 className="text-[2rem]">Settings</h1>
       <TrustForm trust={trust} />
+      {rates && <RatesForm rates={rates} />}
       <FundsEditor funds={funds} />
       <TiersEditor tiers={tiers} />
     </div>
@@ -80,7 +83,7 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
           </span>
         </label>
         <div className="max-w-md">
-          <Field label="Trust UPI id" hint="For the QR on the donate page, e.g. jatbhawan@sbi">{(p) => <input {...p} {...text("upiId")} className="field" />}</Field>
+          <Field label="Trust UPI id" hint="For the QR on the donate page and on booking payment pages, e.g. jatbhawan@sbi">{(p) => <input {...p} {...text("upiId")} className="field" />}</Field>
         </div>
         {upiMissing(v) && <p role="alert" className="font-semibold text-error">UPI ID missing: with Manual UPI on, donations are off until you add it.</p>}
       </section>

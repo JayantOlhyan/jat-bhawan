@@ -21,13 +21,14 @@ interface DashData {
   samples: Counts;
   messages: OutgoingMessage[];
   applications: number;
+  bookingPayments: number;
   upiMissing: boolean;
 }
 
 export function Dashboard({ integrations: ix }: { integrations: IntegrationStatus }) {
   const data = useLiveQuery<DashData | null>(
     async (r) => {
-      const [totals, funds, pending, enquiries, samples, messages, applications, trust] = await Promise.all([
+      const [totals, funds, pending, enquiries, samples, messages, applications, trust, bookingPayments] = await Promise.all([
         r.donations.totalsByFund(),
         r.funds.listAll(),
         r.donations.pendingCount(),
@@ -36,8 +37,9 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
         r.admin.recentMessages(8),
         r.membership.pendingCount(),
         r.trust.get(),
+        r.bookings.pendingPaymentCount(),
       ]);
-      return { totals, funds, pending, enquiries, samples, messages, applications, upiMissing: upiMissing(trust) };
+      return { totals, funds, pending, enquiries, samples, messages, applications, bookingPayments, upiMissing: upiMissing(trust) };
     },
     [],
     ["donations", "bookings", "members", "committee", "settings", "membership"],
@@ -81,8 +83,12 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
           <span className={`rounded-full px-3 text-xl font-bold ${data.pending ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.pending}</span>
         </Link>
         <Link href="/admin/bookings" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
-          <span className="text-lg text-ink">New hall enquiries</span>
+          <span className="text-lg text-ink">New hall and room enquiries</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.enquiries ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.enquiries}</span>
+        </Link>
+        <Link href="/admin/bookings?payments=pending" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
+          <span className="text-lg text-ink">Booking payments to check</span>
+          <span className={`rounded-full px-3 text-xl font-bold ${data.bookingPayments ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.bookingPayments}</span>
         </Link>
         <Link href="/admin/membership" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
           <span className="text-lg text-ink">Membership applications</span>

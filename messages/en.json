@@ -78,7 +78,8 @@
     "membership": "Membership",
     "card": "Member card",
     "verify": "Verify a receipt or card",
-    "rooms": "Guest rooms"
+    "rooms": "Guest rooms",
+    "booking": "Your booking"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -515,7 +516,7 @@
     "galleryTitle": "Inside the rooms",
     "bookingTitle": "Book a room",
     "bookingLead": "Choose your check-in date and tell us how many rooms you need. The office will call you to confirm.",
-    "calendarNote": "Pick a check-in date. The office tells you which rooms are free when it calls.",
+    "calendarNote": "Pick a check-in date. The office holds the rooms once it confirms your booking.",
     "checkIn": "Check-in date",
     "nights": "Nights",
     "rooms": "Rooms",
@@ -532,7 +533,12 @@
     ],
     "hallTitle": "Need a hall too?",
     "hallBody": "Two halls of 400 guests each, in the same building.",
-    "hallLink": "See the halls"
+    "hallLink": "See the halls",
+    "nightsNote": "A date shows as booked only when all {total} rooms are taken that night.",
+    "freeCount": "{count, plural, =0 {no rooms free} one {# room free} other {# rooms free}}",
+    "freeForStay": "{count, plural, one {# room is} other {# rooms are}} free for these nights.",
+    "notEnough": "{count, plural, =0 {No rooms are} one {Only # room is} other {Only # rooms are}} free for all of these nights. Please change the dates or the number of rooms.",
+    "unavailable": "Room availability could not be loaded. You can still send your dates below and the office will check them."
   },
   "Calendar": {
     "prev": "Previous month",
@@ -597,6 +603,51 @@
     "hallUnavailable": "The {hall} is already booked for this date and slot. Please choose the other hall or another date.",
     "onlyHallFree": "Only the {hall} is free for this date and slot.",
     "error": "Could not send the enquiry. Please try again or call the office."
+  },
+  "Booking": {
+    "title": "Your booking at Jat Bhawan",
+    "for": "Booked by",
+    "date": "Date",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "place": "Place",
+    "roomsValue": "{rooms, plural, one {# guest room} other {# guest rooms}}, {nights, plural, one {# night} other {# nights}}",
+    "guestRooms": "Guest rooms",
+    "rent": "Agreed rent",
+    "advance": "Advance asked for",
+    "received": "Advance received",
+    "balance": "Balance after advance",
+    "toPay": "Advance to pay now",
+    "status": "Status",
+    "statuses": {
+      "enquiry": "Enquiry",
+      "tentative": "Waiting for advance and confirmation",
+      "confirmed": "Confirmed",
+      "rejected": "Not accepted",
+      "cancelled": "Cancelled"
+    },
+    "payTitle": "Pay the advance by UPI",
+    "payHelp": "Scan the QR with any UPI app and pay {amount}. Then enter the 12-digit UTR / reference number below, so that the office can find your payment.",
+    "qrLabel": "UPI QR code for the booking advance",
+    "upiPay": "Pay with a UPI app",
+    "upiHint": "If your UPI app refuses, scan the QR code instead.",
+    "utr": "UTR / reference number",
+    "submit": "Send UTR to the office",
+    "noRefund": "Money paid for a booking, advance or full rent, is not refunded.",
+    "refundLink": "Read the refund policy",
+    "pendingTitle": "Payment sent for checking",
+    "pendingBody": "The office is checking {amount} with UTR {utr} in the bank account. It will call you once this is done. Please do not pay again.",
+    "rejected": "The office could not find a payment with UTR {utr}. If you have already paid, do not pay again: enter the correct UTR below or call the office.",
+    "receivedTitle": "Advance received",
+    "receivedBody": "The office has received {amount}. Thank you.",
+    "confirmedNote": "Your booking is confirmed.",
+    "awaitNote": "The office will now confirm your booking and call you.",
+    "closed": "This booking is no longer open, so please do not pay. Call the office if you have a question.",
+    "taken": "This date is no longer free, so please do not pay. If you have already paid, call the office.",
+    "noUpi": "Online payment is not open yet. Please call the office to pay the advance.",
+    "call": "Call the office: {phone}",
+    "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
+    "error": "Could not send the UTR. Do not pay again. Please try once more or call the office."
   },
   "Validation": {
     "required": "This field is required.",

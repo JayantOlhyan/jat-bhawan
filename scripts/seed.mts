@@ -64,7 +64,7 @@ if (samples) {
   })));
   await fillIfEmpty("bookings", SEED_BOOKINGS.map((b) => ({
     date: b.date, slot: b.slot, hall: b.hall, status: b.status, name: b.name, mobile: b.mobile, event_type: b.eventType, guests: b.guests,
-    message: b.message, created_at: b.createdAt, is_sample: true,
+    message: b.message, rooms: b.rooms ?? null, nights: b.nights ?? null, created_at: b.createdAt, is_sample: true,
   })));
 }
 console.log("Done.");

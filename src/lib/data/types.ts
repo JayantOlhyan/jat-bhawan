@@ -187,8 +187,61 @@ export interface Booking {
   /** Office-only fields. */
   adminNote?: string;
   amountPaise?: number | null;
+  /** Advance received so far. */
   advancePaise?: number | null;
+  /** Guest rooms only: how many, for how many nights from `date`. null on an enquiry from before they were recorded. */
+  rooms?: number | null;
+  nights?: number | null;
+  /** Total advance the office asked for; null until it asks. */
+  advanceDuePaise?: number | null;
+  /** The customer's private page, /booking/<token>; null until an advance is asked for. */
+  payToken?: string | null;
+  /** UPI payments the customer reported, newest first (admin list only). */
+  payments?: BookingPayment[];
   createdAt: ISODateTime;
+}
+
+/** One UTR a customer entered for a booking's advance; the office checks it against the bank statement. */
+export interface BookingPayment {
+  id: string;
+  bookingId: string;
+  amountPaise: number;
+  paymentRef: string;
+  status: "pending" | "verified" | "rejected";
+  rejectReason?: string;
+  decidedBy?: string;
+  decidedAt?: ISODateTime;
+  createdAt: ISODateTime;
+}
+
+/** Office-only: number of guest rooms and the usual rates (null = not set yet). */
+export interface BookingRates {
+  roomsTotal: number;
+  hallFullPaise: number | null;
+  /** Morning or evening. */
+  hallHalfPaise: number | null;
+  /** One room, one night. */
+  roomNightPaise: number | null;
+  /** Usual advance, as a percentage of the rent. */
+  advancePercent: number | null;
+}
+
+/** What the customer's private page shows. No office note, and the mobile is left out. */
+export interface BookingPayView {
+  name: string;
+  date: ISODate;
+  slot: BookingSlot;
+  hall: Hall | null;
+  eventType: string;
+  rooms: number | null;
+  nights: number | null;
+  status: BookingStatus;
+  amountPaise: number | null;
+  advanceDuePaise: number;
+  advancePaise: number;
+  /** False when the hall or rooms went to another booking: nobody is asked to pay then. */
+  available: boolean;
+  lastPayment: Pick<BookingPayment, "status" | "paymentRef" | "amountPaise"> | null;
 }
 
 export interface TrustSettings {

@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
       }
     }
     // Who decided is taken from the session, never from the browser.
-    if (admin && (method === "membership.approve" || method === "membership.reject")) {
+    if (admin && (method === "membership.approve" || method === "membership.reject" || method === "bookings.verifyPayment" || method === "bookings.rejectPayment")) {
       safeArgs = [safeArgs[0], admin.email || admin.id, ...safeArgs.slice(2)];
     }
     const result = await callRepo(createSupabaseRepos(), method, safeArgs);

@@ -1,4 +1,5 @@
 import "server-only";
+import { ROOMS_EVENT } from "../events";
 import { formatDate } from "../format";
 import { formatINR } from "../money";
 import { MOBILE_RE } from "../schemas";
@@ -125,7 +126,10 @@ export async function sendBookingConfirmed(bookingId: string): Promise<DeliveryO
     const b = (await repos.bookings.list()).find((x) => x.id === bookingId);
     if (!b || b.status !== "confirmed") return { sent: false, reason: "not confirmed" };
     const date = formatDate("hi", `${b.date}T06:30:00.000Z`);
-    const slot = { full: "पूरा दिन", morning: "सुबह", evening: "शाम" }[b.slot];
+    // Guest rooms have no slot: "2 कमरे, 3 रात" takes its place in the template.
+    const slot = b.eventType === ROOMS_EVENT
+      ? (b.rooms && b.nights ? `${b.rooms} कमरे, ${b.nights} रात` : "कमरे")
+      : { full: "पूरा दिन", morning: "सुबह", evening: "शाम" }[b.slot];
     const waTemplate = process.env.WHATSAPP_BOOKING_TEMPLATE;
     const smsTemplate = process.env.MSG91_BOOKING_TEMPLATE_ID;
     return await deliver(

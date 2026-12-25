@@ -54,6 +54,8 @@ Real backend, replacing the earlier browser-only mock. Supabase project **jat-bh
 - **Live updates:** database triggers send a content-free ping on the Realtime channel `jb-changes`; open pages refetch.
 - **Receipt numbers:** `verify_donation()` in Postgres allocates `PREFIX/FY/0001` under a row lock: gap-free, no duplicates.
 - **Hall clashes:** a trigger refuses a confirmed booking that overlaps another (full day clashes with both halves).
+- **Guest rooms:** a confirmed stay takes its rooms on every night; confirming is refused when a night would go over the number of rooms (Admin → Settings, 24).
+- **Booking advance:** Admin → Bookings → "Ask for advance" makes a private `/booking/<token>` page with the UPI QR. The customer enters the UTR, the office checks the bank statement and marks it received or not. The office still confirms the booking itself. Needs migration 0021.
 - **Admin:** two ways in, both Supabase Auth users with `app_metadata.role = "admin"` (`src/lib/admin-account.ts`). The footer's "Admin" link opens `/admin/login`:
   - **Sign in with Google** (`/api/admin/google` → Google → `/api/admin/callback`): only `jaatsabhanajafgarh@gmail.com` (or `ADMIN_GOOGLE_EMAIL`). Its first sign-in gives it the admin role; any other Google account is signed out and its user deleted. 2-step verification is the Google account's own: keep it on.
   - **Password:** one user with a fixed address (`ADMIN_ACCOUNT_EMAIL`), optional 2-step code (`/admin/mfa`). Change the password at `/admin/password`.
