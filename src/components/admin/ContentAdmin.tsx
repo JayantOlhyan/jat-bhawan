@@ -14,7 +14,7 @@ export interface ContentRow {
 /** Friendly names for the message groups (page or part of the site). */
 const SECTIONS: Record<string, string> = {
   Home: "Home page", About: "About", Hall: "Hall page", Enquiry: "Hall enquiry form", Calendar: "Hall calendar",
-  Donate: "Donate page", Payment: "Payment dialog", Success: "Thank-you page", Receipt: "Receipt", Donors: "Donor wall",
+  Donate: "Donate page", Payment: "Payment dialog", Success: "Thank-you page", Receipt: "Receipt", Certificate: "Honour certificate", Donors: "Donor wall",
   Ticker: "Live donations ticker", Members: "Members", Committee: "Committee", Gallery: "Photos page and captions",
   Contact: "Contact", Privacy: "Privacy policy", Terms: "Terms", Refund: "Refund policy", Nav: "Menu", Footer: "Footer",
   Banner: "Top banner", Common: "Shared words", Validation: "Form error messages", Meta: "Page titles (search and sharing)",

@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { DonationMessages } from "./MessagesLog";
+import { certificateState } from "@/lib/certificate";
 import { toCsv } from "@/lib/csv";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
@@ -78,12 +79,21 @@ export function DonationsAdmin() {
     URL.revokeObjectURL(url);
   };
 
+  // The print page takes the same filters; it prints verified donations only.
+  const certificates = rows?.filter((d) => certificateState(d) === "ok").length ?? 0;
+  const printQuery = new URLSearchParams(
+    Object.entries({ search: filter.search, source: filter.source, fundId: filter.fundId, fy: filter.fy }).filter((e): e is [string, string] => !!e[1]),
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[2rem]">Donations</h1>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-quiet" onClick={exportCsv} disabled={!rows?.length}>Export CSV</button>
+          {certificates > 0 && (
+            <Link href={`/admin/print/certificates?${printQuery}`} target="_blank" className="btn btn-quiet" data-testid="print-certificates">Print certificates ({certificates})</Link>
+          )}
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)} data-testid="add-offline">Add offline donation</button>
         </div>
       </div>
@@ -150,6 +160,9 @@ export function DonationsAdmin() {
                       )}
                       {d.receiptNo && (
                         <Link href={`/en/receipt/${d.id}`} target="_blank" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">Receipt</Link>
+                      )}
+                      {certificateState(d) === "ok" && (
+                        <Link href={`/hi/certificate/${d.id}`} target="_blank" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]">Certificate</Link>
                       )}
                       {d.status === "verified" && (
                         <button type="button" className="btn btn-quiet min-h-9 px-2 text-[0.9rem]" onClick={() => setMessagesFor(d)}>Messages</button>

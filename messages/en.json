@@ -78,7 +78,8 @@
     "membership": "Membership",
     "card": "Member card",
     "verify": "Verify a receipt or card",
-    "rooms": "Guest rooms"
+    "rooms": "Guest rooms",
+    "certificate": "Certificate of Honour"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -387,7 +388,8 @@
       "legacy": "Earlier record"
     },
     "inWords": "Amount in words",
-    "oldRegister": "Old register (no date recorded)"
+    "oldRegister": "Old register (no date recorded)",
+    "certificate": "Honour certificate"
   },
   "Donors": {
     "title": "Donor wall",
@@ -954,5 +956,21 @@
     "where": "Where",
     "map": "Open in Google Maps",
     "share": "Share on WhatsApp"
+  },
+  "Certificate": {
+    "title": "Certificate of Honour",
+    "presented": "This certificate is respectfully presented to",
+    "father": "Father / husband: {name}",
+    "village": "Village / area: {name}",
+    "body": "with heartfelt gratitude for a generous donation of {amount} in the service of the community.",
+    "bodyPrivate": "with heartfelt gratitude for a generous donation in the service of the community.",
+    "receiptNo": "Receipt no.",
+    "register": "Old register no. {no}",
+    "verify": "Scan to verify",
+    "signature": "Authorised signatory",
+    "void": "VOID",
+    "sample": "SAMPLE",
+    "print": "Print",
+    "download": "Download PDF"
   }
 }

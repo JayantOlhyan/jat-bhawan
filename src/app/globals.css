@@ -417,6 +417,30 @@ img[data-img-loaded] { animation: fade-in 300ms var(--ease-out) both; }
   body { background: #fff; }
 }
 
+/* Honour certificate (components/certificate): an A4 landscape sheet whose contents are sized in cqw.
+ * The named page keeps other pages' paper settings apart. The frame stays 8mm in from the paper's
+ * edge, inside what office printers can reach. */
+@page certificate { size: A4 landscape; margin: 0; }
+.certificate {
+  container-type: inline-size; position: relative; width: 100%; max-width: 62rem; aspect-ratio: 297 / 210;
+  margin-inline: auto; background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-raised);
+}
+.certificate-sheet {
+  position: absolute; inset: 2.7cqw; overflow: hidden; padding: 2cqw 3cqw 2.4cqw;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+  border: 0.45cqw solid var(--color-maroon); outline: 0.12cqw solid var(--color-brass); outline-offset: -1.1cqw;
+}
+.certificate-sheet > * { position: relative; }
+.certificate-sheet > .certificate-stamp { position: absolute; }
+.certificate-sheet > .certificate-mark {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: 40cqw !important; height: 40cqw !important; max-width: none; opacity: 0.045;
+}
+.certificate-logo { width: 8cqw !important; height: 8cqw !important; }
+@media print {
+  .certificate { page: certificate; width: 297mm; max-width: none; height: 209.5mm; aspect-ratio: auto; background: #fff; box-shadow: none; break-inside: avoid; }
+  .certificate + .certificate { break-before: page; }
+}
+
 /* Past 1920px the art box stops widening and stays centred (Hero.tsx), so on 2560px and ultra-wide
  * screens the building keeps its place beside the text instead of drifting to the far edge. */
 /* Hero planes: every layer is a box in the fg image's own aspect (2880 × 1621), sized and
