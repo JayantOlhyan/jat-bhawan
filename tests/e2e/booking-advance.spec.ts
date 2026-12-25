@@ -109,7 +109,13 @@ test.describe("room booking and advance", () => {
     await page.goto("/en/rooms");
     await page.getByLabel(/^Check-in date/).fill(DATE);
     const cell = page.locator(`[data-day="${DATE}"]`);
-    for (let i = 0; i < 12 && !(await cell.count()); i++) await page.getByRole("button", { name: "Next month" }).click();
+    // The heading changes at once; the days slide in after it.
+    const month = page.getByRole("heading", { name: "September 2027" });
+    for (let i = 0; i < 12 && !(await month.count()); i++) {
+      const shown = await page.getByRole("heading", { name: /^[A-Z][a-z]+ 20\d\d$/ }).first().textContent();
+      await page.getByRole("button", { name: "Next month" }).click();
+      await expect(page.getByRole("heading", { name: shown!, exact: true })).toHaveCount(0);
+    }
     await expect(cell).toHaveAttribute("aria-label", /4 rooms free/);
     await page.getByLabel(/^Rooms/).fill("5");
     await expect(page.getByTestId("rooms-free")).toContainText("Only 4 rooms are free");
