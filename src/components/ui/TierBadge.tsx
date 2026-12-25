@@ -2,8 +2,8 @@ import Image from "next/image";
 import { TIER_ART } from "@/lib/brand";
 
 /**
- * A tier's medal: the badge art for the top three tiers, a CSS disc (sand
- * fill, brass or maroon ring) for the rest. Decorative: the tier name is
+ * A tier's medal: its badge art, or a CSS disc (sand fill, brass or
+ * maroon ring) for a tier without any. Decorative: the tier name is
  * always written beside or below it, never inside. Every medal sits on the
  * same baseline in a square box; the patron medal's crest rises above.
  *

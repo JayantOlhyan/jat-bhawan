@@ -2,6 +2,7 @@
 
 import { SiteLogo } from "@/components/site/SiteLogo";
 import { useEffect, useState } from "react";
+import { certificateState } from "@/lib/certificate";
 import { officePhone, spacedMobile } from "@/lib/contacts";
 import { getRepos } from "@/lib/data";
 import type { Donation, Fund, TrustSettings } from "@/lib/data/types";
@@ -12,7 +13,7 @@ import { inScript, storedOrScript } from "@/lib/translit";
 export type ReceiptLabels = Record<
   | "title" | "receiptNo" | "date" | "receivedFrom" | "fatherName" | "village" | "amount"
   | "inWords" | "fund" | "mode" | "reference" | "regNo" | "signature"
-  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark" | "oldRegister",
+  | "signatureHere" | "eightyG" | "print" | "paper" | "paperA4" | "paperA5" | "notFound" | "notIssued" | "void" | "watermark" | "oldRegister" | "certificate",
   string
 > & { modes: Record<Donation["source"], string> };
 
@@ -81,6 +82,7 @@ export function ReceiptView({
         <button type="button" className="btn btn-outline" onClick={() => window.print()} data-testid="print">
           {ui.print}
         </button>
+        {certificateState(donation) === "ok" && <a href={`/${locale}/certificate/${id}`} className="btn btn-outline">{ui.certificate}</a>}
       </div>
 
       <article

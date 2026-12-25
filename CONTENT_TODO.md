@@ -16,7 +16,7 @@ Every image slot on the public site. Photos go into `public/demo/` and are picke
 | `public/brand/scenes/{donors,hall,committee,members,about,contact}.webp` | Right of the page title on those pages (≥ 768 px only) | Decorative brand illustration. Keep. |
 | `public/brand/scenes/not-found.webp` | 404 page, above the title | Decorative brand illustration. Keep. |
 | `public/brand/og.png` | Share preview (WhatsApp, Facebook, X) for every public page | Built from the site's own fonts and art, with the real front photo (`public/photos/hero-front.webp`) in the arch, whatever the hero shows. Regenerate with `npm run og` if that photo changes. |
-| `public/brand/hero-*.webp`, `icons/`, `tiers/` | Hero, icons, tier medals | Decorative brand art. Keep. |
+| `public/brand/hero-*.webp`, `icons/`, `tiers/` | Hero, icons, tier medals (also on honour certificates) | Decorative brand art. Keep. |
 | Committee member photos (square, head and shoulders) | later → Supabase Storage; field `photo` | A neutral portrait figure shows where each photo goes. |
 | Member photos (optional, with consent) | later → Supabase Storage; field `photo` | Initials avatars until then. |
 
@@ -31,6 +31,7 @@ When a sample is replaced, delete the `.sample.webp` file too (the real photo wi
 - 80G status: does the trust have a valid 80G certificate? (`has80g`, currently `false`). If yes: the certificate number and validity for the receipt text (`Receipt.eightyG` in `messages/*.json`). The PAN field on the donate form appears only when this is `true`.
 - Receipt prefix (currently `JBN`) and the starting receipt number for FY 2026-27 if paper receipts were already issued.
 - Authorised signatory name/designation and a scanned signature (receipt).
+- Honour certificate (सम्मान पत्र) wording: a draft is in `messages/*.json` (`Certificate`), editable in Admin → Website text → Honour certificate. The committee should approve it before certificates are handed out.
 - Office hours (`Contact.hoursValue`).
 - Google Maps link / plus code for the exact location (`MAPS_URL` in `src/lib/format.ts`).
 
