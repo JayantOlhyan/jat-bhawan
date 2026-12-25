@@ -18,6 +18,11 @@ export function upiMissing(trust: { upiManual?: boolean; upiId?: string }): bool
   return !!trust.upiManual && !(trust.upiId ?? "").trim();
 }
 
+/** 16 random bytes in hex: the private link of a booking (/booking/<token>). */
+export const PAY_TOKEN_RE = /^[0-9a-f]{32}$/;
+export const UTR_RE = /^\d{12}$/;
+export const bookingPaymentSchema = z.object({ token: z.string().regex(PAY_TOKEN_RE), utr: z.string().trim().regex(UTR_RE, "utr") });
+
 /** Accepts "98765 43210", "+91 9876543210", "09876543210" → "9876543210". */
 export function normaliseMobile(v: string): string {
   const d = v.replace(/\D/g, "");
@@ -97,8 +102,7 @@ export type EnquiryValues = z.output<ReturnType<typeof enquirySchema>>;
 
 /**
  * Guest-room enquiry (/rooms). It is sent as a hall enquiry with the "rooms"
- * event type: the check-in date is the booking date, and the rooms and nights
- * go in front of the message for the office (src/components/rooms/RoomBooking.tsx).
+ * event type: the check-in date is the booking date, with the rooms and nights beside it.
  */
 export function roomEnquirySchema(todayKey: string) {
   return z.object({
@@ -108,8 +112,7 @@ export function roomEnquirySchema(todayKey: string) {
     nights: z.number({ error: "nights" }).int("nights").min(1, "nights").max(30, "nights"),
     rooms: z.number({ error: "rooms" }).int("rooms").min(1, "rooms").max(24, "rooms"),
     guests: z.number({ error: "guests" }).int("guests").min(1, "guests").max(2000, "guests"),
-    // The server takes 500 characters; the rooms and nights line uses the rest.
-    message: z.string().trim().max(400, "message"),
+    message: z.string().trim().max(500, "message"),
   });
 }
 

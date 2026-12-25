@@ -1,27 +1,30 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
+import { addDays } from "../../calendar";
 import { ROOMS_EVENT } from "../../events";
 import { fyLabel, istDateKey, istParts } from "../../fy";
 import { invitationInputSchema, isInviteSlug } from "../../invitations";
 import { assertPaise } from "../../money";
-import { UPI_ID_RE } from "../../schemas";
+import { PAY_TOKEN_RE, UPI_ID_RE } from "../../schemas";
+import { bookedByNight, MAX_NIGHTS, type RoomStay } from "../../rooms";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
 import { DONATIONS_TAG, SITE_TAG } from "../cache";
 import { toPublicDonation } from "../public";
 import {
+  BOOKING_CODES,
   BookingConflictError,
   InputError,
   type AdminDonationFilter,
   type FundTotals,
   type PublicDonationQuery,
   type Repos,
-  DUPLICATE_UTR,
-  HALL_REQUIRED,
 } from "../repos";
 import type {
   Booking,
+  BookingPayment,
+  BookingRates,
   CommitteePost,
   ContentOverride,
   Donation,
@@ -46,10 +49,9 @@ const undef = <T,>(v: T | null): T | undefined => (v === null ? undefined : v);
 function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
   if (res.error) {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
-    // Raised by bookings_no_clash (migration 0018): a hall booking is confirmed only once it has a hall.
-    if (res.error.message.includes("HALL_REQUIRED")) throw new InputError(HALL_REQUIRED);
-    // Raised by donations_utr_guard and applications_utr_guard (migrations 0009, 0019).
-    if (res.error.message.includes("DUPLICATE_UTR")) throw new InputError(DUPLICATE_UTR);
+    // Raised by the booking and UTR rules (migrations 0009, 0018, 0019, 0021), always as the bare code.
+    const code = BOOKING_CODES.find((c) => res.error!.message.includes(c));
+    if (code) throw new InputError(code);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
     if (/^Cannot verify|not found$/.test(res.error.message) || res.error.code === "23514") throw new InputError(res.error.message);
     throw new Error(res.error.message);
@@ -132,11 +134,29 @@ const toBooking = (r: Row): Booking => ({
   guests: r.guests, message: r.message, adminNote: r.admin_note,
   amountPaise: r.amount_paise === null ? null : Number(r.amount_paise),
   advancePaise: r.advance_paise === null ? null : Number(r.advance_paise),
+  rooms: r.rooms ?? null, nights: r.nights ?? null,
+  advanceDuePaise: r.advance_due_paise == null ? null : Number(r.advance_due_paise), payToken: r.pay_token ?? null,
+  ...(Array.isArray(r.booking_payments) ? { payments: r.booking_payments.map(toPayment).sort((a: BookingPayment, b: BookingPayment) => b.createdAt.localeCompare(a.createdAt)) } : {}),
   createdAt: new Date(r.created_at).toISOString(),
+});
+
+const toPayment = (r: Row): BookingPayment => ({
+  id: r.id, bookingId: r.booking_id, amountPaise: Number(r.amount_paise), paymentRef: r.payment_ref, status: r.status,
+  rejectReason: undef(r.reject_reason), decidedBy: undef(r.decided_by),
+  decidedAt: r.decided_at ? new Date(r.decided_at).toISOString() : undefined, createdAt: new Date(r.created_at).toISOString(),
+});
+
+const paise = (v: unknown): number | null => (v == null ? null : Number(v));
+const toRates = (r: Row): BookingRates => ({
+  roomsTotal: r.rooms_total, hallFullPaise: paise(r.hall_full_paise), hallHalfPaise: paise(r.hall_half_paise),
+  roomNightPaise: paise(r.room_night_paise), advancePercent: r.advance_percent ?? null,
 });
 
 /** Guest rooms are not a hall, whatever the form sent. */
 const hallFor = (input: { eventType: string; hall?: Booking["hall"] }) => (input.eventType === ROOMS_EVENT ? null : input.hall ?? null);
+/** Rooms and nights belong to guest rooms only. */
+const staysFor = (input: { eventType: string; rooms?: number | null; nights?: number | null }) =>
+  input.eventType === ROOMS_EVENT ? { rooms: input.rooms ?? null, nights: input.nights ?? null } : { rooms: null, nights: null };
 
 const toPhoto = (r: Row): SitePhoto => ({
   id: r.id, section: r.section, src: r.src, width: r.width, height: r.height, focus: undef(r.focus),
@@ -482,25 +502,34 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
             .neq("event_type", ROOMS_EVENT).gte("date", from).lte("date", to),
         ).map((r: Row) => ({ date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status }));
       },
+      async publicRooms(from, to) {
+        // A stay that began up to MAX_NIGHTS before `from` can still hold rooms on it.
+        const [settings, stays] = await Promise.all([
+          db.from("booking_settings").select("rooms_total").eq("id", 1).single(),
+          db.from("bookings").select("date, rooms, nights").eq("status", "confirmed").eq("event_type", ROOMS_EVENT)
+            .not("rooms", "is", null).not("nights", "is", null).gte("date", addDays(from, -MAX_NIGHTS)).lte("date", to),
+        ]);
+        return { total: check<Row>(settings).rooms_total, nights: bookedByNight(check(stays) as RoomStay[], from, to) };
+      },
       async createEnquiry(input) {
         return toBooking(
           check(
             await db.from("bookings").insert({
               date: input.date, slot: input.slot, hall: hallFor(input), status: "enquiry", name: input.name, mobile: input.mobile,
-              event_type: input.eventType, guests: input.guests, message: input.message,
+              event_type: input.eventType, guests: input.guests, message: input.message, ...staysFor(input),
             }).select("*").single(),
           ),
         );
       },
       async list() {
-        return (await selectAll((a, b) => db.from("bookings").select("*").order("date").range(a, b))).map(toBooking);
+        return (await selectAll((a, b) => db.from("bookings").select("*, booking_payments(*)").order("date").order("id").range(a, b))).map(toBooking);
       },
       async createAdmin(input) {
         return toBooking(
           check(
             await db.from("bookings").insert({
               date: input.date, slot: input.slot, hall: hallFor(input), status: input.status, name: input.name, mobile: input.mobile,
-              event_type: input.eventType, guests: input.guests, message: input.message,
+              event_type: input.eventType, guests: input.guests, message: input.message, ...staysFor(input),
               admin_note: input.adminNote ?? "", amount_paise: input.amountPaise ?? null, advance_paise: input.advancePaise ?? null,
             }).select("*").single(),
           ),
@@ -514,13 +543,18 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         if (p.date !== undefined) patch.date = p.date;
         if (p.slot !== undefined) patch.slot = p.slot;
         if (p.hall !== undefined) patch.hall = p.hall;
+        if (p.rooms !== undefined) patch.rooms = p.rooms;
+        if (p.nights !== undefined) patch.nights = p.nights;
         if (p.adminNote !== undefined) patch.admin_note = p.adminNote;
         if (p.amountPaise !== undefined) patch.amount_paise = p.amountPaise;
         if (p.advancePaise !== undefined) patch.advance_paise = p.advancePaise;
         return toBooking(check(await db.from("bookings").update(patch).eq("id", id).select("*").single()));
       },
       async remove(id) {
-        check(await db.from("bookings").delete().eq("id", id));
+        const res = await db.from("bookings").delete().eq("id", id);
+        // booking_payments keeps its booking (on delete restrict).
+        if (res.error?.code === "23503") throw new InputError("A payment was reported for this booking, so it cannot be deleted. Cancel it instead.");
+        check(res);
       },
       async newEnquiryCount() {
         const { count, error } = await db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "enquiry");
@@ -529,6 +563,53 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       },
       async messages(id) {
         return check(await db.from("notifications").select("*").eq("booking_id", id).order("created_at", { ascending: false })).map(toMessage);
+      },
+      async getRates() {
+        return toRates(check(await db.from("booking_settings").select("*").eq("id", 1).single()));
+      },
+      async setRates(r) {
+        return toRates(
+          check(
+            await db.from("booking_settings").update({
+              rooms_total: r.roomsTotal, hall_full_paise: r.hallFullPaise, hall_half_paise: r.hallHalfPaise,
+              room_night_paise: r.roomNightPaise, advance_percent: r.advancePercent, updated_at: new Date().toISOString(),
+            }).eq("id", 1).select("*").single(),
+          ),
+        );
+      },
+      async askAdvance(id, amountPaise, duePaise) {
+        assertPaise(amountPaise);
+        assertPaise(duePaise);
+        return toBooking(check(await db.rpc("ask_booking_advance", { p_id: id, p_amount: amountPaise, p_due: duePaise }).single()) as Row);
+      },
+      async verifyPayment(id, actor) {
+        return toPayment(check(await db.rpc("verify_booking_payment", { p_id: id, p_actor: actor }).single()) as Row);
+      },
+      async rejectPayment(id, actor, reason) {
+        return toPayment(check(await db.rpc("reject_booking_payment", { p_id: id, p_actor: actor, p_reason: reason }).single()) as Row);
+      },
+      async pendingPaymentCount() {
+        const { count, error } = await db.from("booking_payments").select("id", { count: "exact", head: true }).eq("status", "pending");
+        if (error) throw new Error(error.message);
+        return count ?? 0;
+      },
+      async payView(token) {
+        if (!PAY_TOKEN_RE.test(token)) return null;
+        const row = check<Row | null>(await db.from("bookings").select("*, booking_payments(*)").eq("pay_token", token).maybeSingle());
+        if (!row) return null;
+        const b = toBooking(row);
+        const problem = check<string | null>(await db.rpc("booking_problem_by_id", { p_id: b.id }));
+        const last = b.payments?.[0];
+        return {
+          name: b.name, date: b.date, slot: b.slot, hall: b.hall, eventType: b.eventType, rooms: b.rooms ?? null, nights: b.nights ?? null,
+          status: b.status, amountPaise: b.amountPaise ?? null, advanceDuePaise: b.advanceDuePaise ?? 0, advancePaise: b.advancePaise ?? 0,
+          available: problem === null,
+          lastPayment: last ? { status: last.status, paymentRef: last.paymentRef, amountPaise: last.amountPaise } : null,
+        };
+      },
+      async submitPayment(token, utr) {
+        if (!PAY_TOKEN_RE.test(token)) throw new InputError("BOOKING_CLOSED");
+        return toPayment(check(await db.rpc("submit_booking_payment", { p_token: token, p_ref: utr }).single()) as Row);
       },
     },
 

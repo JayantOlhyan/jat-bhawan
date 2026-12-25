@@ -116,10 +116,10 @@ function buildBookings(): Booking[] {
   // Added after the rows above so their names stay the same: the basement hall on
   // 13 Dec (both halls booked that day), a basement enquiry for 18 Dec next to the
   // ground-floor one, and a guest-room enquiry (no hall, never on the hall calendar).
-  const more: Array<Pick<Booking, "date" | "slot" | "hall" | "status" | "eventType" | "guests" | "message">> = [
+  const more: Array<Pick<Booking, "date" | "slot" | "hall" | "status" | "eventType" | "guests" | "message" | "rooms" | "nights">> = [
     { date: "2026-12-13", slot: "full", hall: "basement", status: "confirmed", eventType: "wedding", guests: 380, message: "" },
     { date: "2026-12-18", slot: "full", hall: "basement", status: "enquiry", eventType: "engagement", guests: 250, message: "Please share the rate and availability. (sample)" },
-    { date: "2026-12-18", slot: "full", hall: null, status: "enquiry", eventType: "rooms", guests: 12, message: "Six rooms for two nights for the wedding guests. (sample)" },
+    { date: "2026-12-18", slot: "full", hall: null, status: "enquiry", eventType: "rooms", guests: 12, rooms: 6, nights: 2, message: "Six rooms for two nights for the wedding guests. (sample)" },
   ];
   more.forEach((b, i) => {
     const first = FIRST_NAMES[(i * 5 + 2) % FIRST_NAMES.length];

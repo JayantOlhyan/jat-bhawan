@@ -35,6 +35,8 @@ export function HallCalendar({
   selected,
   onSelect,
   legend = true,
+  day,
+  note,
 }: {
   year: number;
   month: number;
@@ -45,8 +47,12 @@ export function HallCalendar({
   onFocusDay: (key: string) => void;
   selected: string | null;
   onSelect: (key: string) => void;
-  /** The booked / free key. Off for the guest rooms, whose bookings the calendar does not track. */
+  /** The booked / free key. */
   legend?: boolean;
+  /** Guest rooms: a day's status and its words ("3 rooms free") from the room counts, in place of `entries`. */
+  day?: (key: string) => { status: DayStatus; text: string };
+  /** The line under the key; the two halls' by default. */
+  note?: string;
 }) {
   const t = useTranslations("Calendar");
   const locale = useLocale() as AppLocale;
@@ -139,14 +145,15 @@ export function HallCalendar({
                 if (!key) return <td key={j} />;
                 const list = byDay.get(key) ?? [];
                 const past = key < today;
-                const status = dayStatus(list);
+                const custom = day?.(key);
+                const status = custom?.status ?? dayStatus(list);
                 const style = past ? "past" : status;
                 const isSel = selected === key;
                 const dayNum = Number(key.slice(8));
                 const full = new Intl.DateTimeFormat(intlLocale(locale), { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" }).format(
                   new Date(`${key}T00:00:00Z`),
                 );
-                const name = [full, past ? label("past") : label(status), list.length && !past ? slotLabel(list) : "", isSel ? t("selected") : ""]
+                const name = [full, past ? label("past") : label(status), past ? "" : custom ? custom.text : list.length ? slotLabel(list) : "", isSel ? t("selected") : ""]
                   .filter(Boolean)
                   .join(" — ");
                 return (
@@ -183,7 +190,7 @@ export function HallCalendar({
         <div className="mt-(--space-md) border-t border-line pt-(--space-sm)">
           <p className="font-semibold">{t("legend")}</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
-            {(["available", "booked", "partial", "tentative"] as const).map((s) => (
+            {(day ? (["available", "booked", "partial"] as const) : (["available", "booked", "partial", "tentative"] as const)).map((s) => (
               <li key={s} className="flex items-center gap-2">
                 <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
                   {STATUS_MARK[s]}
@@ -192,7 +199,7 @@ export function HallCalendar({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[0.95rem] text-ink-soft">{t("hallsNote")}</p>
+          <p className="mt-2 text-[0.95rem] text-ink-soft">{note ?? t("hallsNote")}</p>
         </div>
       )}
     </div>

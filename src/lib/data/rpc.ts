@@ -3,6 +3,7 @@ import { z } from "zod";
 import { istDateKey } from "../fy";
 import { eventKey, isEventType, ROOMS_EVENT } from "../events";
 import { bookingDateSchema, bookingSlotSchema, hallSchema, MOBILE_RE, normaliseMobile } from "../schemas";
+import { MAX_NIGHTS } from "../rooms";
 import type { Repos } from "./repos";
 
 /**
@@ -56,6 +57,7 @@ export const RPC_METHODS = {
   "committee.remove": "admin",
 
   "bookings.publicCalendar": "public",
+  "bookings.publicRooms": "public",
   "bookings.createEnquiry": "public",
   "bookings.list": "admin",
   "bookings.createAdmin": "admin",
@@ -64,6 +66,12 @@ export const RPC_METHODS = {
   "bookings.remove": "admin",
   "bookings.newEnquiryCount": "admin",
   "bookings.messages": "admin",
+  "bookings.getRates": "admin",
+  "bookings.setRates": "admin",
+  "bookings.askAdvance": "admin",
+  "bookings.verifyPayment": "admin",
+  "bookings.rejectPayment": "admin",
+  "bookings.pendingPaymentCount": "admin",
 
   "trust.get": "public",
   "trust.update": "admin",
@@ -116,7 +124,10 @@ const enquiryInput = z.object({
   eventType: z.string().transform(eventKey).refine(isEventType, "event type"),
   guests: z.number().int().min(1).max(2000),
   message: z.string().trim().max(500),
-}).transform((v) => (v.eventType === ROOMS_EVENT ? { ...v, hall: null } : v));
+  // Guest rooms; null or left out (a page opened before they were recorded) and the office fills them in.
+  rooms: z.number().int().min(1).max(24).nullish().transform((n) => n ?? null),
+  nights: z.number().int().min(1).max(MAX_NIGHTS).nullish().transform((n) => n ?? null),
+}).transform((v) => (v.eventType === ROOMS_EVENT ? { ...v, hall: null } : { ...v, rooms: null, nights: null }));
 
 /** Filters a visitor can put in the donor-wall URL: free text, but bounded. */
 const donorFilters = {
@@ -130,6 +141,10 @@ export const MAX_PUBLIC_PAGE_SIZE = 100;
 export const MAX_CALENDAR_DAYS = 93;
 const daysBetween = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
 
+const calendarRange = z
+  .tuple([bookingDateSchema, bookingDateSchema])
+  .refine(([from, to]) => daysBetween(from, to) >= 0 && daysBetween(from, to) <= MAX_CALENDAR_DAYS, `from must be on or before to, at most ${MAX_CALENDAR_DAYS} days apart`);
+
 const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
   "donations.listPublic": z.tuple([
     z.object({
@@ -140,9 +155,8 @@ const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
     }),
   ]),
   "donations.publicTierCounts": z.tuple([z.object(donorFilters).optional()]),
-  "bookings.publicCalendar": z
-    .tuple([bookingDateSchema, bookingDateSchema])
-    .refine(([from, to]) => daysBetween(from, to) >= 0 && daysBetween(from, to) <= MAX_CALENDAR_DAYS, `from must be on or before to, at most ${MAX_CALENDAR_DAYS} days apart`),
+  "bookings.publicCalendar": calendarRange,
+  "bookings.publicRooms": calendarRange,
   "bookings.createEnquiry": z.tuple([enquiryInput]),
   "donations.getReceipt": z.tuple([z.string().uuid()]),
   "donations.latestPublic": z.tuple([z.number().int().min(1).max(100)]),

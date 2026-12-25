@@ -59,5 +59,6 @@ When a sample is replaced, delete the `.sample.webp` file too (the real photo wi
 
 ## Other decisions needed
 - Payment gateway account (KYC in the trust's name) and settlement bank account, for the real online payments.
-- UPI ID + QR for the manual UPI fallback (`Donate.qrHere` placeholder).
+- The trust's UPI ID (Admin → Settings). Until it is set, donations and booking advances can't be paid online; the booking page asks the customer to call the office instead.
+- Hall and room rates and the usual advance % (Admin → Settings → Hall and room rates). Optional and office-only: without them the office types the rent and advance for each booking.
 - Domain name.

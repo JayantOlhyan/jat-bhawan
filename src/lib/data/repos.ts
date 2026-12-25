@@ -1,7 +1,11 @@
 import type { FormGuard } from "../abuse/form-guard";
 import type { InvitationInput } from "../invitations";
+import type { RoomAvailability } from "../rooms";
 import type {
   Booking,
+  BookingPayment,
+  BookingPayView,
+  BookingRates,
   BookingSlot,
   BookingStatus,
   CommitteePost,
@@ -168,6 +172,9 @@ export interface NewEnquiryInput {
   eventType: string;
   guests: number;
   message: string;
+  /** Guest rooms only (dropped for a hall). */
+  rooms?: number | null;
+  nights?: number | null;
 }
 
 /** Public calendar entry for a hall booking (never guest rooms): no names or contact details. */
@@ -182,6 +189,8 @@ export interface PublicBookingDay {
 export interface BookingsRepo {
   /** confirmed + tentative hall slots between two dates (inclusive), no personal data; guest rooms left out. */
   publicCalendar(from: string, to: string): Promise<PublicBookingDay[]>;
+  /** Guest rooms booked per night between two dates (inclusive), confirmed bookings only; no personal data. */
+  publicRooms(from: string, to: string): Promise<RoomAvailability>;
   /** `guard` is the public form's bot check (checked and dropped by /api/rpc). */
   createEnquiry(input: NewEnquiryInput, guard?: FormGuard): Promise<Booking>;
   list(): Promise<Booking[]>;
@@ -190,7 +199,8 @@ export interface BookingsRepo {
   /**
    * Throws BookingConflictError when confirming a hall that is already confirmed
    * for the date + slot, and InputError(HALL_REQUIRED) when confirming a hall
-   * booking that has no hall. Guest-room bookings never clash.
+   * booking that has no hall. Guest rooms: InputError(ROOMS_REQUIRED) without a
+   * number of rooms and nights, InputError(ROOMS_FULL) when a night has too few free.
    */
   setStatus(id: string, status: BookingStatus): Promise<Booking>;
   /** Office fields: note, agreed amount, advance received; also date/slot/hall changes. */
@@ -198,6 +208,21 @@ export interface BookingsRepo {
   remove(id: string): Promise<void>;
   newEnquiryCount(): Promise<number>;
   messages(id: string): Promise<OutgoingMessage[]>;
+
+  // Advance payment (migration 0021): the office asks, the customer pays by UPI
+  // on a private page and enters the UTR, the office checks the bank statement.
+  getRates(): Promise<BookingRates>;
+  setRates(rates: BookingRates): Promise<BookingRates>;
+  /** Saves the agreed rent and the advance wanted, makes the private link, and holds an enquiry as tentative. */
+  askAdvance(id: string, amountPaise: number, duePaise: number): Promise<Booking>;
+  /** Adds the payment to the booking's advance. Idempotent. */
+  verifyPayment(id: string, actor: string): Promise<BookingPayment>;
+  rejectPayment(id: string, actor: string, reason: string): Promise<BookingPayment>;
+  pendingPaymentCount(): Promise<number>;
+  /** Server only (not in rpc.ts): the page behind the private link, or null. */
+  payView(token: string): Promise<BookingPayView | null>;
+  /** Server only: /api/booking/pay. The amount is what is still due. */
+  submitPayment(token: string, utr: string): Promise<BookingPayment>;
 }
 
 export interface AdminBookingInput extends NewEnquiryInput {
@@ -212,6 +237,8 @@ export interface BookingDetailsPatch {
   slot?: BookingSlot;
   /** A guest-room booking has no hall: setting one is refused (InputError). */
   hall?: Hall | null;
+  rooms?: number | null;
+  nights?: number | null;
   adminNote?: string;
   amountPaise?: number | null;
   advancePaise?: number | null;
@@ -222,6 +249,14 @@ export interface BookingDetailsPatch {
 export const DUPLICATE_UTR = "DUPLICATE_UTR";
 /** InputError message for confirming a hall booking that has no hall yet (migration 0018). */
 export const HALL_REQUIRED = "HALL_REQUIRED";
+
+/** InputError messages raised by migration 0021. */
+export const ROOMS_REQUIRED = "ROOMS_REQUIRED";
+export const ROOMS_FULL = "ROOMS_FULL";
+export const BOOKING_CODES = [
+  HALL_REQUIRED, DUPLICATE_UTR, ROOMS_REQUIRED, ROOMS_FULL,
+  "BOOKING_CLOSED", "ADVANCE_AMOUNT", "ADVANCE_ALREADY_PAID", "PAYMENT_PENDING", "PAYMENT_DECIDED", "REASON_REQUIRED",
+] as const;
 
 export class InputError extends Error {
   constructor(message: string) {

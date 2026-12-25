@@ -130,7 +130,7 @@ async function adminLogin(page: Page) {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
   await page.getByLabel("Password").fill(ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
 }
 
@@ -148,7 +148,7 @@ test("admin offline donation appears on the public wall", async ({ page }) => {
   await form.getByLabel(/^Village/).fill("Dhansa");
   await form.getByLabel(/^Mobile/).fill("9812345678");
   await form.getByRole("button", { name: "Save donation" }).click();
-  await expect(page.getByRole("status")).toContainText(/Receipt JBN\//);
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toContainText(/Receipt JBN\//);
 
   await page.goto(`/en/donors?q=${encodeURIComponent(name)}`);
   await expect(page.getByTestId("donor-wall")).toContainText(name);

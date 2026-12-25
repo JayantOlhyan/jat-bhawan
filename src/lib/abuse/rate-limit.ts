@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { serviceClient } from "../supabase/server";
 
 /** Public writes the limiter counts. "login" counts failed admin sign-ins. */
-export type LimitedAction = "enquiry" | "donate" | "membership" | "login" | "verify";
+export type LimitedAction = "enquiry" | "donate" | "membership" | "booking_pay" | "login" | "verify";
 
 export interface Rule {
   key: string;
