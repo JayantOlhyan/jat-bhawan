@@ -48,7 +48,7 @@ function check<T>(res: { data: T | null; error: PostgrestError | null }): T {
     if (res.error.message.includes("BOOKING_CONFLICT")) throw new BookingConflictError();
     // Raised by bookings_no_clash (migration 0018): a hall booking is confirmed only once it has a hall.
     if (res.error.message.includes("HALL_REQUIRED")) throw new InputError(HALL_REQUIRED);
-    // Raised by the donations_utr_guard trigger (migration 0008).
+    // Raised by donations_utr_guard and applications_utr_guard (migrations 0009, 0019).
     if (res.error.message.includes("DUPLICATE_UTR")) throw new InputError(DUPLICATE_UTR);
     // Raised by verify_donation() for a donation in the wrong state, and by check constraints.
     if (/^Cannot verify|not found$/.test(res.error.message) || res.error.code === "23514") throw new InputError(res.error.message);
