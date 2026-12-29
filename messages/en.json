@@ -324,10 +324,9 @@
     "summaryTitle": "Your donation",
     "reassure": "Payment is secure. Your mobile number and email are never shown publicly.",
     "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
-    "closedTitle": "Online donation opens shortly",
-    "closedBody": "We are not taking donations online just yet. To donate, please call or visit the Bhawan office.",
+    "closedTitle": "Online donation is under maintenance",
+    "closedBody": "We cannot take donations online right now. To donate, please call or visit the Bhawan office.",
     "closedContact": "Contact the office",
-    "closedButton": "Online donation opens shortly",
     "upiHint": "If your UPI app refuses, scan the QR code instead."
   },
   "Payment": {
@@ -653,7 +652,7 @@
     "awaitNote": "The office will now confirm your booking and call you.",
     "closed": "This booking is no longer open, so please do not pay. Call the office if you have a question.",
     "taken": "This date is no longer free, so please do not pay. If you have already paid, call the office.",
-    "noUpi": "Online payment is not open yet. Please call the office to pay the advance.",
+    "noUpi": "Online payment is under maintenance. Please call the office to pay the advance.",
     "call": "Call the office: {phone}",
     "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
     "error": "Could not send the UTR. Do not pay again. Please try once more or call the office."
@@ -962,6 +961,7 @@
     "none": "Membership plans will be published soon.",
     "payTitle": "Pay the fee by UPI",
     "payHelp": "Scan the QR with any UPI app and pay {amount}, then enter the 12-digit UTR / reference number below.",
+    "payDown": "Online payment is under maintenance.",
     "payOffice": "Pay the fee of {amount} at the Bhawan office. Your application is approved after the fee is received.",
     "free": "No fee",
     "utr": "UTR / reference number",
