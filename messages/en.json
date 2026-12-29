@@ -525,7 +525,6 @@
     "guests": "Guests",
     "submit": "Send room enquiry",
     "thanks": "Thank you. The office will call you about {rooms, plural, one {# room} other {# rooms}} from {date}.",
-    "waText": "Namaste, I sent an enquiry for {rooms, plural, one {# room} other {# rooms}} from {date} for {nights, plural, one {# night} other {# nights}}.",
     "goodTitle": "Good to know",
     "good": [
       "A room is held only after the office confirms the booking.",
@@ -595,11 +594,19 @@
       "rooms": "Guest rooms",
       "other": "Other"
     },
-    "thanksTitle": "Enquiry sent",
+    "thanksTitle": "Enquiry saved",
     "thanksBody": "Thank you. The office will contact you about {date} ({slot}).",
     "thanksRooms": "Thank you. The office will contact you about rooms for {date}.",
-    "waText": "Namaste, I sent a hall booking enquiry for {date} ({slot}).",
-    "waTextRooms": "Namaste, I sent an enquiry about guest rooms for {date}.",
+    "waHint": "WhatsApp will open with your details filled in. Press Send there.",
+    "waNext": "Now press Send in WhatsApp so your enquiry reaches the Treasurer. Did WhatsApp not open? Use the button below.",
+    "waSend": "Send on WhatsApp",
+    "wa": {
+      "hallTitle": "Jat Bhawan: hall booking enquiry",
+      "roomsTitle": "Jat Bhawan: guest room enquiry",
+      "name": "Name",
+      "checkOut": "Check-out date",
+      "message": "Message"
+    },
     "another": "Send another enquiry",
     "unavailable": "This date and slot is already booked in both halls. Please choose another date or slot.",
     "hallUnavailable": "The {hall} is already booked for this date and slot. Please choose the other hall or another date.",

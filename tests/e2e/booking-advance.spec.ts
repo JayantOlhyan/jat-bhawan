@@ -36,6 +36,7 @@ test.describe("room booking and advance", () => {
     await page.getByLabel(/^Rooms/).fill("20");
     await page.getByLabel(/^Your name/).fill("Advance Tester");
     await page.getByLabel(/^Mobile number/).fill("9811111112");
+    await page.context().route("https://wa.me/**", (route) => route.fulfill({ status: 204 })); // stay on the page
     await page.getByRole("button", { name: "Send room enquiry" }).click();
     await expect(page.getByTestId("room-enquiry-done")).toBeVisible();
 
