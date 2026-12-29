@@ -7,13 +7,14 @@ import { useForm, useWatch } from "react-hook-form";
 import { CalendarSkeleton } from "@/components/hall/CalendarSkeleton";
 import { HallCalendar } from "@/components/hall/HallCalendar";
 import { Field } from "@/components/ui/Field";
-import { SuccessCheck } from "@/components/ui/SuccessCheck";
+import { EnquirySent } from "@/components/ui/EnquirySent";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import { addDays, todayKeyIST } from "@/lib/calendar";
 import { useLiveQuery } from "@/lib/data/hooks";
 import { getRepos } from "@/lib/data";
 import { RpcError } from "@/lib/data/http/repos";
+import { enquiryMessage } from "@/lib/enquiry-message";
 import { ROOMS_EVENT } from "@/lib/events";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { freeForStay, freeOn, MAX_NIGHTS, roomDayStatus, type RoomAvailability } from "@/lib/rooms";
@@ -83,7 +84,7 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
   const stayKnown = !!rooms && !!date && nights >= 1 && nights <= MAX_NIGHTS && date >= from && addDays(date, nights - 1) <= to;
   const free = stayKnown ? freeForStay(rooms, date, nights) : null;
   const tooFew = free !== null && wanted > free;
-  const [done, setDone] = useState<{ date: string; rooms: number; nights: number } | null>(null);
+  const [done, setDone] = useState<{ date: string; rooms: number; whatsappUrl: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const bot = useFormGuard();
   const err = (k?: string) => (k ? tv(k as Parameters<typeof tv>[0]) : undefined);
@@ -108,8 +109,24 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
       setFailed(e instanceof RpcError && e.status === 429 ? tc("rateLimited") : te("error"));
       return;
     }
-    setDone({ date: v.date, rooms: v.rooms, nights: v.nights });
+    const day = (k: string) => formatDay(locale, k, { weekday: "long" });
+    const whatsappUrl = whatsappLink(
+      enquiryMessage(te("wa.roomsTitle"), [
+        [te("wa.name"), v.name],
+        [te("mobile"), v.mobile],
+        [t("checkIn"), day(v.date)],
+        [te("wa.checkOut"), day(addDays(v.date, v.nights))],
+        [t("nights"), v.nights],
+        [t("rooms"), v.rooms],
+        [t("guests"), v.guests],
+        [te("wa.message"), v.message],
+      ]),
+      officePhone,
+    );
+    setDone({ date: v.date, rooms: v.rooms, whatsappUrl });
     track("room_enquiry", { rooms: v.rooms, nights: v.nights });
+    // Same tab on purpose: after the save above, browsers block a new window. Phones open the app over this page.
+    window.location.assign(whatsappUrl);
   };
 
   const num = (n: "nights" | "rooms" | "guests", max: number) => (
@@ -148,26 +165,12 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
 
       <div id="room-enquiry" className="border-t border-line pt-(--space-lg)">
         {done ? (
-          <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="room-enquiry-done">
-            <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
-              <SuccessCheck />
-              <span className="min-w-0">{te("thanksTitle")}</span>
-            </h3>
-            <p className="mt-3 text-lg">{t("thanks", { rooms: done.rooms, date: formatDay(locale, done.date) })}</p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a
-                className="btn btn-primary"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={whatsappLink(t("waText", { rooms: done.rooms, nights: done.nights, date: formatDay(locale, done.date) }), officePhone)}
-              >
-                {tc("whatsapp")}
-              </a>
-              <button type="button" className="btn btn-quiet" onClick={() => { reset(); setDone(null); }}>
-                {te("another")}
-              </button>
-            </div>
-          </div>
+          <EnquirySent
+            testId="room-enquiry-done"
+            body={t("thanks", { rooms: done.rooms, date: formatDay(locale, done.date) })}
+            whatsappUrl={done.whatsappUrl}
+            onAnother={() => { reset(); setDone(null); }}
+          />
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-4" data-testid="room-enquiry-form">
             {bot.field}
@@ -196,6 +199,7 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
             <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || !today || tooFew} aria-busy={isSubmitting}>
               {t("submit")}
             </button>
+            <p className="text-center text-ink-soft">{te("waHint")}</p>
           </form>
         )}
       </div>

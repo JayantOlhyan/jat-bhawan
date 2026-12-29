@@ -164,6 +164,7 @@ test("two halls: confirming both blocks the date on /hall; a clashing confirm in
   await page.getByTestId("enquiry-hall").selectOption("ground");
   await page.getByLabel(/^Your name/).fill("Clash Tester");
   await page.getByLabel(/^Mobile number/).fill("9811111111");
+  await page.context().route("https://wa.me/**", (route) => route.fulfill({ status: 204 })); // stay on the page
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect(page.getByTestId("enquiry-done")).toBeVisible();
 
