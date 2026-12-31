@@ -6,8 +6,12 @@ import { Link } from "@/i18n/navigation";
 import type { HoldResult } from "@/lib/data/repos";
 import { formatDate, whatsappLink, type AppLocale } from "@/lib/format";
 
-/** After a hold: what is held, until when, and the private page to come back to. */
-export function HoldDone({ hold, what, officePhone, onAnother }: { hold: HoldResult; what: string; officePhone: string; onAnother: () => void }) {
+/**
+ * After a hold: what is held, until when, and the private page to come back to.
+ * WhatsApp does not open by itself here, as it does after a plain enquiry: the
+ * visitor would leave before keeping that link. Its button sends `details`, the whole form.
+ */
+export function HoldDone({ hold, what, details, officePhone, onAnother }: { hold: HoldResult; what: string; details: string; officePhone: string; onAnother: () => void }) {
   const t = useTranslations("Slots");
   const te = useTranslations("Enquiry");
   const tc = useTranslations("Common");
@@ -23,7 +27,7 @@ export function HoldDone({ hold, what, officePhone, onAnother }: { hold: HoldRes
       <p className="mt-2">{t("doneNext")}</p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link className="btn btn-primary" href={`/booking/${hold.token}`}>{t("openPage")}</Link>
-        <a className="btn btn-outline" target="_blank" rel="noopener noreferrer" href={whatsappLink(t("waText", { what, until }), officePhone)}>{tc("whatsapp")}</a>
+        <a className="btn btn-outline" target="_blank" rel="noopener noreferrer" href={whatsappLink(`${t("waText", { what, until })}\n\n${details}`, officePhone)}>{tc("whatsapp")}</a>
         <button type="button" className="btn btn-quiet" onClick={onAnother}>{te("another")}</button>
       </div>
     </div>

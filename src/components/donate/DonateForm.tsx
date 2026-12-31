@@ -44,7 +44,7 @@ export function DonateForm({
 
   // Trust setting (Admin → Settings): manual UPI (QR + UTR) instead of the online gateway.
   const upiManual = initialUpiManual;
-  // Manual UPI on but no UPI ID yet: nothing to pay to, so the form can't be sent.
+  // Manual UPI on but no UPI ID yet: nothing to pay to, so the under-maintenance notice replaces the form.
   const closed = upiMissing({ upiManual, upiId: trust.upiId });
 
   const bot = useFormGuard();
@@ -122,7 +122,6 @@ export function DonateForm({
   const toSuccess = (id: string) => router.push({ pathname: "/donate/success", query: { id } });
 
   const onSubmit = async (v: DonationFormValues) => {
-    if (closed) return;
     setError(null);
     setFailed(false);
     try {
@@ -194,7 +193,6 @@ export function DonateForm({
 
   // "₹2,100 दान करें": the amount part counts to each new value.
   const submitLabel = (() => {
-    if (closed) return t("closedButton");
     if (upiManual) return t("submitUpi");
     if (!amountOk) return t("submitNoAmount");
     const [before, after] = t("submit", { amount: "\u0001" }).split("\u0001");
@@ -214,18 +212,21 @@ export function DonateForm({
     </>
   );
 
+  if (closed) {
+    return (
+      <div role="status" className="mx-auto max-w-[640px] rounded-(--radius-card) border border-brass bg-sand p-(--space-lg) text-center" data-testid="donate-closed">
+        <h2 className="mx-auto text-[1.45rem] leading-snug text-maroon">{t("closedTitle")}</h2>
+        <p className="mt-(--space-sm)">{t("closedBody")}</p>
+        <Link href="/contact" className="btn btn-primary mt-(--space-md)">{t("closedContact")}</Link>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="mx-auto grid max-w-[640px] gap-(--space-xl) lg:max-w-none lg:grid-cols-[minmax(0,640px)_minmax(0,300px)] lg:justify-center lg:gap-(--space-2xl)">
         <form ref={formRef} onSubmit={handleSubmit(onSubmit, focusFirstError)} noValidate className="relative min-w-0 space-y-(--space-xl) max-md:pb-24" data-testid="donate-form">
           {bot.field}
-          {closed && (
-            <div role="status" className="rounded-(--radius-card) border border-brass bg-sand p-4 md:p-6" data-testid="donate-closed">
-              <p className="font-heading text-xl text-maroon">{t("closedTitle")}</p>
-              <p className="mt-2">{t("closedBody")}</p>
-              <Link href="/contact" className="btn btn-outline mt-4">{t("closedContact")}</Link>
-            </div>
-          )}
           {failed && (
             <div role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-4 font-medium text-error" data-testid="pay-failed-msg">
               {t("retryFailed")}
@@ -339,7 +340,7 @@ export function DonateForm({
             </div>
           </section>
 
-          {upiManual && !closed && (
+          {upiManual && (
             <fieldset className="card space-y-4 p-4 md:p-6" data-testid="upi-manual">
               <legend className="float-left mb-2 w-full font-heading text-xl text-maroon">{t("upiTitle")}</legend>
               <p className="clear-both text-ink-soft">{t("upiHelp")}</p>
@@ -393,7 +394,7 @@ export function DonateForm({
             <button
               type="submit"
               className="btn btn-primary relative min-h-14 w-full gap-(--space-sm) text-lg md:w-auto md:px-(--space-2xl)"
-              disabled={isSubmitting || busy || overMax || closed}
+              disabled={isSubmitting || busy || overMax}
               aria-busy={isSubmitting || busy}
               data-testid="donate-submit"
             >

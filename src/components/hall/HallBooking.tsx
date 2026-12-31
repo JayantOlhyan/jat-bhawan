@@ -6,7 +6,7 @@ import { EVENT_TYPES, ROOMS_EVENT } from "@/lib/events";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Field } from "@/components/ui/Field";
-import { SuccessCheck } from "@/components/ui/SuccessCheck";
+import { EnquirySent } from "@/components/ui/EnquirySent";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
 import { freeHalls, slotState, slotTaken, todayKeyIST } from "@/lib/calendar";
@@ -18,6 +18,7 @@ import type { BookingSlot, Hall } from "@/lib/data/types";
 import { HALLS, isHall } from "@/lib/halls";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
+import { enquiryMessage } from "@/lib/enquiry-message";
 import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
 import { CalendarSkeleton } from "./CalendarSkeleton";
 import { HoldDone } from "@/components/booking/HoldDone";
@@ -124,8 +125,8 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
     setFocused(date);
   }, [date, dateLoaded, today]);
   const hallName = (h: Hall) => tc(`halls.${h}`);
-  const [done, setDone] = useState<{ date: string; slot: BookingSlot; rooms: boolean } | null>(null);
-  const [held, setHeld] = useState<{ hold: HoldResult; what: string } | null>(null);
+  const [held, setHeld] = useState<{ hold: HoldResult; what: string; details: string } | null>(null);
+  const [done, setDone] = useState<{ date: string; slot: BookingSlot; rooms: boolean; whatsappUrl: string } | null>(null);
 
   // "Enquire about rooms" / "Enquire about the rent" buttons elsewhere on the page (EnquireLink).
   useEffect(() => {
@@ -146,6 +147,17 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
     if (unavailable) return;
     if (needsPick) return setFailed(ts("pickFirst"));
     setFailed(null);
+    // The whole form as a WhatsApp message to the Treasurer.
+    const details = enquiryMessage(forRooms ? t("wa.roomsTitle") : t("wa.hallTitle"), [
+      [t("wa.name"), v.name],
+      [t("mobile"), v.mobile],
+      [t("eventType"), t(`events.${v.eventType as (typeof EVENT_TYPES)[number]}`)],
+      [t("date"), formatDay(locale, v.date, { weekday: "long" })],
+      [t("slot"), forRooms ? "" : tc(`slots.${v.slot}`)],
+      [t("hall"), forRooms ? "" : v.hall ? hallName(v.hall) : t("hallEither")],
+      [t("guests"), v.guests],
+      [t("wa.message"), v.message],
+    ]);
     try {
       await bot.ready();
       const input = {
@@ -162,7 +174,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
         const hold = await getRepos().bookings.hold(input, bot.guard());
         // null: taken for a bot. Say what a plain enquiry says.
         if (hold) {
-          setHeld({ hold, what: `${formatDay(locale, v.date)}, ${tc(`halls.${v.hall}`)}, ${tc(`slots.${v.slot}`)}` });
+          setHeld({ hold, details, what: `${formatDay(locale, v.date)}, ${tc(`halls.${v.hall}`)}, ${tc(`slots.${v.slot}`)}` });
           track("hall_hold", { event_type: v.eventType, slot: v.slot, hall: v.hall });
           return;
         }
@@ -180,8 +192,11 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
       setFailed(e instanceof RpcError && e.status === 429 ? tCommon("rateLimited") : t("error"));
       return;
     }
-    setDone({ date: v.date, slot: v.slot, rooms: v.eventType === ROOMS_EVENT });
+    const whatsappUrl = whatsappLink(details, officePhone);
+    setDone({ date: v.date, slot: v.slot, rooms: v.eventType === ROOMS_EVENT, whatsappUrl });
     track("hall_enquiry", { event_type: v.eventType, slot: v.slot, hall: forRooms ? "" : v.hall ?? "either" });
+    // Same tab on purpose: after the save above, browsers block a new window. Phones open the app over this page.
+    window.location.assign(whatsappUrl);
   };
 
   return (
@@ -214,6 +229,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
           <HoldDone
             hold={held.hold}
             what={held.what}
+            details={held.details}
             officePhone={officePhone}
             onAnother={() => {
               reset();
@@ -221,42 +237,17 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
             }}
           />
         ) : done ? (
-          <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="enquiry-done">
-            <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
-              <SuccessCheck />
-              <span className="min-w-0">{t("thanksTitle")}</span>
-            </h3>
-            <p className="mt-3 text-lg">
-              {done.rooms
-                ? t("thanksRooms", { date: formatDay(locale, done.date) })
-                : t("thanksBody", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) })}
-            </p>
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a
-                className="btn btn-primary"
-                target="_blank"
-                rel="noopener noreferrer"
-                href={whatsappLink(
-                  done.rooms
-                    ? t("waTextRooms", { date: formatDay(locale, done.date) })
-                    : t("waText", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) }),
-                  officePhone,
-                )}
-              >
-                {tCommon("whatsapp")}
-              </a>
-              <button
-                type="button"
-                className="btn btn-quiet"
-                onClick={() => {
-                  reset();
-                  setDone(null);
-                }}
-              >
-                {t("another")}
-              </button>
-            </div>
-          </div>
+          <EnquirySent
+            testId="enquiry-done"
+            body={done.rooms
+              ? t("thanksRooms", { date: formatDay(locale, done.date) })
+              : t("thanksBody", { date: formatDay(locale, done.date), slot: tc(`slots.${done.slot}`) })}
+            whatsappUrl={done.whatsappUrl}
+            onAnother={() => {
+              reset();
+              setDone(null);
+            }}
+          />
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-4" data-testid="enquiry-form">
             {bot.field}
@@ -335,7 +326,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
             <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || unavailable || !today} aria-busy={isSubmitting}>
               {board && !waiting ? ts("hold", { hours: loaded.holdHours }) : waiting ? ts("wait") : t("submit")}
             </button>
-            {board && !waiting && <p className="text-center text-sm text-ink-soft">{ts("holdNote")}</p>}
+            <p className="text-center text-sm text-ink-soft">{board && !waiting ? ts("holdNote") : t("waHint")}</p>
           </form>
         )}
       </div>

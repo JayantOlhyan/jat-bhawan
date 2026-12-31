@@ -6,6 +6,8 @@ test.describe.configure({ mode: "serial" });
 const DATE = "2027-07-14";
 
 async function choose(page: Page, slot: string, name: string, mobile: string) {
+  // A plain enquiry opens WhatsApp in the same tab: stay on the page, and never reach the real one.
+  await page.context().route("https://wa.me/**", (route) => route.fulfill({ status: 204 }));
   await page.goto("/en/hall");
   await page.getByLabel(/^Date/).fill(DATE);
   await page.locator(`[data-slot="${slot}"]`).click();

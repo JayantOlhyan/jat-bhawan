@@ -22,9 +22,10 @@ type Fields = {
  * Public membership application. Sends multipart to /api/membership/apply
  * (fields + optional photo). With UPI QR mode on and a paid plan, the fee is
  * paid by QR and the UTR is required; otherwise the fee is paid at the office.
- * `upiId` is set only when UPI QR mode is on.
+ * `upiId` is set only when UPI QR mode is on. `payDown`: UPI QR mode is on but the
+ * trust has no UPI ID yet, so online payment is shown as under maintenance.
  */
-export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[]; upiId?: string; payee: string }) {
+export function MembershipForm({ plans, upiId, payDown = false, payee }: { plans: MembershipPlan[]; upiId?: string; payDown?: boolean; payee: string }) {
   const t = useTranslations("Membership");
   const tv = useTranslations("Validation");
   const tCommon = useTranslations("Common");
@@ -170,7 +171,10 @@ export function MembershipForm({ plans, upiId, payee }: { plans: MembershipPlan[
             </div>
           </fieldset>
         ) : (
-          <p className="rounded-(--radius-card) border border-line bg-sand p-3">{t("payOffice", { amount })}</p>
+          <div className="rounded-(--radius-card) border border-line bg-sand p-3" data-testid="membership-pay-office">
+            {payDown && <p className="mb-1 font-semibold text-maroon">{t("payDown")}</p>}
+            <p>{t("payOffice", { amount })}</p>
+          </div>
         )
       )}
 

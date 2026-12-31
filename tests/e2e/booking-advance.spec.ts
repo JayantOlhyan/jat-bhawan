@@ -38,6 +38,9 @@ test.describe("room booking and advance", () => {
     await page.getByLabel(/^Mobile number/).fill("9811111112");
     await page.getByRole("button", { name: "Hold these rooms for 24 hours" }).click();
     await expect(page.getByTestId("hold-done")).toBeVisible();
+    // Its WhatsApp button carries the whole form.
+    const wa = decodeURIComponent((await page.getByTestId("hold-done").getByRole("link", { name: /WhatsApp/ }).getAttribute("href"))!);
+    expect(wa).toContain("Name: Advance Tester");
 
     // 2. The office asks for an advance.
     await page.goto("/admin/login");
