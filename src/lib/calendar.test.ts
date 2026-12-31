@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
-import { dayStatus, freeHalls, slotTaken } from "./calendar";
+import { dayStatus, freeHalls, slotState, slotTaken } from "./calendar";
 import type { PublicBookingDay } from "./data/repos";
 import { HALL_LABEL_EN, HALLS } from "./halls";
 
@@ -20,11 +20,26 @@ describe("two halls on the calendar", () => {
     expect(dayStatus([conf("morning", "ground"), conf("morning", "basement")])).toBe("partial");
   });
 
-  it("tentative shows only while nothing is confirmed, and never fills a hall", () => {
+  it("a hold takes its slot; the day says on hold when only holds are in the way", () => {
     expect(dayStatus([tent("full", "ground")])).toBe("tentative");
     expect(dayStatus([tent("full", null)])).toBe("tentative");
-    expect(dayStatus([tent("full", "basement"), conf("full", "ground")])).toBe("partial");
-    expect(slotTaken([tent("full", "ground"), tent("full", "basement")], "full")).toBe(false);
+    // Nothing is free, but the basement may come free again.
+    expect(dayStatus([tent("full", "basement"), conf("full", "ground")])).toBe("tentative");
+    // The basement evening is still free.
+    expect(dayStatus([tent("morning", "basement"), conf("full", "ground")])).toBe("partial");
+    expect(slotTaken([tent("full", "ground"), tent("full", "basement")], "full")).toBe(true);
+    expect(freeHalls([tent("evening", "ground")], "evening")).toEqual(["basement"]);
+  });
+
+  it("each hall and slot is free, on hold until every hold in its way ends, or booked", () => {
+    const hold = (slot: PublicBookingDay["slot"], holdUntil: string | null) => ({ ...tent(slot, "ground"), holdUntil });
+    const day = [hold("morning", "2027-01-02T10:00:00.000Z"), hold("evening", "2027-01-03T10:00:00.000Z"), conf("evening", "basement")];
+    expect(slotState(day, "ground", "morning")).toEqual({ state: "held", until: "2027-01-02T10:00:00.000Z" });
+    expect(slotState(day, "ground", "full")).toEqual({ state: "held", until: "2027-01-03T10:00:00.000Z" });
+    expect(slotState(day, "basement", "morning")).toEqual({ state: "free" });
+    expect(slotState(day, "basement", "full")).toEqual({ state: "booked" });
+    // A payment is being checked: no known end.
+    expect(slotState([hold("full", null), day[0]], "ground", "morning")).toEqual({ state: "held", until: null });
   });
 
   it("a slot is taken for either hall only when both are taken; for one hall when that hall is", () => {

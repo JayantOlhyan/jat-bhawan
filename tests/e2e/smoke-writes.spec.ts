@@ -162,6 +162,7 @@ test.describe("abuse protection", () => {
     }
     await page.goto("/hi/hall");
     await page.locator('[data-testid="enquiry-form"] input[name="date"]').fill("2027-03-16");
+    await page.locator('[data-slot="ground-evening"]').click();
     await page.locator('[data-testid="enquiry-form"] input[name="name"]').fill("Rate Tester");
     await page.locator('[data-testid="enquiry-form"] input[name="mobile"]').fill("9820000099");
     await page.locator('[data-testid="enquiry-form"] button[type="submit"]').click();
@@ -175,11 +176,11 @@ test("admin sign-in: after 5 wrong passwords from one IP, sign-in is paused", as
   for (let i = 0; i < 5; i++) {
     await page.goto("/admin/login");
     await page.getByLabel("Password").fill(`wrong-password-${i}`);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page.locator("main p[role=alert]")).toHaveText("Wrong password. Try again.");
   }
   await page.getByLabel("Password").fill("wrong-password-again");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.locator("main p[role=alert]")).toHaveText(/Too many wrong passwords/);
   await clearRateLimits();
 });

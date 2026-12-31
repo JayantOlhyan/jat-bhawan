@@ -9,18 +9,20 @@ import { Field } from "@/components/ui/Field";
 import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { useFormGuard } from "@/components/ui/useFormGuard";
 import { track } from "@/lib/analytics";
-import { freeHalls, slotTaken, todayKeyIST } from "@/lib/calendar";
+import { freeHalls, slotState, slotTaken, todayKeyIST } from "@/lib/calendar";
 import { getRepos } from "@/lib/data";
 import { RpcError } from "@/lib/data/http/repos";
 import { useLiveQuery } from "@/lib/data/hooks";
-import type { PublicBookingDay } from "@/lib/data/repos";
+import { BookingConflictError, HOLD_LIMIT, HOLDS_OFF, SLOT_HELD, type HallAvailability, type HoldResult } from "@/lib/data/repos";
 import type { BookingSlot, Hall } from "@/lib/data/types";
 import { HALLS, isHall } from "@/lib/halls";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
 import { enquirySchema, type EnquiryInput, type EnquiryValues } from "@/lib/schemas";
 import { ENQUIRE_EVENT, type EnquireDetail } from "./EnquireLink";
 import { CalendarSkeleton } from "./CalendarSkeleton";
+import { HoldDone } from "@/components/booking/HoldDone";
 import { HallCalendar } from "./HallCalendar";
+import { SlotBoard } from "./SlotBoard";
 
 /** Guest rooms have their own form on /rooms, so the hall form leaves them out. */
 const EVENTS = EVENT_TYPES.filter((e) => e !== ROOMS_EVENT);
@@ -32,11 +34,19 @@ function rangeFor(year: number, month: number) {
   return { from, to };
 }
 
+/**
+ * The hall booking on /hall: pick a date, then a slot from the day's board, and
+ * it is held for a day while the office calls (Slots.*, migration 0022). A slot
+ * on hold for someone else can be asked for as an enquiry, which waits its turn.
+ * If availability cannot be loaded, or the office has turned holds off, the form
+ * falls back to a plain enquiry with ordinary slot and hall lists.
+ */
 export function HallBooking({ officePhone }: { officePhone: string }) {
   const t = useTranslations("Enquiry");
   const tc = useTranslations("Calendar");
   const tv = useTranslations("Validation");
   const tCommon = useTranslations("Common");
+  const ts = useTranslations("Slots");
   const locale = useLocale() as AppLocale;
 
   // Clock-dependent state starts after mount so the static HTML never disagrees with the browser.
@@ -52,21 +62,31 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   }, []);
 
   const range = view ? rangeFor(view.year, view.month) : { from: "", to: "" };
-  const availability = useLiveQuery<{ monthStart: string; entries: PublicBookingDay[] | null } | null>(
+  // Goes up when a hold on screen runs out, to load the slots again.
+  const [turn, setTurn] = useState(0);
+  const availability = useLiveQuery<{ monthStart: string; all: HallAvailability | null } | null>(
     async (r) => {
       if (!range.from) return null;
       try {
-        return { monthStart: range.from, entries: await r.bookings.publicCalendar(range.from, range.to) };
+        return { monthStart: range.from, all: await r.bookings.publicCalendar(range.from, range.to) };
       } catch {
-        return { monthStart: range.from, entries: null };
+        return { monthStart: range.from, all: null };
       }
     },
-    [range.from, range.to],
+    [range.from, range.to, turn],
     ["bookings"],
     null,
   );
   const currentAvailability = availability?.monthStart === range.from ? availability : null;
-  const entries = availability?.entries ?? [];
+  const loaded = currentAvailability?.all ?? null;
+  const entries = availability?.all?.days ?? [];
+  const nextEnd = entries.reduce<string | null>((min, e) => (e.holdUntil && (!min || e.holdUntil < min) ? e.holdUntil : min), null);
+  useEffect(() => {
+    if (!nextEnd) return;
+    // A second late, so the database agrees; a far deadline is looked at again within the hour.
+    const id = window.setTimeout(() => setTurn((n) => n + 1), Math.min(Math.max(Date.parse(nextEnd) - Date.now() + 1000, 5000), 3_600_000));
+    return () => window.clearTimeout(id);
+  }, [nextEnd, turn]);
 
   const {
     register,
@@ -90,9 +110,22 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   const hall: Hall | null = isHall(hallValue) ? hallValue : null;
   const dayEntries = entries.filter((e) => e.date === date);
   const free = date ? freeHalls(dayEntries, slot) : [...HALLS];
-  const unavailable = !forRooms && !!date && slotTaken(dayEntries, slot, hall);
+  // The board needs the day's slots: a date typed outside the months loaded moves the calendar to it (below).
+  const board = !forRooms && !!loaded && loaded.holdHours > 0;
+  const dateLoaded = !!date && date >= range.from && date <= range.to;
+  const picked = hall ? slotState(dayEntries, hall, slot) : null;
+  const waiting = board && dateLoaded && picked?.state === "held";
+  const needsPick = board && !hall;
+  const unavailable = !forRooms && !!date && (board ? picked?.state === "booked" : slotTaken(dayEntries, slot, hall));
+  useEffect(() => {
+    if (!today || !/^20\d{2}-\d{2}-\d{2}$/.test(date) || date < today || dateLoaded) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follow a typed date to its month
+    setView({ year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) - 1 });
+    setFocused(date);
+  }, [date, dateLoaded, today]);
   const hallName = (h: Hall) => tc(`halls.${h}`);
   const [done, setDone] = useState<{ date: string; slot: BookingSlot; rooms: boolean } | null>(null);
+  const [held, setHeld] = useState<{ hold: HoldResult; what: string } | null>(null);
 
   // "Enquire about rooms" / "Enquire about the rent" buttons elsewhere on the page (EnquireLink).
   useEffect(() => {
@@ -111,10 +144,11 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
 
   const onSubmit = async (v: EnquiryValues) => {
     if (unavailable) return;
+    if (needsPick) return setFailed(ts("pickFirst"));
     setFailed(null);
     try {
       await bot.ready();
-      await getRepos().bookings.createEnquiry({
+      const input = {
         date: v.date,
         slot: v.slot,
         hall: forRooms ? null : v.hall,
@@ -123,8 +157,26 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
         eventType: v.eventType, // the key, e.g. "wedding": the admin shows its label
         guests: v.guests,
         message: v.message,
-      }, bot.guard());
+      };
+      if (board && !waiting && v.hall) {
+        const hold = await getRepos().bookings.hold(input, bot.guard());
+        // null: taken for a bot. Say what a plain enquiry says.
+        if (hold) {
+          setHeld({ hold, what: `${formatDay(locale, v.date)}, ${tc(`halls.${v.hall}`)}, ${tc(`slots.${v.slot}`)}` });
+          track("hall_hold", { event_type: v.eventType, slot: v.slot, hall: v.hall });
+          return;
+        }
+      } else {
+        await getRepos().bookings.createEnquiry(input, bot.guard());
+      }
     } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      if (e instanceof BookingConflictError || code === SLOT_HELD || code === HOLDS_OFF) {
+        // Someone was quicker (or holds were just turned off): show the board as it is now.
+        setTurn((n) => n + 1);
+        return setFailed(ts("justTaken"));
+      }
+      if (code === HOLD_LIMIT) return setFailed(ts("limit"));
       setFailed(e instanceof RpcError && e.status === 429 ? tCommon("rateLimited") : t("error"));
       return;
     }
@@ -135,7 +187,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
   return (
     <div className="grid gap-(--space-lg)">
       <div>
-        {view && today && currentAvailability?.entries ? (
+        {view && today && loaded ? (
           <HallCalendar
             year={view.year}
             month={view.month}
@@ -158,7 +210,17 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
       </div>
 
       <div id="enquiry" className="border-t border-line pt-(--space-lg)">
-        {done ? (
+        {held ? (
+          <HoldDone
+            hold={held.hold}
+            what={held.what}
+            officePhone={officePhone}
+            onAnother={() => {
+              reset();
+              setHeld(null);
+            }}
+          />
+        ) : done ? (
           <div className="reveal-in rounded-(--radius-card) border border-success bg-success-tint p-(--space-lg)" role="status" data-testid="enquiry-done">
             <h3 className="flex items-center gap-(--space-sm) font-heading text-2xl font-normal text-maroon">
               <SuccessCheck />
@@ -202,7 +264,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               <Field label={t("date")} error={err(errors.date?.message)} required>
                 {(p) => <input {...p} {...register("date")} type="date" min={today ?? undefined} className="field" />}
               </Field>
-              {!forRooms && (
+              {!forRooms && !board && (
                 <Field label={t("slot")} error={undefined} required>
                   {(p) => (
                     <select {...p} {...register("slot")} className="field">
@@ -213,7 +275,20 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
               )}
             </div>
             {/* Not for guest rooms: they are not a hall. A hall already booked for the chosen date and slot says so. */}
-            {!forRooms && (
+            {board && dateLoaded && (
+              <SlotBoard
+                entries={dayEntries}
+                picked={hall ? { hall, slot } : null}
+                legend={ts("choose", { date: formatDay(locale, date) })}
+                onPick={(p) => {
+                  setFailed(null);
+                  setValue("hall", p.hall);
+                  setValue("slot", p.slot);
+                }}
+              />
+            )}
+            {waiting && <p role="status" className="rounded-(--radius-card) border border-brass bg-sand p-3 text-ink" data-testid="slot-waiting">{ts("waitNote")}</p>}
+            {!forRooms && !board && (
               <Field label={t("hall")} error={undefined}>
                 {(p) => (
                   <select {...p} {...register("hall")} className="field" data-testid="enquiry-hall">
@@ -230,7 +305,7 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
                 {hall && free.length ? t("hallUnavailable", { hall: hallName(hall) }) : t("unavailable")}
               </p>
             )}
-            {!forRooms && !!date && !unavailable && !hall && free.length === 1 && (
+            {!forRooms && !board && !!date && !unavailable && !hall && free.length === 1 && (
               <p role="status" className="rounded-(--radius-card) border border-line bg-sand p-3 font-medium text-ink">
                 {t("onlyHallFree", { hall: hallName(free[0]) })}
               </p>
@@ -258,8 +333,9 @@ export function HallBooking({ officePhone }: { officePhone: string }) {
             </Field>
             {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error" data-testid="enquiry-failed">{failed}</p>}
             <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || unavailable || !today} aria-busy={isSubmitting}>
-              {t("submit")}
+              {board && !waiting ? ts("hold", { hours: loaded.holdHours }) : waiting ? ts("wait") : t("submit")}
             </button>
+            {board && !waiting && <p className="text-center text-sm text-ink-soft">{ts("holdNote")}</p>}
           </form>
         )}
       </div>

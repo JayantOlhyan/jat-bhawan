@@ -57,7 +57,9 @@ export function whatsappLink(text: string, phone?: string): string {
   return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
 }
 
-export const MAPS_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Jat Bhawan Najafgarh New Delhi");
+/** A map search for the Bhawan: used until Admin → Settings has the Google Maps link. */
+const MAPS_SEARCH = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Jat Bhawan Najafgarh New Delhi");
+export const mapsUrl = (trust: { mapUrl?: string }) => trust.mapUrl?.trim() || MAPS_SEARCH;
 
 /**
  * A stored payment reference in the page's language: the cash-book page, the

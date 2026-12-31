@@ -54,7 +54,7 @@ export default async function HallPage({ params }: PageProps<"/[locale]/hall">) 
         {/* Phones: the details come first and the photo follows them (order), so the page's
             largest paint is text, not a photo still loading; ≥ 768px: photo on top as before. */}
         <section aria-labelledby="details" className="flex min-w-0 flex-col md:block lg:order-1">
-          <PhotoSlot slot="hall" alt={t("photoAlt")} label={t("photo")} jaali sizes="(min-width: 1320px) 660px, (min-width: 1024px) 52vw, 100vw" className="aspect-[4/3] w-full shadow-(--shadow-raised) max-md:order-1 max-md:mt-(--space-xl)" />
+          <PhotoSlot slot="hall" photo={photos.find((p) => p.id === "hall-wide")} alt={t("photoAlt")} label={t("photo")} jaali sizes="(min-width: 1320px) 660px, (min-width: 1024px) 52vw, 100vw" className="aspect-[4/3] w-full shadow-(--shadow-raised) max-md:order-1 max-md:mt-(--space-xl)" />
           <h2 id="details" className="md:mt-(--space-xl)">{t("detailsTitle")}</h2>
           <BrassRule align="start" className="mt-(--space-sm)" />
           <dl className="ledger-rows mt-(--space-md)">

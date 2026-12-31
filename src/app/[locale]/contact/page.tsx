@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/site/PageHeader";
 import { SectionSchema } from "@/components/site/SectionSchema";
 import { officeEmail } from "@/lib/contacts";
 import { getServerRepos } from "@/lib/data/server";
-import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
+import { mapsUrl, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/contact">) {
@@ -40,7 +40,7 @@ export default async function ContactPage() {
             </div>
           ))}
         </dl>
-        <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-(--space-xl) text-lg">
+        <a href={mapsUrl(trust)} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-(--space-xl) text-lg">
           {tc("openMaps")}
         </a>
       </div>

@@ -9,7 +9,7 @@
  */
 export const SERVER_ONLY_NAMESPACES: ReadonlySet<string> = new Set([
   "Meta", "Banner", "Footer", "Receipt", "About", "Contact", "Privacy", "Terms", "Refund",
-  "NotFound", "Gallery", "Card", "Verify", "Invite", "Certificate",
+  "NotFound", "Gallery", "Card", "Verify", "Invite", "Certificate", "News",
 ]);
 
 /** The messages client components can use: all but the server-only namespaces. */

@@ -131,4 +131,3 @@ export function amountInWordsHi(paise: number): string {
 
 export const DONATION_PRESETS_RUPEES = [501, 1100, 2100, 5100, 11000, 21000, 51000, 100000] as const;
 export const DONATION_MIN_PAISE = rupeesToPaise(1);
-export const DONATION_MAX_PAISE = rupeesToPaise(10_00_000);

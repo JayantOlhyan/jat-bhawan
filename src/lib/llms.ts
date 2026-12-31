@@ -1,7 +1,7 @@
 import "server-only";
 import en from "../../messages/en.json";
 import hi from "../../messages/hi.json";
-import { CONTACT_PEOPLE, officeEmail, spacedMobile } from "./contacts";
+import { officeEmail, spacedMobile } from "./contacts";
 import { getServerRepos } from "./data/server";
 import { formatINR } from "./money";
 import { PUBLIC_PATHS, siteUrl } from "./site";
@@ -43,7 +43,8 @@ ${pages("hi")}
 export async function llmsFullTxt(): Promise<string> {
   const base = siteUrl();
   const repos = getServerRepos();
-  const [trust, tiers, funds] = await Promise.all([repos.trust.get(), repos.tiers.list(), repos.funds.list()]);
+  const [trust, tiers, funds, committee] = await Promise.all([repos.trust.get(), repos.tiers.list(), repos.funds.list(), repos.committee.listPublic()]);
+  const callers = committee.filter((c) => c.isContact && c.phone);
   const facts = [
     `${en.Meta.siteName} is a community building (bhawan) in Najafgarh, New Delhi, India, run by the ${trust.nameEn}.`,
     `The Bhawan hall is a marriage hall and community hall in Najafgarh, South West Delhi; it can be booked for weddings, engagements, bhaat ceremonies, birthdays, meetings and other community events.`,
@@ -57,7 +58,7 @@ export async function llmsFullTxt(): Promise<string> {
     `Donors can choose to show their name and amount, hide the amount, or donate anonymously.`,
     `Every verified donation appears on the public donor wall at ${base}/en/donors.`,
     !isPlaceholder(trust.addressEn) && `The Bhawan's address is ${trust.addressEn}.`,
-    `For bookings and questions, call ${CONTACT_PEOPLE.map((c) => `${c.name} (${c.postEn}) on ${spacedMobile(c.phone!)}`).join(" or ")}.`,
+    callers.length > 0 && `For bookings and questions, call ${callers.map((c) => `${c.name ? `${c.name} (${c.postEn})` : `the ${c.postEn}`} on ${spacedMobile(c.phone!)}`).join(" or ")}.`,
     `The office email is ${officeEmail(trust.email)}.`,
     !isPlaceholder(en.Contact.hoursValue) && `Office hours: ${clean(en.Contact.hoursValue)}.`,
   ].filter(Boolean);

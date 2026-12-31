@@ -5,6 +5,7 @@ import { PhotoSlot } from "@/components/site/PhotoSlot";
 import { SectionSchema } from "@/components/site/SectionSchema";
 import { PlaceholderText } from "@/components/ui/PlaceholderText";
 import { STORY_FOCUS } from "@/lib/brand";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/about">) {
@@ -16,6 +17,7 @@ export default async function AboutPage() {
   const t = await getTranslations("About");
   const th = await getTranslations("Home");
   const tc = await getTranslations("Common");
+  const photos = await getServerRepos().photos.listPublic();
   const mission = t.raw("mission") as string[];
   return (
     <>
@@ -43,7 +45,7 @@ export default async function AboutPage() {
             <p className="mt-(--space-lg) text-lg">{t("trustBody")}</p>
           </section>
         </div>
-        <PhotoSlot slot="story" alt={th("storyPhoto")} label={tc("photoHere")} fade objectPosition={STORY_FOCUS} sizes="(min-width: 1320px) 480px, (min-width: 1024px) 38vw, 100vw" className="aspect-[3/4] w-full lg:sticky lg:top-28 lg:h-fit" />
+        <PhotoSlot slot="story" photo={photos.find((p) => p.id === "building-front-2")} alt={th("storyPhoto")} label={tc("photoHere")} fade objectPosition={STORY_FOCUS} sizes="(min-width: 1320px) 480px, (min-width: 1024px) 38vw, 100vw" className="aspect-[3/4] w-full lg:sticky lg:top-28 lg:h-fit" />
       </div>
     </>
   );

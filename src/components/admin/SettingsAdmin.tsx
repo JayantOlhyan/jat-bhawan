@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Field } from "@/components/ui/Field";
 import { getRepos } from "@/lib/data";
@@ -7,6 +8,7 @@ import { useLiveQuery } from "@/lib/data/hooks";
 import type { BookingRates, Fund, Tier, TrustSettings } from "@/lib/data/types";
 import { formatINR } from "@/lib/money";
 import { UPI_ID_RE, upiMissing } from "@/lib/schemas";
+import { DeleteButton } from "./parts";
 import { RatesForm } from "./RatesForm";
 
 /** Trust details, payment mode, receipts, funds and tiers. */
@@ -50,12 +52,13 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
     e.preventDefault();
     if (!/^[A-Z0-9]+$/.test(v.receiptPrefix)) return setState("Receipt prefix: capital letters and digits only.");
     if ((v.upiId ?? "").trim() && !UPI_ID_RE.test((v.upiId ?? "").trim())) return setState("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
+    if ((v.mapUrl ?? "").trim() && !/^https:\/\/\S+$/.test((v.mapUrl ?? "").trim())) return setState("The map link must start with https://");
     setState("saving");
     try {
       await getRepos().trust.update(v);
       setState("saved");
     } catch (err) {
-      setState(String(err));
+      setState(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -71,6 +74,10 @@ function TrustForm({ trust }: { trust: TrustSettings }) {
         <Field label="Office email">{(p) => <input {...p} {...text("email")} type="email" className="field" />}</Field>
         <Field label="Office phone">{(p) => <input {...p} {...text("phone")} type="tel" className="field" />}</Field>
         <Field label="Office WhatsApp (10 digits)" hint="Used by the WhatsApp buttons on the site.">{(p) => <input {...p} {...text("whatsapp")} type="tel" className="field" />}</Field>
+        <div className="sm:col-span-2">
+          <Field label="Google Maps link" hint="In Google Maps, open the Bhawan, press Share, copy the link. Empty: the site opens a map search.">{(p) => <input {...p} {...text("mapUrl")} type="url" placeholder="https://maps.app.goo.gl/…" className="field" />}</Field>
+        </div>
+        <p className="text-ink-soft sm:col-span-2">The people to call (contact page, home page, footer) are chosen in <Link href="/admin/committee">Committee</Link>. An office phone here replaces them only where there is room for one number.</p>
       </section>
 
       <section className="card space-y-4 p-4">
@@ -167,6 +174,9 @@ function FundsEditor({ funds }: { funds: Fund[] }) {
 
 function TiersEditor({ tiers }: { tiers: Tier[] }) {
   const [state, setState] = useState("idle");
+  const [draft, setDraft] = useState({ nameHi: "", nameEn: "", rupees: "" });
+  const [removing, setRemoving] = useState<string | null>(null);
+  const lowest = tiers.filter((t) => t.minAmountPaise === 0).length;
   const save = async (t: Tier, patch: Partial<Tier>) => {
     setState("saving");
     try {
@@ -183,7 +193,7 @@ function TiersEditor({ tiers }: { tiers: Tier[] }) {
       <p className="text-ink-soft">A donation goes in the highest tier whose minimum it reaches. Keep one tier at ₹0.</p>
       <ul className="space-y-2">
         {[...tiers].sort((a, b) => b.minAmountPaise - a.minAmountPaise).map((t) => (
-          <li key={t.id} className="grid items-end gap-2 border-b border-line/60 pb-2 sm:grid-cols-[1fr_1fr_10rem]">
+          <li key={t.id} className="grid items-end gap-2 border-b border-line/60 pb-2 sm:grid-cols-[1fr_1fr_10rem_auto]">
             <Field label="Hindi">{(p) => <input {...p} lang="hi" className="field" defaultValue={t.nameHi} onBlur={(e) => e.target.value !== t.nameHi && save(t, { nameHi: e.target.value })} />}</Field>
             <Field label="English">{(p) => <input {...p} className="field" defaultValue={t.nameEn} onBlur={(e) => e.target.value !== t.nameEn && save(t, { nameEn: e.target.value })} />}</Field>
             <Field label={`Minimum (now ${formatINR(t.minAmountPaise)})`}>
@@ -201,9 +211,48 @@ function TiersEditor({ tiers }: { tiers: Tier[] }) {
                 />
               )}
             </Field>
+            {/* Every donation needs a tier to fall into: the last one at ₹0 stays. */}
+            {t.minAmountPaise === 0 && lowest === 1 ? (
+              <span className="flex min-h-11 items-center text-ink-soft">Always kept</span>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <DeleteButton
+                  confirm={removing === t.id}
+                  setConfirm={(on) => setRemoving(on ? t.id : null)}
+                  onDelete={async () => {
+                    await getRepos().tiers.remove(t.id);
+                    setRemoving(null);
+                    setState("saved");
+                  }}
+                />
+              </div>
+            )}
           </li>
         ))}
       </ul>
+      <form
+        className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_10rem_auto]"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const paise = Math.round(Number(draft.rupees) * 100);
+          if (draft.nameHi.trim().length < 2 || draft.nameEn.trim().length < 2) return setState("Enter the tier name in both languages.");
+          if (!draft.rupees.trim() || !Number.isFinite(paise) || paise <= 0) return setState("Enter the smallest amount for the tier.");
+          if (tiers.some((t) => t.minAmountPaise === paise)) return setState("Another tier already starts at this amount.");
+          setState("saving");
+          try {
+            await getRepos().tiers.create({ nameHi: draft.nameHi.trim(), nameEn: draft.nameEn.trim(), minAmountPaise: paise, sortOrder: Math.max(0, ...tiers.map((t) => t.sortOrder)) + 1 });
+            setDraft({ nameHi: "", nameEn: "", rupees: "" });
+            setState("saved");
+          } catch (err) {
+            setState(String(err));
+          }
+        }}
+      >
+        <Field label="New tier (Hindi)">{(p) => <input {...p} lang="hi" className="field" value={draft.nameHi} onChange={(e) => setDraft((d) => ({ ...d, nameHi: e.target.value }))} />}</Field>
+        <Field label="New tier (English)">{(p) => <input {...p} className="field" value={draft.nameEn} onChange={(e) => setDraft((d) => ({ ...d, nameEn: e.target.value }))} />}</Field>
+        <Field label="Minimum (₹)">{(p) => <input {...p} type="number" min={1} className="field" value={draft.rupees} onChange={(e) => setDraft((d) => ({ ...d, rupees: e.target.value }))} />}</Field>
+        <button type="submit" className="btn btn-quiet">Add tier</button>
+      </form>
       <Saved state={state} />
     </section>
   );

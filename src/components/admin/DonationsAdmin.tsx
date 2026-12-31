@@ -152,7 +152,7 @@ export function DonationsAdmin() {
                     <span className={`inline-block rounded border px-2 text-[0.85rem] font-semibold ${STATUS_STYLE[d.status]}`}>{d.status}</span>
                     {d.voidReason && <span className="block text-[0.85rem] text-ink-soft">{d.voidReason}</span>}
                   </td>
-                  <td className="px-3 py-2">{DISPLAY_LABEL[d.display]}</td>
+                  <td className="px-3 py-2"><DisplaySelect donation={d} /></td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {d.status === "pending" && (
@@ -308,6 +308,33 @@ function OfflineForm({ funds, onDone }: { funds: Fund[]; onDone: (d: Donation) =
 }
 
 /** The office's English spelling of a donor's name and village; blank means "transliterate automatically". */
+/** What the donor wall shows for one donation; saves when changed (the donor asked to be hidden, or shown). */
+function DisplaySelect({ donation: d }: { donation: Donation }) {
+  const [state, setState] = useState<"idle" | "saving" | "failed">("idle");
+  return (
+    <>
+      <select
+        aria-label={`Shown on the site: ${d.donorName}`}
+        className="field min-h-11 w-40 py-1"
+        value={d.display}
+        disabled={state === "saving"}
+        onChange={async (e) => {
+          setState("saving");
+          try {
+            await getRepos().donations.setDisplay(d.id, e.target.value as Donation["display"]);
+            setState("idle");
+          } catch {
+            setState("failed");
+          }
+        }}
+      >
+        {Object.entries(DISPLAY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+      {state === "failed" && <span role="alert" className="block text-sm text-error">Could not save. Try again.</span>}
+    </>
+  );
+}
+
 function EnglishNamesForm({ donation, onDone }: { donation: Donation; onDone: (d: Donation) => void }) {
   const [nameEn, setNameEn] = useState(donation.donorNameEn ?? "");
   const [villageEn, setVillageEn] = useState(donation.donorVillageEn ?? "");

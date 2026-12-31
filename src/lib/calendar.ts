@@ -36,34 +36,36 @@ type Half = "morning" | "evening";
 const HALVES: Record<BookingSlot, readonly Half[]> = { full: ["morning", "evening"], morning: ["morning"], evening: ["evening"] };
 
 /**
- * The halls that confirmed bookings hold in each half of the day. A confirmed
+ * The halls taken in each half of the day by the bookings given. A confirmed
  * booking without a hall (only possible from before halls were recorded) holds
  * both, as the database's clash rule treats it.
  */
-function heldHalls(entries: PublicBookingDay[]): Record<Half, Set<Hall>> {
+function takenHalls(entries: PublicBookingDay[]): Record<Half, Set<Hall>> {
   const held: Record<Half, Set<Hall>> = { morning: new Set(), evening: new Set() };
   for (const e of entries) {
-    if (e.status !== "confirmed") continue;
     for (const half of HALVES[e.slot]) for (const h of e.hall ? [e.hall] : HALLS) held[half].add(h);
   }
   return held;
 }
 
+const confirmed = (entries: PublicBookingDay[]) => entries.filter((e) => e.status === "confirmed");
+const allTaken = (held: Record<Half, Set<Hall>>) => held.morning.size === HALLS.length && held.evening.size === HALLS.length;
+
 /**
  * Two halls: a day is "booked" only when both halls are confirmed for the whole
- * day, "partial" when any hall is confirmed for any part of it.
+ * day. "tentative" (on hold): nothing is free now, or nothing is confirmed yet,
+ * because of holds. "partial" when any hall is confirmed for any part of it.
  */
 export function dayStatus(entries: PublicBookingDay[]): DayStatus {
-  const held = heldHalls(entries);
-  if (held.morning.size === HALLS.length && held.evening.size === HALLS.length) return "booked";
-  if (held.morning.size || held.evening.size) return "partial";
-  if (entries.some((e) => e.status === "tentative")) return "tentative";
-  return "available";
+  if (!entries.length) return "available";
+  if (allTaken(takenHalls(confirmed(entries)))) return "booked";
+  if (allTaken(takenHalls(entries)) || !confirmed(entries).length) return "tentative";
+  return "partial";
 }
 
-/** The halls still free for a slot on this day (for a full day, free both morning and evening). */
+/** The halls neither booked nor on hold for a slot on this day (for a full day, free both morning and evening). */
 export function freeHalls(entries: PublicBookingDay[], slot: BookingSlot): Hall[] {
-  const held = heldHalls(entries);
+  const held = takenHalls(entries);
   return HALLS.filter((h) => HALVES[slot].every((half) => !held[half].has(h)));
 }
 
@@ -71,4 +73,16 @@ export function freeHalls(entries: PublicBookingDay[], slot: BookingSlot): Hall[
 export function slotTaken(entries: PublicBookingDay[], slot: BookingSlot, hall: Hall | null = null): boolean {
   const free = freeHalls(entries, slot);
   return hall ? !free.includes(hall) : free.length === 0;
+}
+
+export type SlotState = { state: "free" | "booked" } | { state: "held"; until: string | null };
+
+/** One hall and slot, as a seat on a seat map: free, on hold (and until when), or booked. */
+export function slotState(entries: PublicBookingDay[], hall: Hall, slot: BookingSlot): SlotState {
+  const inTheWay = entries.filter((e) => (e.hall === null || e.hall === hall) && HALVES[e.slot].some((h) => HALVES[slot].includes(h)));
+  if (confirmed(inTheWay).length) return { state: "booked" };
+  if (!inTheWay.length) return { state: "free" };
+  // Free only once every hold in the way has ended; one without a deadline (payment being checked) has no known end.
+  const ends = inTheWay.map((e) => e.holdUntil ?? null);
+  return { state: "held", until: ends.includes(null) ? null : (ends as string[]).sort().at(-1)! };
 }

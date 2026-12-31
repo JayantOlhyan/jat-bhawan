@@ -5,7 +5,7 @@ import { Field } from "@/components/ui/Field";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { ContentOverride, SitePhoto } from "@/lib/data/types";
-import { DeleteButton } from "./MembersAdmin";
+import { DeleteButton } from "./parts";
 import { ImageUpload, type Uploaded } from "./ImageUpload";
 
 type Captions = { hi: Record<string, string>; en: Record<string, string> };
@@ -27,7 +27,7 @@ export function PhotosAdmin({ sections, builtInCaptions }: { sections: { id: str
     <div className="space-y-6">
       <div>
         <h1 className="text-[2rem]">Photos</h1>
-        <p className="mt-1 text-ink-soft">The Photos page shows every visible photo by section. Tick &ldquo;Hall page&rdquo; for the ones shown on the hall page.</p>
+        <p className="mt-1 text-ink-soft">The Photos page shows every visible photo by section. Tick &ldquo;Hall page&rdquo; for the ones shown on the hall page. The home, hall, rooms and About pages use some of these photos too: replace one here and it changes there.</p>
       </div>
       {flash && <p role="status" className="rounded-md border border-success bg-success-tint p-3 text-success">{flash}</p>}
       <NewPhoto sections={sections} nextOrder={(photos.at(-1)?.sortOrder ?? 0) + 1} onDone={setFlash} />
@@ -49,10 +49,13 @@ export function PhotosAdmin({ sections, builtInCaptions }: { sections: { id: str
   );
 }
 
+const FOCUS = [["", "Middle"], ["50% 0%", "Top"], ["50% 100%", "Bottom"], ["0% 50%", "Left side"], ["100% 50%", "Right side"]] as const;
+
 function PhotoCard({ photo: p, sections, captionHi, captionEn, onDone }: {
   photo: SitePhoto; sections: { id: string; label: string }[]; captionHi: string; captionEn: string; onDone: (m: string) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const repos = getRepos();
   const update = (patch: Partial<SitePhoto>) => {
     const { id, ...rest } = { ...p, ...patch };
@@ -69,7 +72,27 @@ function PhotoCard({ photo: p, sections, captionHi, captionEn, onDone }: {
           <Field label="Section">{(f) => <select {...f} className="field" value={p.section} onChange={(e) => update({ section: e.target.value })}>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>}</Field>
           <Field label="Order">{(f) => <input {...f} type="number" className="field" defaultValue={p.sortOrder} onBlur={(e) => Number(e.target.value) !== p.sortOrder && update({ sortOrder: Number(e.target.value) })} />}</Field>
         </div>
+        <Field label="Keep in view when cropped">
+          {(f) => (
+            <select {...f} className="field" value={p.focus ?? ""} onChange={(e) => update({ focus: e.target.value || undefined })}>
+              {FOCUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {p.focus && !FOCUS.some(([v]) => v === p.focus) && <option value={p.focus}>As set now ({p.focus})</option>}
+            </select>
+          )}
+        </Field>
+        {replacing && (
+          <ImageUpload
+            folder="gallery"
+            label="New photo (used everywhere this one is)"
+            onUploaded={async (u) => {
+              await update({ src: u.url, width: u.width, height: u.height, focus: undefined });
+              setReplacing(false);
+              onDone("Photo replaced everywhere it is used.");
+            }}
+          />
+        )}
         <div className="flex flex-wrap items-center gap-4">
+          <button type="button" className="btn btn-quiet" onClick={() => setReplacing((r) => !r)}>{replacing ? "Keep this photo" : "Replace photo"}</button>
           <label className="flex items-center gap-2"><input type="checkbox" className="size-5 accent-maroon" checked={p.visible} onChange={(e) => update({ visible: e.target.checked })} /> Visible</label>
           <label className="flex items-center gap-2"><input type="checkbox" className="size-5 accent-maroon" checked={p.onHallPage} onChange={(e) => update({ onHallPage: e.target.checked })} /> Hall page</label>
           <DeleteButton confirm={confirm} setConfirm={setConfirm} onDelete={async () => { await repos.photos.remove(p.id); onDone("Photo removed from the site."); }} />
@@ -102,7 +125,7 @@ function NewPhoto({ sections, nextOrder, onDone }: { sections: { id: string; lab
       }}
     >
       <h2 className="font-sans text-xl font-semibold sm:col-span-2">Add a photo</h2>
-      <ImageUpload folder="gallery" label="Photo (JPEG, PNG or WebP, up to 10 MB)" onUploaded={setUp} />
+      <ImageUpload folder="gallery" label="Photo (JPEG, PNG or WebP, any size)" onUploaded={setUp} />
       {/* eslint-disable-next-line @next/next/no-img-element -- upload preview */}
       {up ? <img src={up.url} alt="" className="h-28 rounded object-cover" /> : <span />}
       <Field label="Section">{(f) => <select {...f} className="field" value={section} onChange={(e) => setSection(e.target.value)}>{sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>}</Field>

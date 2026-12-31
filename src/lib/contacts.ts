@@ -1,27 +1,19 @@
-import { CORE_COMMITTEE } from "./committee";
-import type { CommitteePost } from "./data/types";
+import type { TrustSettings } from "./data/types";
 import { real } from "./real";
 
 /**
- * The two people to call about the Bhawan: the Treasurer and the Media
- * In-Charge, with the numbers from the committee board (src/lib/committee.ts).
- * Shown on the contact page, the home page and in the footer.
+ * Who to call. The people are chosen in Admin → Committee ("Contact person"):
+ * they are listed on the contact page, the home page and in the footer, and the
+ * first of them (trust.contact) is the one number for places with room for just
+ * one, unless Admin → Settings has an office number. "" when there is neither.
  */
-export const CONTACT_PEOPLE: readonly CommitteePost[] = CORE_COMMITTEE.filter((c) => c.postRank === 6 || c.postRank === 9);
+type Phones = Pick<TrustSettings, "phone" | "whatsapp" | "contact">;
 
-/**
- * The one number for places with room for just one (the call/WhatsApp bar on
- * phones, the booking WhatsApp buttons, the receipt, structured data): the
- * first of CONTACT_PEOPLE, the Treasurer.
- */
-export const OFFICE_PHONE = CONTACT_PEOPLE[0].phone!;
+/** The office number to show: the one saved in Admin → Settings, else the first contact person's. */
+export const officePhone = (trust: Pick<Phones, "phone" | "contact">) => real(trust.phone)?.trim() || trust.contact?.phone || "";
 
-/** The office number to show: the one saved in Admin → Settings, else OFFICE_PHONE. */
-export const officePhone = (saved?: string | null) => real(saved)?.trim() || OFFICE_PHONE;
-
-/** The WhatsApp number: Admin → Settings → WhatsApp, else the office phone (or OFFICE_PHONE). */
-export const officeWhatsApp = (trust: { whatsapp?: string | null; phone?: string | null }) =>
-  real(trust.whatsapp)?.trim() || officePhone(trust.phone);
+/** The WhatsApp number: Admin → Settings → WhatsApp, else the office phone. */
+export const officeWhatsApp = (trust: Phones) => real(trust.whatsapp)?.trim() || officePhone(trust);
 
 /**
  * The Trust's email. Admin → Settings → email overrides it; until a real one is

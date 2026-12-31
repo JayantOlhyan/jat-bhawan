@@ -18,6 +18,8 @@ const SECTIONS: Record<string, string> = {
   Ticker: "Live donations ticker", Members: "Members", Committee: "Committee", Gallery: "Photos page and captions",
   Contact: "Contact", Privacy: "Privacy policy", Terms: "Terms", Refund: "Refund policy", Nav: "Menu", Footer: "Footer",
   Banner: "Top banner", Common: "Shared words", Validation: "Form error messages", Meta: "Page titles (search and sharing)",
+  Rooms: "Guest rooms page", Booking: "Customer's booking page", Slots: "Hall slot picker", Membership: "Membership form",
+  Card: "Member card", Verify: "Verify page", Invite: "Invitation page", QuickBar: "Phone bar at the bottom", News: "News pages",
   NotFound: "Page not found", ErrorPage: "Error page",
 };
 

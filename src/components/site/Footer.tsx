@@ -8,7 +8,7 @@ import { SEED_TRUST } from "@/lib/data/seed/static";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { ContactPeople } from "./ContactPeople";
 import { ContactValue } from "./ContactValue";
-import { MAPS_URL, pick, whatsappLink, type AppLocale } from "@/lib/format";
+import { mapsUrl, pick, whatsappLink, type AppLocale } from "@/lib/format";
 import { indianE164, real } from "@/lib/real";
 import { QuickBar } from "./QuickBar";
 import { SiteLogo } from "./SiteLogo";
@@ -25,11 +25,11 @@ export async function Footer() {
   const tc = await getTranslations("Common");
   // On every page: a database blip during the build falls back to the built-in details (placeholders show as "Coming soon").
   const trust = await orBuildDefault("trust settings (footer)", () => getServerRepos().trust.get(), SEED_TRUST);
-  const links = ["donors", "hall", "rooms", "gallery", "committee", "members", "about", "contact"] as const;
+  const links = ["donors", "hall", "rooms", "gallery", "news", "committee", "members", "about", "contact"] as const;
   const policies = ["privacy", "terms", "refund"] as const;
   const linkCls = "inline-flex min-h-11 min-w-11 items-center text-ivory no-underline hover:text-ivory hover:underline decoration-brass-light underline-offset-4";
-  // Phone quick bar: the number saved in Admin → Settings, else the Treasurer's (src/lib/contacts.ts).
-  const tel = indianE164(officePhone(trust.phone));
+  // Phone quick bar: the number saved in Admin → Settings, else the first contact person's (src/lib/contacts.ts).
+  const tel = indianE164(officePhone(trust));
   const wa = indianE164(officeWhatsApp(trust)) ?? tel;
   const regNo = real(trust.regNo)?.trim();
   return (
@@ -61,7 +61,7 @@ export async function Footer() {
                 <span className="min-w-0"><span className="sr-only">{t("email")}: </span><ContactValue kind="email" value={officeEmail(trust.email)} comingSoon={tc("comingSoon")} linkClassName="inline-flex min-h-11 items-center text-ivory" mutedClassName="text-ivory/75" /></span>
               </li>
             </ul>
-            <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${linkCls} mt-(--space-xs) font-semibold underline`}>
+            <a href={mapsUrl(trust)} target="_blank" rel="noopener noreferrer" className={`${linkCls} mt-(--space-xs) font-semibold underline`}>
               {tc("openMaps")}
             </a>
           </address>

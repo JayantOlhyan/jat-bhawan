@@ -1,13 +1,13 @@
 import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { adminGoogleEmail } from "@/lib/admin-account";
+import { adminGoogleEmails } from "@/lib/admin-account";
 import { sessionClient } from "@/lib/admin-auth";
 import { serviceClient } from "@/lib/supabase/server";
 
-/** True when Google itself vouched for the allowed address on this account. */
+/** True when Google itself vouched for an allowed address on this account. */
 function isAllowedGoogleUser(user: User): boolean {
-  const allowed = adminGoogleEmail();
-  if (user.email?.toLowerCase() !== allowed) return false;
+  const allowed = user.email?.toLowerCase();
+  if (!allowed || !adminGoogleEmails().includes(allowed)) return false;
   return (user.identities ?? []).some(
     (i) => i.provider === "google" && String(i.identity_data?.email ?? "").toLowerCase() === allowed && i.identity_data?.email_verified !== false,
   );
@@ -15,7 +15,7 @@ function isAllowedGoogleUser(user: User): boolean {
 
 /**
  * Google sends the browser back here with a one-time code. The code becomes a
- * session; then only the allowed Google address is kept signed in. On its first
+ * session; then only an allowed Google address is kept signed in. On its first
  * sign-in it is marked app_metadata.role = "admin" (secret key) and the session
  * is refreshed so the cookie carries the role. Any other Google account is signed
  * out and its stray Supabase user deleted (this site has no other sign-ins).

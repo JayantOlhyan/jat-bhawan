@@ -62,6 +62,16 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
         </div>
       )}
 
+      <nav aria-label="Add to the website" className="flex flex-wrap gap-2">
+        {[
+          ["/admin/news?new=news", "Add news"],
+          ["/admin/news?new=article", "Add article"],
+          ["/admin/members?new=1", "Add member"],
+          ["/admin/committee?new=1", "Add committee member"],
+          ["/admin/photos", "Add photos"],
+        ].map(([href, label]) => <Link key={href} href={href} className="btn btn-outline">{label}</Link>)}
+      </nav>
+
       <section aria-label="Totals" className="grid gap-4 sm:grid-cols-3">
         {(
           [
@@ -83,7 +93,7 @@ export function Dashboard({ integrations: ix }: { integrations: IntegrationStatu
           <span className={`rounded-full px-3 text-xl font-bold ${data.pending ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.pending}</span>
         </Link>
         <Link href="/admin/bookings" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
-          <span className="text-lg text-ink">New hall and room enquiries</span>
+          <span className="text-lg text-ink">Hall and room requests to call</span>
           <span className={`rounded-full px-3 text-xl font-bold ${data.enquiries ? "bg-warn-tint text-warn" : "bg-sand text-ink-soft"}`}>{data.enquiries}</span>
         </Link>
         <Link href="/admin/bookings?payments=pending" className="card flex items-center justify-between p-4 no-underline hover:border-maroon">
