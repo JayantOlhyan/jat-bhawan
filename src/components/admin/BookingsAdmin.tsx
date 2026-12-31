@@ -8,9 +8,10 @@ import { Modal } from "@/components/ui/Modal";
 import { addDays, todayKeyIST } from "@/lib/calendar";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
-import { BookingConflictError, HALL_REQUIRED, ROOMS_FULL, ROOMS_REQUIRED, type PublicBookingDay } from "@/lib/data/repos";
+import { BookingConflictError, HALL_REQUIRED, ROOMS_FULL, ROOMS_HELD, ROOMS_REQUIRED, SLOT_HELD, type PublicBookingDay } from "@/lib/data/repos";
 import type { Booking, BookingRates, BookingSlot, BookingStatus, Hall, TrustSettings } from "@/lib/data/types";
 import { formatDay } from "@/lib/format";
+import { holdDeadline, isHeld } from "@/lib/holds";
 import { HALL_LABEL_EN, HALLS, isHall } from "@/lib/halls";
 import { formatINR } from "@/lib/money";
 import { MAX_NIGHTS } from "@/lib/rooms";
@@ -32,7 +33,7 @@ const STYLE: Record<BookingStatus, string> = {
   cancelled: "bg-ink text-ivory border-ink",
 };
 const SLOT = { full: "Full day", morning: "Morning", evening: "Evening" } as const;
-const ACTION: Record<BookingStatus, string> = { enquiry: "", tentative: "Mark tentative", confirmed: "Confirm", rejected: "Reject", cancelled: "Cancel" };
+const ACTION: Record<BookingStatus, string> = { enquiry: "", tentative: "Hold for them", confirmed: "Confirm", rejected: "Reject", cancelled: "Cancel" };
 
 /** Guest rooms are booked like a hall but are not one: no hall, no slot, never on the hall calendar, never a clash. */
 const isRooms = (b: Pick<Booking, "eventType">) => b.eventType === ROOMS_EVENT;
@@ -46,10 +47,12 @@ const where = (b: Pick<Booking, "eventType" | "slot" | "hall">) =>
   isRooms(b) ? "Guest rooms" : `${SLOT[b.slot]}, ${b.hall ? HALL_LABEL_EN[b.hall] : "hall not chosen"}`;
 const NEEDS_HALL = "Choose the hall (Edit details → Hall) before confirming a hall booking.";
 const NEEDS_ROOMS = "Enter the number of rooms and nights (Edit details) first.";
-/** Refusals the database sends as a bare code (migration 0021). */
+/** Refusals the database sends as a bare code (migrations 0021 and 0022). */
 const CODE_TEXT: Record<string, string> = {
   [ROOMS_REQUIRED]: NEEDS_ROOMS,
   [ROOMS_FULL]: "Not enough guest rooms are free on every night of this stay. Change the dates or the number of rooms.",
+  [SLOT_HELD]: "That hall is on hold for another booking on this date and slot. Wait for the hold to run out, or cancel that booking first.",
+  [ROOMS_HELD]: "Some of these rooms are on hold for another booking. Wait for the hold to run out, or cancel that booking first.",
   BOOKING_CLOSED: "This booking is rejected or cancelled.",
   ADVANCE_AMOUNT: "The advance must be more than ₹0 and at most the rent.",
   ADVANCE_ALREADY_PAID: "That much advance has already been received. Enter a larger total to ask for more.",
@@ -81,6 +84,8 @@ export function BookingsAdmin() {
   const [statusFilter, setStatusFilter] = useState<BookingStatus | "">("");
   const [kindFilter, setKindFilter] = useState<Kind | "">("");
   const [dayFilter, setDayFilter] = useState<string | null>(null);
+  // Holds run out by the clock: look again every half minute.
+  const [now, setNow] = useState(0);
   const [message, setMessage] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [today, setToday] = useState<string | null>(null);
   const [view, setView] = useState<{ year: number; month: number } | null>(null);
@@ -101,10 +106,13 @@ export function BookingsAdmin() {
     const k = todayKeyIST();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser clock after hydration
     setToday(k);
+    setNow(Date.now());
+    const tick = window.setInterval(() => setNow(Date.now()), 30_000);
     setView({ year: Number(k.slice(0, 4)), month: Number(k.slice(5, 7)) - 1 });
     setFocused(k);
     // The dashboard's "Booking payments to check" links here with the filter on.
     setPaymentsOnly(new URLSearchParams(window.location.search).get("payments") === "pending");
+    return () => window.clearInterval(tick);
   }, []);
 
   const change = async (b: Booking, status: BookingStatus) => {
@@ -128,10 +136,19 @@ export function BookingsAdmin() {
     }
   };
 
+  const extend = async (b: Booking) => {
+    try {
+      const saved = await getRepos().bookings.extendHold(b.id);
+      setMessage({ kind: "ok", text: `${b.name}'s hold now runs until ${holdTime(saved.holdExpiresAt!)}.` });
+    } catch (e) {
+      setMessage({ kind: "bad", text: problemText(e, b) });
+    }
+  };
+
   if (!bookings) return <p className="text-ink-soft">Loading…</p>;
   // The hall calendar, as on the public page: both halls, no guest rooms.
   const calendarEntries: PublicBookingDay[] = bookings
-    .filter((b) => !isRooms(b) && (b.status === "confirmed" || b.status === "tentative"))
+    .filter((b) => !isRooms(b) && (b.status === "confirmed" || isHeld(b, now)))
     .map((b) => ({ date: b.date, slot: b.slot, hall: b.hall, status: b.status as "confirmed" | "tentative" }));
   const shown = bookings.filter(
     (b) => (!statusFilter || b.status === statusFilter) && (!kindFilter || kindOf(b) === kindFilter) && (!dayFilter || b.date === dayFilter) &&
@@ -214,7 +231,10 @@ export function BookingsAdmin() {
                     )}
                     {b.adminNote && <p className="mt-1 text-[0.95rem]">Office note: {b.adminNote}</p>}
                   </div>
-                  <span className={`rounded border px-2 text-[0.85rem] font-semibold ${STYLE[b.status]}`}>{b.status}</span>
+                  <span className="flex flex-col items-end gap-1">
+                    <span className={`rounded border px-2 text-[0.85rem] font-semibold ${STYLE[b.status]}`}>{b.status}</span>
+                    {b.status === "tentative" && <HoldNote booking={b} now={now} />}
+                  </span>
                 </div>
                 <AdvancePanel booking={b} report={(kind, text) => setMessage({ kind, text })} explain={(e) => problemText(e, b)} />
                 {(
@@ -233,6 +253,11 @@ export function BookingsAdmin() {
                     {(b.status === "enquiry" || b.status === "tentative" || b.status === "confirmed") && (
                       <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setAsking(b)} disabled={!office || b.payments?.some((p) => p.status === "pending")} data-action="ask-advance">
                         {b.advanceDuePaise ? "Change advance" : "Ask for advance"}
+                      </button>
+                    )}
+                    {b.status === "tentative" && (isRooms(b) || b.hall) && (holdDeadline(b) || !isHeld(b, now)) && (
+                      <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => extend(b)} data-action="extend-hold">
+                        {isHeld(b, now) ? "Give more time" : "Hold again"}
                       </button>
                     )}
                     <button type="button" className="btn btn-quiet min-h-10 px-3" onClick={() => setEditing(b)}>Edit details</button>
@@ -270,6 +295,20 @@ export function BookingsAdmin() {
         )}
       </Modal>
     </div>
+  );
+}
+
+const holdTime = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/** Whether a tentative booking is keeping its slot, and until when. */
+function HoldNote({ booking: b, now }: { booking: Booking; now: number }) {
+  if (!now) return null;
+  const until = holdDeadline(b);
+  const held = isHeld(b, now);
+  return (
+    <span className={`text-right text-[0.85rem] font-semibold ${held ? "text-ink-soft" : "text-error"}`} data-testid="hold-note">
+      {!held ? "Hold ended: the slot is open to others" : until ? `On hold until ${holdTime(until)}` : "On hold: payment sent"}
+    </span>
   );
 }
 

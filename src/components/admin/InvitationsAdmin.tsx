@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { ImageUpload } from "./ImageUpload";
-import { DeleteButton } from "./MembersAdmin";
+import { DeleteButton } from "./parts";
 import { getRepos } from "@/lib/data";
 import { useLiveQuery } from "@/lib/data/hooks";
 import type { Invitation } from "@/lib/data/types";

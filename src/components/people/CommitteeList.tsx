@@ -11,10 +11,10 @@ import { nameFor, onScreen, viewTransition } from "@/lib/view-transition";
 import { Avatar } from "./Avatar";
 
 /**
- * The committee as cards (ranks 1–3 large, the rest below). Each card opens
+ * The committee as cards (the first three large, the rest below). Each card opens
  * the person's profile: photo, post, name in both scripts and how to reach
- * them. /committee#core-4 opens that profile directly (the home page links so).
- * The list is fixed in code (src/lib/committee.ts). A tapped card opens into
+ * them. /committee#<id> opens that profile directly (the home page links so).
+ * The list comes from Admin → Committee; someone whose name is not shown goes by the post. A tapped card opens into
  * the profile and closes back into it (a view transition: the card box and the
  * photo travel); elsewhere, or without support, the profile just appears.
  */
@@ -24,7 +24,7 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
   const locale = useLocale() as AppLocale;
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState<CommitteePost | null>(null);
-  const [lead, rest] = [list.filter((c) => c.postRank <= 3), list.filter((c) => c.postRank > 3)];
+  const [lead, rest] = [list.slice(0, 3), list.slice(3)];
 
   /** `card` is the tapped card: the profile grows out of it. */
   const show = useCallback((c: CommitteePost, card?: Element | null) => {
@@ -42,7 +42,7 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
       d.showModal();
     });
   }, []);
-  // Every way out (✕, Esc, backdrop) comes through here and takes #core-N back out of the address.
+  // Every way out (✕, Esc, backdrop) comes through here and takes #<id> back out of the address.
   // The profile shrinks back into its card when that card is on screen.
   const close = () => {
     const d = ref.current;
@@ -58,7 +58,7 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
     }).then(() => tagCard(card, false));
   };
 
-  // Open a profile named in the address (#core-4), now and when the hash changes.
+  // Open a profile named in the address (#<id>), now and when the hash changes.
   useEffect(() => {
     const fromHash = () => {
       const c = list.find((x) => `#${x.id}` === window.location.hash);
@@ -73,7 +73,8 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
 
   // Clay cards: the three office-bearers stand upright (portrait over name) from 768px; the rest sit in rows.
   const card = (c: CommitteePost, big: boolean) => {
-    const name = nameOf(c);
+    const shownName = nameOf(c);
+    const name = shownName || pick(locale, c.postHi, c.postEn);
     return (
       <li key={c.id} data-lift data-profile-card={c.id} className={`clay ${big ? "clay-deep" : ""}`}>
         <button
@@ -90,7 +91,7 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
           </span>
           <span className={`min-w-0 ${big ? "md:flex md:flex-col md:items-center" : ""}`}>
             <span className="inline-block rounded-(--radius-pill) bg-maroon/[0.08] px-(--space-xs) py-px text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
-            <span className={`mt-1 block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{name}</span>
+            {shownName && <span className={`mt-1 block ${big ? "text-xl" : "text-lg"} font-semibold break-words`}>{shownName}</span>}
             {c.fatherName && <span className="block text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</span>}
             {c.termLabel && <span className="block text-[0.95rem] text-muted">{t("term", { term: c.termLabel })}</span>}
             <span className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-maroon">
@@ -102,9 +103,12 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
     );
   };
 
-  const name = open ? nameOf(open) : "";
+  const openPost = open ? pick(locale, open.postHi, open.postEn) : "";
+  const name = open ? nameOf(open) || openPost : "";
   const other = open ? (locale === "hi" ? open.name : open.nameHi) : undefined;
   const tel = open?.phonePublic ? indianE164(open.phone) : undefined;
+
+  if (!list.length) return <p className="card p-(--space-xl) text-center text-lg text-ink-soft">{t("none")}</p>;
 
   return (
     <div className="space-y-(--space-lg)" data-testid="committee">
@@ -137,9 +141,11 @@ export function CommitteeList({ list }: { list: readonly CommitteePost[] }) {
             </div>
             <div className="space-y-(--space-md) p-(--space-lg) text-center">
               <div>
-                <p className="text-sm font-semibold text-maroon">{pick(locale, open.postHi, open.postEn)}</p>
+                {name !== openPost && <p className="text-sm font-semibold text-maroon">{openPost}</p>}
                 <h2 id="profile-name" className="mt-1 text-[1.7rem] leading-tight">{name}</h2>
                 {other && other !== name && <p className="mt-1 text-ink-soft" lang={locale === "hi" ? "en" : "hi"}>{other}</p>}
+                {open.fatherName && <p className="mt-1 text-ink-soft">{tc("sonOf", { name: inScript(open.fatherName, locale) })}</p>}
+                {open.termLabel && <p className="mt-1 text-ink-soft">{t("term", { term: open.termLabel })}</p>}
                 <p className="mt-2 text-sm text-muted">{t("org")}</p>
               </div>
               {tel ? (

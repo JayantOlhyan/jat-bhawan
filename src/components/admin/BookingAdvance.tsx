@@ -30,7 +30,8 @@ export function AdvancePanel({ booking: b, report, explain }: { booking: Booking
   const [copied, setCopied] = useState(false);
   const left = advanceLeft(b);
   const payments = b.payments ?? [];
-  if (!b.payToken && !payments.length) return null;
+  // An online hold has a private page before any advance is asked for: nothing to show here yet.
+  if (!b.advanceDuePaise && !payments.length) return null;
   const waiting = payments.some((p) => p.status === "pending");
   const live = b.status === "tentative" || b.status === "confirmed";
   return (
@@ -101,10 +102,10 @@ function Payment({ payment: p, booking: b, report, explain }: { payment: Booking
             disabled={busy}
             data-action="verify-payment"
             onClick={() => {
-              if (!confirm(`Is ${formatINR(p.amountPaise)} with UTR ${p.paymentRef} in the bank statement? This adds it to ${b.name}'s advance.`)) return;
+              if (!confirm(`Is ${formatINR(p.amountPaise)} with UTR ${p.paymentRef} in the bank statement? This adds it to ${b.name}'s advance and confirms the booking.`)) return;
               void run(
                 () => getRepos().bookings.verifyPayment(p.id, ""),
-                `${formatINR(p.amountPaise)} added to ${b.name}'s advance.${b.status === "confirmed" ? "" : " Now press Confirm to confirm the booking."}`,
+                `${formatINR(p.amountPaise)} added to ${b.name}'s advance.${b.status === "confirmed" ? "" : " The booking is confirmed once the whole advance is in; if it still says tentative below, its slot has gone to another booking."}`,
               );
             }}
           >
@@ -176,7 +177,7 @@ export function AskAdvanceForm({ booking: b, rates, trust, explain, onDone }: {
   return (
     <form onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2" data-testid="ask-advance">
       <p className="text-ink-soft sm:col-span-2">
-        This makes a private page for {b.name} with the UPI QR and the amount. They enter the UTR there, and you check it in the bank statement.
+        This makes a private page for {b.name} with the UPI QR and the amount. They have {rates.payHoldHours} hours to pay, and the date is kept for them until then. They enter the UTR there, and you check it in the bank statement.
       </p>
       {noUpi && (
         <p role="alert" className="rounded-md border border-error bg-error-tint p-3 font-semibold text-error sm:col-span-2">

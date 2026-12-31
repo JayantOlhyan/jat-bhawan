@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { FadeImage } from "@/components/ui/FadeImage";
 import { demoImage } from "@/lib/demo-images";
+import type { SitePhoto } from "@/lib/data/types";
 import { SampleChip } from "./SampleChip";
 
 /**
@@ -12,6 +13,7 @@ import { SampleChip } from "./SampleChip";
  */
 export async function PhotoSlot({
   slot,
+  photo,
   alt,
   label,
   className = "",
@@ -22,6 +24,8 @@ export async function PhotoSlot({
   preload = false,
 }: {
   slot: string;
+  /** The photo from Admin → Photos that belongs here: when given, it is used instead of the bundled file. */
+  photo?: SitePhoto;
   /** What the photo shows (its alt text). */
   alt: string;
   /** Placeholder words shown when there is no image. */
@@ -35,7 +39,7 @@ export async function PhotoSlot({
   /** Above the fold and likely the page's largest paint on phones: load it first. */
   preload?: boolean;
 }) {
-  const own = demoImage(slot);
+  const own = photo ? { src: photo.src, isSample: false } : demoImage(slot);
   const tc = await getTranslations("Common");
   return (
     <div
@@ -55,7 +59,7 @@ export async function PhotoSlot({
             preload={preload}
             fetchPriority={preload ? "high" : undefined}
             className="object-cover"
-            style={objectPosition ? { objectPosition } : undefined}
+            style={photo?.focus || objectPosition ? { objectPosition: photo?.focus || objectPosition } : undefined}
           />
           {own.isSample && <SampleChip label={tc("sampleImage")} hidden />}
         </>

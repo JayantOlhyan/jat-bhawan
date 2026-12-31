@@ -3,6 +3,8 @@
  * 1:1 to these camelCase fields). Money is always integer paise.
  */
 
+import type { NewsKind } from "../news";
+
 export type ISODateTime = string; // e.g. "2026-11-12T10:15:00.000Z"
 export type ISODate = string; // e.g. "2026-12-08"
 
@@ -71,6 +73,9 @@ export interface Member {
   phone?: string;
   phonePublic: boolean;
   consentDisplay: boolean;
+  /** Off: the public list leaves out the name (and father's name) or the photo. In public lists the hidden part is already blank. */
+  showName: boolean;
+  showPhoto: boolean;
   /** Set for members who joined through an approved application (or numbered by the office). */
   memberNo?: string;
   email?: string;
@@ -161,6 +166,26 @@ export interface CommitteePost {
   termLabel: string;
   phone?: string;
   phonePublic: boolean;
+  /** On the website at all. */
+  visible: boolean;
+  /** Off: the public list leaves out the name (and father's name) or the photo. In public lists the hidden part is already blank. */
+  showName: boolean;
+  showPhoto: boolean;
+  /** Shown on the home page. */
+  onHome: boolean;
+  /** Listed under "Phone" on the contact page, the home page and the footer. */
+  isContact: boolean;
+}
+
+/** The first contact person with a public number; takes donations too large to give online. */
+export interface OfficeContact {
+  /** "" when the name is not shown: use the post. */
+  name: string;
+  nameHi: string;
+  postHi: string;
+  postEn: string;
+  /** 10 digits. */
+  phone: string;
 }
 
 export type BookingSlot = "full" | "morning" | "evening";
@@ -194,7 +219,9 @@ export interface Booking {
   nights?: number | null;
   /** Total advance the office asked for; null until it asks. */
   advanceDuePaise?: number | null;
-  /** The customer's private page, /booking/<token>; null until an advance is asked for. */
+  /** Tentative only: when the slot stops being kept for this customer (see isHeld in src/lib/holds.ts). */
+  holdExpiresAt?: ISODateTime | null;
+  /** The customer's private page, /booking/<token>; made with an online hold, or when an advance is asked for. */
   payToken?: string | null;
   /** UPI payments the customer reported, newest first (admin list only). */
   payments?: BookingPayment[];
@@ -224,6 +251,10 @@ export interface BookingRates {
   roomNightPaise: number | null;
   /** Usual advance, as a percentage of the rent. */
   advancePercent: number | null;
+  /** Hours an online request keeps its slot while the office calls; 0 = online requests hold nothing. */
+  requestHoldHours: number;
+  /** Hours the customer has to pay once the advance is asked for. */
+  payHoldHours: number;
 }
 
 /** What the customer's private page shows. No office note, and the mobile is left out. */
@@ -239,6 +270,9 @@ export interface BookingPayView {
   amountPaise: number | null;
   advanceDuePaise: number;
   advancePaise: number;
+  /** The slot is being kept for them right now, and until when (null: no deadline, e.g. a payment is being checked). */
+  held: boolean;
+  holdUntil: ISODateTime | null;
   /** False when the hall or rooms went to another booking: nobody is asked to pay then. */
   available: boolean;
   lastPayment: Pick<BookingPayment, "status" | "paymentRef" | "amountPaise"> | null;
@@ -264,6 +298,10 @@ export interface TrustSettings {
   signatory?: string;
   /** Off: receipts carry the sample watermark (before launch). */
   receiptsLive?: boolean;
+  /** Google Maps link; empty: a map search for the Bhawan. */
+  mapUrl?: string;
+  /** Read only, from the committee (Admin → Committee → "Contact person"). */
+  contact?: OfficeContact;
 }
 
 export interface SitePhoto {
@@ -297,6 +335,28 @@ export interface Invitation {
   cover?: string;
   isPublished: boolean;
   updatedAt: string;
+}
+
+/** A news item or article, written by the office in Admin → News. */
+export interface NewsPost {
+  id: string;
+  /** Web address part: /hi/news/<slug>. */
+  slug: string;
+  kind: NewsKind;
+  /** Either language may be empty: the page then shows the other (newsText in src/lib/news.ts). */
+  titleHi: string;
+  titleEn: string;
+  bodyHi: string;
+  bodyEn: string;
+  /** Blank in public reads when showAuthor is off. */
+  author: string;
+  showAuthor: boolean;
+  cover?: string;
+  /** More photos, shown under the text. */
+  images: string[];
+  date: ISODate;
+  isPublished: boolean;
+  updatedAt: ISODateTime;
 }
 
 export type NotificationChannel = "whatsapp" | "sms";

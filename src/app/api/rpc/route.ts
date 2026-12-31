@@ -8,7 +8,7 @@ import { judgeFormGuard } from "@/lib/abuse/form-guard";
 import { clientIp, publicRules, RATE_LIMITED, rateLimit } from "@/lib/abuse/rate-limit";
 import { callRepo, isRpcMethod, parsePublicArgs, REVALIDATES_SITE, RPC_METHODS } from "@/lib/data/rpc";
 import { createSupabaseRepos } from "@/lib/data/supabase/repos";
-import type { Booking, Donation, Member } from "@/lib/data/types";
+import type { Booking, BookingPayment, Donation, Member } from "@/lib/data/types";
 import { sendBookingConfirmed, sendMemberApproved, sendReceipt } from "@/lib/notify";
 
 /**
@@ -36,14 +36,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    if (method === "bookings.createEnquiry") {
+    const publicForm = method === "bookings.createEnquiry" || method === "bookings.hold";
+    if (publicForm) {
       // The form's bot check travels as a second argument; the repository never sees it.
       // A bot is answered as if it worked and nothing is stored.
       if (judgeFormGuard(args[1]) === "bot") return NextResponse.json({ result: null });
       args = args.slice(0, 1);
     }
     let safeArgs = access === "public" ? parsePublicArgs(method, args) : args;
-    if (method === "bookings.createEnquiry") {
+    if (publicForm) {
       const { mobile } = safeArgs[0] as { mobile: string };
       if (!(await rateLimit(publicRules("enquiry", clientIp(request.headers), mobile))).ok) {
         return NextResponse.json(RATE_LIMITED, { status: 429 });
@@ -60,8 +61,8 @@ export async function POST(request: NextRequest) {
       revalidateSite();
       revalidatePath("/", "layout");
     }
-    // A new enquiry changes only what the admin sees (the public calendar shows confirmed and tentative bookings).
-    if (method === "bookings.createEnquiry") revalidatePath("/admin", "layout");
+    // A new enquiry or hold changes only what the admin pages show; the public calendars are read live.
+    if (publicForm) revalidatePath("/admin", "layout");
 
     // A receipt was just issued: send it to the donor's mobile after responding.
     if (method === "donations.verify" || method === "donations.create") {
@@ -71,6 +72,8 @@ export async function POST(request: NextRequest) {
     if (method === "bookings.setStatus" && (result as Booking).status === "confirmed") {
       after(() => sendBookingConfirmed((result as Booking).id));
     }
+    // The whole advance is in: that confirmed the booking (sendBookingConfirmed does nothing if it did not).
+    if (method === "bookings.verifyPayment") after(() => sendBookingConfirmed((result as BookingPayment).bookingId));
     // A member number was just issued: send it and the card to their mobile after responding.
     if (method === "membership.approve") {
       const m = result as Member;

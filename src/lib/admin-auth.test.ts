@@ -11,7 +11,7 @@ const listFactors = vi.fn();
 vi.mock("./supabase/server", () => ({ serviceClient: () => ({ auth: { admin: { mfa: { listFactors } } } }) }));
 
 const { getAdminSession, getAdmin } = await import("./admin-auth");
-const { adminAccountEmail, adminGoogleEmail, isAdminClaims } = await import("./admin-account");
+const { adminAccountEmail, adminGoogleEmails, isAdminClaims } = await import("./admin-account");
 
 const PASSWORD_ACCOUNT = "admin@localhost.test"; // the development fallback
 const OFFICE = "jaatsabhanajafgarh@gmail.com";
@@ -78,10 +78,14 @@ describe("the two admin accounts", () => {
   });
 
   it("ADMIN_GOOGLE_EMAIL replaces the Google address; production without ADMIN_ACCOUNT_EMAIL has no password account", () => {
-    expect(adminGoogleEmail()).toBe(OFFICE);
+    expect(adminGoogleEmails()).toEqual([OFFICE]);
     vi.stubEnv("ADMIN_GOOGLE_EMAIL", " Other@Example.com ");
     expect(isAdminClaims({ ...admin, email: OFFICE })).toBe(false);
     expect(isAdminClaims({ ...admin, email: "other@example.com" })).toBe(true);
+    vi.stubEnv("ADMIN_GOOGLE_EMAIL", "one@example.com, Two@example.com,");
+    expect(adminGoogleEmails()).toEqual(["one@example.com", "two@example.com"]);
+    expect(isAdminClaims({ ...admin, email: "two@example.com" })).toBe(true);
+    expect(isAdminClaims({ ...admin, email: "" })).toBe(false);
     vi.stubEnv("ADMIN_ACCOUNT_EMAIL", "");
     vi.stubEnv("NODE_ENV", "production");
     expect(isAdminClaims({ ...admin, email: PASSWORD_ACCOUNT })).toBe(false);

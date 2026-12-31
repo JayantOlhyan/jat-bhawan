@@ -45,9 +45,9 @@ export function applyOverrides<T extends object>(base: T, overrides: Record<stri
   return out as unknown as T;
 }
 
-/** Every string in a messages file as [dotted.key, value], in file order. Lists (weekday names) are skipped. */
+/** Every string in a messages file as [dotted.key, value], in file order. List items have their number as the last part of the key (Home.facts.0.value). */
 export function flatten(obj: object, prefix = ""): [string, string][] {
   return Object.entries(obj).flatMap(([k, v]): [string, string][] =>
-    typeof v === "string" ? [[prefix + k, v]] : v && typeof v === "object" && !Array.isArray(v) ? flatten(v, `${prefix}${k}.`) : [],
+    typeof v === "string" ? [[prefix + k, v]] : v && typeof v === "object" ? flatten(v, `${prefix}${k}.`) : [],
   );
 }

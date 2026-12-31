@@ -44,7 +44,10 @@ const optionalText = (max: number) => z.string().trim().max(max, "name").optiona
 
 export const donationDisplaySchema = z.enum(["full", "hide_amount", "anonymous"]);
 
-export const MAX_DONATION_RUPEES = 10_00_000;
+/** The most that can be given online. Above it the donor is sent to the Treasurer on WhatsApp. */
+export const MAX_ONLINE_DONATION_RUPEES = 1_00_000;
+/** The most the office can enter for one donation (cash, cheque, bank transfer): a guard against typing mistakes. */
+export const MAX_OFFICE_DONATION_RUPEES = 1_00_00_000;
 
 export function donationFormSchema(opts: { has80g: boolean; upiManual: boolean }) {
   return z
@@ -54,7 +57,7 @@ export function donationFormSchema(opts: { has80g: boolean; upiManual: boolean }
         .number({ error: "amountMin" })
         .int("amountWhole")
         .min(1, "amountMin")
-        .max(MAX_DONATION_RUPEES, "amountMax"),
+        .max(MAX_ONLINE_DONATION_RUPEES, "amountMax"),
       donorName: name,
       donorFatherName: fatherName,
       donorVillage: village,
@@ -123,7 +126,7 @@ export type RoomEnquiryValues = z.output<ReturnType<typeof roomEnquirySchema>>;
 
 export const offlineDonationSchema = z.object({
   fundId: z.string().min(1, "Choose a fund"),
-  amountRupees: z.number({ error: "Enter an amount" }).int("Whole rupees only").min(1, "Minimum ₹1").max(MAX_DONATION_RUPEES, "Maximum ₹10,00,000"),
+  amountRupees: z.number({ error: "Enter an amount" }).int("Whole rupees only").min(1, "Minimum ₹1").max(MAX_OFFICE_DONATION_RUPEES, "Maximum ₹1,00,00,000"),
   source: z.enum(["cash", "cheque", "upi_manual"]),
   paymentRef: z.string().trim().min(1, "Reference number is required").max(60),
   donorName: z.string().trim().min(2, "Enter the donor's name").max(80),
@@ -141,13 +144,18 @@ export type OfflineDonationValues = z.output<typeof offlineDonationSchema>;
 export const memberSchema = z.object({
   name: z.string().trim().min(2, "Enter a name").max(80),
   nameHi: z.string().trim().max(80).optional().or(z.literal("")),
-  fatherName: z.string().trim().min(2, "Enter the father's name").max(80),
-  gotra: z.string().trim().min(2, "Enter the gotra").max(40),
-  village: z.string().trim().min(2, "Enter the village").max(80),
+  // Only the name is needed: the old register and some applications have the rest blank.
+  fatherName: z.string().trim().max(80),
+  gotra: z.string().trim().max(40),
+  village: z.string().trim().max(80),
   memberType: z.enum(["life", "general", "founder", "honorary"]),
   phone: z.string().trim().max(15).optional().or(z.literal("")),
   phonePublic: z.boolean(),
   consentDisplay: z.boolean(),
+  showName: z.boolean(),
+  showPhoto: z.boolean(),
+  email: z.union([z.literal(""), z.email("Enter a valid email")]),
+  validTill: z.union([z.literal(""), z.iso.date("Choose a date")]),
 });
 
 export type MemberFormValues = z.output<typeof memberSchema>;
@@ -158,12 +166,19 @@ export const committeeSchema = z.object({
   postRank: z.number({ error: "Enter a rank" }).int().min(1).max(99),
   name: z.string().trim().min(2, "Enter a name").max(80),
   nameHi: z.string().trim().max(80).optional().or(z.literal("")),
-  fatherName: z.string().trim().min(2, "Enter the father's name").max(80),
-  termLabel: z.string().trim().min(2, "Enter the term").max(30),
-  phone: z.string().trim().max(15).optional().or(z.literal("")),
+  fatherName: z.string().trim().max(80),
+  termLabel: z.string().trim().max(30),
+  // 10 digits, so every number shown can be tapped to call.
+  phone: z.string().trim().transform((v) => (v ? normaliseMobile(v) : "")).refine((v) => v === "" || /^\d{10}$/.test(v), "Enter a 10-digit number"),
   phonePublic: z.boolean(),
-});
+  visible: z.boolean(),
+  showName: z.boolean(),
+  showPhoto: z.boolean(),
+  onHome: z.boolean(),
+  isContact: z.boolean(),
+}).refine((v) => !v.isContact || (v.phone && v.phonePublic), { path: ["isContact"], message: "A contact person needs a phone number that is shown on the site" });
 
+export type CommitteeFormInput = z.input<typeof committeeSchema>;
 export type CommitteeFormValues = z.output<typeof committeeSchema>;
 
 export const voidSchema = z.object({ reason: z.string().trim().min(5, "Give a reason (at least 5 characters)") });

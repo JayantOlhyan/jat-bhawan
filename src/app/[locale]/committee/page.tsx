@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { CommitteeList } from "@/components/people/CommitteeList";
 import { PageHeader } from "@/components/site/PageHeader";
-import { coreCommitteeWithPhotos } from "@/lib/committee-photos";
+import { getServerRepos } from "@/lib/data/server";
 import { pageMetadata } from "@/lib/meta";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/committee">) {
@@ -11,11 +11,12 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/committe
 
 export default async function CommitteePage() {
   const t = await getTranslations("Committee");
+  const list = await getServerRepos().committee.listPublic();
   return (
     <>
       <PageHeader path="/committee" title={t("title")} lead={t("lead")} scene="committee" />
       <div className="container-site pt-(--space-md)">
-        <CommitteeList list={coreCommitteeWithPhotos()} />
+        <CommitteeList list={list} />
       </div>
     </>
   );

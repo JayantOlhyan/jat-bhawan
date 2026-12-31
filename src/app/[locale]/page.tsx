@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { NewsCards } from "@/components/news/NewsCards";
 import { LiveDonations } from "@/components/donors/LiveDonations";
 import { Hero } from "@/components/home/Hero";
 import { Avatar } from "@/components/people/Avatar";
@@ -11,12 +12,10 @@ import { FadeImage } from "@/components/ui/FadeImage";
 import { LineIcon } from "@/components/ui/LineIcon";
 import { Link } from "@/i18n/navigation";
 import { STORY_FOCUS } from "@/lib/brand";
-import { COMMITTEE_LEADERS } from "@/lib/committee";
 import { officeEmail } from "@/lib/contacts";
-import { coreCommitteeWithPhotos } from "@/lib/committee-photos";
 import { getServerRepos } from "@/lib/data/server";
 import type { SitePhoto } from "@/lib/data/types";
-import { MAPS_URL, pick, type AppLocale } from "@/lib/format";
+import { mapsUrl, pick, type AppLocale } from "@/lib/format";
 import { pageMetadata } from "@/lib/meta";
 import { organizationSchema, websiteSchema } from "@/lib/schema";
 import { inScript } from "@/lib/translit";
@@ -108,12 +107,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const tr = await getTranslations("Rooms");
   const tContact = await getTranslations("Contact");
   const repos = getServerRepos();
-  const [latest, topPage, trust, photos] = await Promise.all([
+  const [latest, topPage, trust, photos, committee, news] = await Promise.all([
     repos.donations.latestPublic(20),
     // Tier order, then amount: the largest donations first. Hidden amounts sort last and are dropped.
     repos.donations.listPublic({ sort: "tier", pageSize: 20 }),
     repos.trust.get(),
     repos.photos.listPublic(),
+    repos.committee.listPublic(),
+    repos.news.listPublic(3),
   ]);
   const top = topPage.items.filter((d) => d.amountPaise !== null);
   const photo = (id: string) => photos.find((p) => p.id === id);
@@ -122,7 +123,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const facts = t.raw("facts") as { value: string; label: string }[];
   const life = t.raw("life") as Record<LifeKey, { title: string; body: string }>;
   const aims = ta.raw("mission") as string[];
-  const leaders = coreCommitteeWithPhotos().filter((c) => COMMITTEE_LEADERS.some((l) => l.id === c.id));
+  const leaders = committee.filter((c) => c.onHome);
 
   return (
     <>
@@ -141,7 +142,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <p className="mt-(--space-lg) max-w-[60ch] text-lg">{t("historyBody")}</p>
             <p className="mt-(--space-md) max-w-[60ch] text-lg text-ink-soft">{t("storyMore")}</p>
           </div>
-          <PhotoSlot slot="story" alt={t("storyPhoto")} label={tc("photoHere")} jaali objectPosition={STORY_FOCUS} sizes="(min-width: 1320px) 500px, (min-width: 1024px) 40vw, 100vw" className="aspect-[4/3] w-full rounded-(--radius-clay)" />
+          <PhotoSlot slot="story" photo={photo("building-front-2")} alt={t("storyPhoto")} label={tc("photoHere")} jaali objectPosition={STORY_FOCUS} sizes="(min-width: 1320px) 500px, (min-width: 1024px) 40vw, 100vw" className="aspect-[4/3] w-full rounded-(--radius-clay)" />
         </div>
 
         <h3 className="mt-(--space-2xl) text-[length:var(--text-title)]">{t("timelineTitle")}</h3>
@@ -203,22 +204,31 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </Section>
 
-      {/* Committee: the three office-bearers, as on /committee. */}
+      {/* News: the three newest, once there are any. */}
+      {news.length > 0 && (
+        <Section id="news-title">
+          <h2 id="news-title">{t("newsTitle")}</h2>
+          <div className="mt-(--space-lg)"><NewsCards posts={news} heading="h3" /></div>
+          <Link href="/news" className="link-ink mt-(--space-sm)">{t("newsAll")}</Link>
+        </Section>
+      )}
+
+      {/* Committee: the people ticked "Home page" in Admin → Committee. */}
       {leaders.length > 0 && (
         <Section id="committee-title">
           <h2 id="committee-title">{t("committeeTitle")}</h2>
           <ul data-rise className="mt-(--space-lg) grid gap-(--space-lg) md:grid-cols-3">
             {leaders.map((c) => {
-              const name = inScript(pick(locale, c.nameHi ?? c.name, c.name), locale);
+              const name = inScript(pick(locale, c.nameHi || c.name, c.name), locale);
               return (
                 <li key={c.id} data-lift className="clay clay-deep">
                   <Link href={`/committee#${c.id}`} className="press flex items-center [--press-scale:0.98] gap-(--space-md) rounded-[inherit] p-(--space-md) text-ink no-underline md:flex-col md:gap-(--space-sm) md:px-(--space-lg) md:pt-(--space-xl) md:pb-(--space-lg) md:text-center">
                     <span className="clay-well flex shrink-0 rounded-full p-1.5">
-                      <Avatar name={name} photo={c.photo} size="lg" fallback="portrait" />
+                      <Avatar name={name || c.postEn} photo={c.photo} size="lg" fallback="portrait" />
                     </span>
                     <span className="min-w-0 md:flex md:flex-col md:items-center">
                       <span className="inline-block rounded-(--radius-pill) bg-maroon/[0.08] px-(--space-xs) py-px text-sm font-semibold text-maroon">{pick(locale, c.postHi, c.postEn)}</span>
-                      <span className="mt-1 block text-xl font-semibold break-words">{name}</span>
+                      {name && <span className="mt-1 block text-xl font-semibold break-words">{name}</span>}
                       {c.fatherName && <span className="block text-sm text-ink-soft break-words">{tc("sonOf", { name: inScript(c.fatherName, locale) })}</span>}
                     </span>
                   </Link>
@@ -257,7 +267,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <Section id="visit-title">
         <h2 id="visit-title" className="sr-only">{t("visitTitle")}</h2>
         <div className="grid gap-(--space-xl) md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:items-center">
-          <a href={MAPS_URL} target="_blank" rel="noopener noreferrer" className="photo-slot press group relative block aspect-[16/10] rounded-(--radius-clay) no-underline [--press-scale:0.98]">
+          <a href={mapsUrl(trust)} target="_blank" rel="noopener noreferrer" className="photo-slot press group relative block aspect-[16/10] rounded-(--radius-clay) no-underline [--press-scale:0.98]">
             <svg aria-hidden="true" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full text-ivory" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
               <path d="M-10 60 C60 50 110 90 180 70 S280 40 340 70M40 -10 C60 60 40 120 70 210M150 -10 C140 60 170 130 150 210M-10 150 C80 140 160 170 250 140 S310 130 340 150M230 -10 C240 50 220 120 260 210" />
               <path d="M-10 110 C50 100 120 120 200 105 S300 95 340 110" strokeWidth="2.5" />

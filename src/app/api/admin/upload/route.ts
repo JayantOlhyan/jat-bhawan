@@ -3,12 +3,12 @@ import { getAdmin } from "@/lib/admin-auth";
 import { serviceClient } from "@/lib/supabase/server";
 
 const TYPES: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "image/avif": "avif" };
-const FOLDERS = new Set(["gallery", "members", "committee", "brand", "invitations"]);
+const FOLDERS = new Set(["gallery", "members", "committee", "brand", "invitations", "news"]);
 const MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Admin image upload into the public "site" Storage bucket.
- * multipart/form-data: file, folder (gallery | members | committee | brand | invitations).
+ * multipart/form-data: file, folder (gallery | members | committee | brand | invitations | news).
  * Returns { url, path }.
  */
 export async function POST(request: NextRequest) {

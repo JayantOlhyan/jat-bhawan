@@ -5,9 +5,9 @@ const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
 const DATE = "2027-09-10";
 
 /**
- * Room counts and the advance, end to end: enquiry → the office asks → the
- * customer pays by UPI and sends the UTR → the office checks it → confirmed →
- * the room calendar fills. Writes to the database (throwaway only).
+ * Room counts and the advance, end to end: the rooms are held → the office asks →
+ * the customer pays by UPI and sends the UTR → the office checks it, which
+ * confirms the booking → the room calendar fills. Writes to the database (throwaway only).
  */
 test.describe("room booking and advance", () => {
   test.skip(!WRITES || !ADMIN_PASSWORD, `${writeSkip}; also needs E2E_ADMIN_PASSWORD`);
@@ -28,7 +28,7 @@ test.describe("room booking and advance", () => {
     await setTrust({ upi_id: "", upi_manual: false });
   });
 
-  test("a room enquiry is asked for an advance, pays, is checked and confirmed", async ({ page }) => {
+  test("a room hold is asked for an advance, pays, is checked and confirmed", async ({ page }) => {
     // 1. The customer asks for 20 rooms for 2 nights.
     await page.goto("/en/rooms");
     await page.getByLabel(/^Check-in date/).fill(DATE);
@@ -36,11 +36,13 @@ test.describe("room booking and advance", () => {
     await page.getByLabel(/^Rooms/).fill("20");
     await page.getByLabel(/^Your name/).fill("Advance Tester");
     await page.getByLabel(/^Mobile number/).fill("9811111112");
-    await page.context().route("https://wa.me/**", (route) => route.fulfill({ status: 204 })); // stay on the page
-    await page.getByRole("button", { name: "Send room enquiry" }).click();
-    await expect(page.getByTestId("room-enquiry-done")).toBeVisible();
+    await page.getByRole("button", { name: "Hold these rooms for 24 hours" }).click();
+    await expect(page.getByTestId("hold-done")).toBeVisible();
+    // Its WhatsApp button carries the whole form.
+    const wa = decodeURIComponent((await page.getByTestId("hold-done").getByRole("link", { name: /WhatsApp/ }).getAttribute("href"))!);
+    expect(wa).toContain("Name: Advance Tester");
 
-    // 2. The office asks for an advance; the enquiry becomes tentative.
+    // 2. The office asks for an advance.
     await page.goto("/admin/login");
     await page.getByLabel("Password").fill(ADMIN_PASSWORD!);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -95,13 +97,12 @@ test.describe("room booking and advance", () => {
     await page.getByRole("button", { name: "Send UTR to the office" }).click();
     await expect(state).toHaveAttribute("data-state", "pending");
 
-    // 5. The office finds it and confirms the booking.
+    // 5. The office finds it; the whole advance is in, so that confirms the booking.
     await page.goto("/admin/bookings");
     await card.locator('[data-action="verify-payment"]').click();
     await expect(card).toContainText("received in full");
     await expect(card).toContainText("balance ₹600");
-    await card.locator('[data-action="confirmed"]').click();
-    await expect(page.getByTestId("booking-msg")).toContainText("is now confirmed");
+    await expect(card.getByText("confirmed", { exact: true })).toBeVisible();
     await page.goto(link!.replace("/hi/", "/en/"));
     await expect(state).toHaveAttribute("data-state", "received");
     await expect(state).toContainText("Your booking is confirmed.");
@@ -112,15 +113,18 @@ test.describe("room booking and advance", () => {
     const cell = page.locator(`[data-day="${DATE}"]`);
     // The heading changes at once; the days slide in after it.
     const month = page.getByRole("heading", { name: "September 2027" });
+    const anyMonth = page.getByRole("heading", { name: /^[A-Z][a-z]+ 20\d\d$/ });
     for (let i = 0; i < 12 && !(await month.count()); i++) {
-      const shown = await page.getByRole("heading", { name: /^[A-Z][a-z]+ 20\d\d$/ }).first().textContent();
+      const shown = await anyMonth.first().textContent();
       await page.getByRole("button", { name: "Next month" }).click();
       await expect(page.getByRole("heading", { name: shown!, exact: true })).toHaveCount(0);
+      // For a moment no month is shown at all: wait for the new one, or September is skipped.
+      await expect(anyMonth).toHaveCount(1);
     }
     await expect(cell).toHaveAttribute("aria-label", /4 rooms free/);
     await page.getByLabel(/^Rooms/).fill("5");
     await expect(page.getByTestId("rooms-free")).toContainText("Only 4 rooms are free");
-    await expect(page.getByRole("button", { name: "Send room enquiry" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^Hold these rooms/ })).toBeDisabled();
     await page.getByLabel(/^Rooms/).fill("4");
     await expect(page.getByTestId("rooms-free")).toContainText("4 rooms are free for these nights");
   });

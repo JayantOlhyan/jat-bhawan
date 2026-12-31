@@ -1,6 +1,6 @@
 import "server-only";
-import type { TrustSettings } from "./data/types";
-import { MAPS_URL } from "./format";
+import type { NewsPost, TrustSettings } from "./data/types";
+import { mapsUrl } from "./format";
 import { indianE164, real } from "./real";
 import { siteUrl } from "./site";
 import { officeEmail, officePhone } from "./contacts";
@@ -18,9 +18,9 @@ function address(trust: TrustSettings, locale: string) {
   };
 }
 
-/** Phone and email: the ones saved in Admin → Settings, else the built-in ones (src/lib/contacts.ts). */
+/** Phone and email: the ones saved in Admin → Settings, else the first contact person's and the built-in email (src/lib/contacts.ts). */
 function contact(trust: TrustSettings) {
-  const telephone = indianE164(officePhone(trust.phone));
+  const telephone = indianE164(officePhone(trust));
   const email = officeEmail(trust.email);
   return { ...(telephone ? { telephone } : {}), ...(email ? { email } : {}) };
 }
@@ -84,7 +84,7 @@ export function venueSchema(trust: TrustSettings, locale: string, name: string, 
     image: [`${base}/photos/building-front-2.webp`],
     address: address(trust, locale),
     ...contact(trust),
-    hasMap: MAPS_URL,
+    hasMap: mapsUrl(trust),
     areaServed: [
       { "@type": "Place", name: "Najafgarh, New Delhi" },
       { "@type": "AdministrativeArea", name: "South West Delhi" },
@@ -120,5 +120,22 @@ export function webPageSchema(type: "AboutPage" | "ContactPage", locale: string,
     inLanguage: locale === "hi" ? "hi-IN" : "en-IN",
     isPartOf: { "@id": `${base}/#website` },
     about: { "@id": `${base}/#organization` },
+  };
+}
+
+/** A news item or article, published by the Trust. */
+export function newsSchema(n: NewsPost, locale: string, headline: string) {
+  const base = siteUrl();
+  const images = [n.cover, ...n.images].filter((s): s is string => !!s?.startsWith("https://"));
+  return {
+    "@context": "https://schema.org",
+    "@type": n.kind === "news" ? "NewsArticle" : "Article",
+    headline: headline.slice(0, 110),
+    datePublished: n.date,
+    dateModified: n.updatedAt,
+    mainEntityOfPage: `${base}/${locale}/news/${n.slug}`,
+    ...(images.length ? { image: images } : {}),
+    author: n.author ? { "@type": "Person", name: n.author } : { "@id": `${base}/#organization` },
+    publisher: { "@id": `${base}/#organization` },
   };
 }

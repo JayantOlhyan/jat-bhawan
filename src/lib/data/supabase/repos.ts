@@ -1,13 +1,15 @@
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import { addDays } from "../../calendar";
 import { ROOMS_EVENT } from "../../events";
 import { fyLabel, istDateKey, istParts } from "../../fy";
-import { invitationInputSchema, isInviteSlug } from "../../invitations";
+import { invitationInputSchema, isInviteSlug, slugify } from "../../invitations";
 import { assertPaise } from "../../money";
-import { PAY_TOKEN_RE, UPI_ID_RE } from "../../schemas";
-import { bookedByNight, MAX_NIGHTS, type RoomStay } from "../../rooms";
+import { newsInputSchema } from "../../news";
+import { indianE164 } from "../../real";
+import { donationDisplaySchema, PAY_TOKEN_RE, UPI_ID_RE } from "../../schemas";
+import { holdDeadline, isHeld } from "../../holds";
+import { bookedByNight, type RoomStay } from "../../rooms";
 import { matchesSearch } from "../../search";
 import { serviceClient } from "../../supabase/server";
 import { DONATIONS_TAG, SITE_TAG } from "../cache";
@@ -34,6 +36,8 @@ import type {
   MemberCard,
   MembershipApplication,
   MembershipPlan,
+  NewsPost,
+  OfficeContact,
   OutgoingMessage,
   PublicDonation,
   SitePhoto,
@@ -70,15 +74,16 @@ const toTrust = (r: Row): TrustSettings => ({
   nameHi: r.name_hi, nameEn: r.name_en, regNo: r.reg_no, addressHi: r.address_hi, addressEn: r.address_en,
   has80g: r.has_80g, receiptPrefix: r.receipt_prefix, phone: r.phone, email: r.email,
   whatsapp: r.whatsapp, upiId: r.upi_id, upiManual: r.upi_manual, signatory: r.signatory, receiptsLive: r.receipts_live,
+  mapUrl: r.map_url ?? "",
 });
 function fromTrust(p: Partial<TrustSettings>): Row {
-  const map: Record<keyof TrustSettings, string> = {
+  const map: Record<Exclude<keyof TrustSettings, "contact">, string> = {
     nameHi: "name_hi", nameEn: "name_en", regNo: "reg_no", addressHi: "address_hi", addressEn: "address_en",
     has80g: "has_80g", receiptPrefix: "receipt_prefix", phone: "phone", email: "email",
-    whatsapp: "whatsapp", upiId: "upi_id", upiManual: "upi_manual", signatory: "signatory", receiptsLive: "receipts_live",
+    whatsapp: "whatsapp", upiId: "upi_id", upiManual: "upi_manual", signatory: "signatory", receiptsLive: "receipts_live", mapUrl: "map_url",
   };
   const out: Row = { updated_at: new Date().toISOString() };
-  for (const [k, v] of Object.entries(p)) if (v !== undefined && k in map) out[map[k as keyof TrustSettings]] = v;
+  for (const [k, v] of Object.entries(p)) if (v !== undefined && k in map) out[map[k as keyof typeof map]] = v;
   return out;
 }
 
@@ -97,6 +102,7 @@ const toMember = (r: Row): Member => ({
   id: r.id, name: r.name, nameHi: undef(r.name_hi), fatherName: r.father_name, gotra: r.gotra, village: r.village,
   memberType: r.member_type, photo: undef(r.photo), phone: undef(r.phone), phonePublic: r.phone_public, consentDisplay: r.consent_display,
   memberNo: undef(r.member_no), email: undef(r.email), validTill: undef(r.valid_till), cardCode: undef(r.card_code),
+  showName: r.show_name ?? true, showPhoto: r.show_photo ?? true,
 });
 
 const toPlan = (r: Row): MembershipPlan => ({
@@ -118,16 +124,32 @@ const toApplication = (r: Row): MembershipApplication => ({
 const fromMember = (m: Omit<Member, "id">) => ({
   name: m.name, name_hi: m.nameHi || null, father_name: m.fatherName, gotra: m.gotra, village: m.village,
   member_type: m.memberType, photo: m.photo || null, phone: m.phone || null, phone_public: m.phonePublic, consent_display: m.consentDisplay,
+  show_name: m.showName, show_photo: m.showPhoto,
+  // Left as they are when the caller does not send them; "" clears.
+  ...(m.email === undefined ? {} : { email: m.email || null }),
+  ...(m.validTill === undefined ? {} : { valid_till: m.validTill || null }),
 });
 
 const toCommittee = (r: Row): CommitteePost => ({
   id: r.id, postHi: r.post_hi, postEn: r.post_en, postRank: r.post_rank, name: r.name, nameHi: undef(r.name_hi),
   fatherName: r.father_name, photo: undef(r.photo), termLabel: r.term_label, phone: undef(r.phone), phonePublic: r.phone_public,
+  visible: r.visible ?? true, showName: r.show_name ?? true, showPhoto: r.show_photo ?? true, onHome: r.on_home ?? false, isContact: r.is_contact ?? false,
 });
 const fromCommittee = (c: Omit<CommitteePost, "id">) => ({
   post_hi: c.postHi, post_en: c.postEn, post_rank: c.postRank, name: c.name, name_hi: c.nameHi || null,
   father_name: c.fatherName, photo: c.photo || null, term_label: c.termLabel, phone: c.phone || null, phone_public: c.phonePublic,
+  visible: c.visible, show_name: c.showName, show_photo: c.showPhoto, on_home: c.onHome, is_contact: c.isContact,
 });
+
+/** What the public may see of a person: hidden parts are blanked here, so they never reach the browser. */
+function publicPerson<T extends Pick<Member, "name" | "nameHi" | "fatherName" | "photo" | "phone" | "phonePublic" | "showName" | "showPhoto">>(p: T): T {
+  return {
+    ...p,
+    ...(p.showName ? {} : { name: "", nameHi: undefined, fatherName: "" }),
+    ...(p.showPhoto ? {} : { photo: undefined }),
+    ...(p.phonePublic ? {} : { phone: undefined }),
+  };
+}
 
 const toBooking = (r: Row): Booking => ({
   id: r.id, date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status, name: r.name, mobile: r.mobile, eventType: r.event_type,
@@ -136,6 +158,7 @@ const toBooking = (r: Row): Booking => ({
   advancePaise: r.advance_paise === null ? null : Number(r.advance_paise),
   rooms: r.rooms ?? null, nights: r.nights ?? null,
   advanceDuePaise: r.advance_due_paise == null ? null : Number(r.advance_due_paise), payToken: r.pay_token ?? null,
+  holdExpiresAt: r.hold_expires_at ? new Date(r.hold_expires_at).toISOString() : null,
   ...(Array.isArray(r.booking_payments) ? { payments: r.booking_payments.map(toPayment).sort((a: BookingPayment, b: BookingPayment) => b.createdAt.localeCompare(a.createdAt)) } : {}),
   createdAt: new Date(r.created_at).toISOString(),
 });
@@ -150,6 +173,7 @@ const paise = (v: unknown): number | null => (v == null ? null : Number(v));
 const toRates = (r: Row): BookingRates => ({
   roomsTotal: r.rooms_total, hallFullPaise: paise(r.hall_full_paise), hallHalfPaise: paise(r.hall_half_paise),
   roomNightPaise: paise(r.room_night_paise), advancePercent: r.advance_percent ?? null,
+  requestHoldHours: r.request_hold_hours, payHoldHours: r.pay_hold_hours,
 });
 
 /** Guest rooms are not a hall, whatever the form sent. */
@@ -172,6 +196,16 @@ const toInvitation = (r: Row): Invitation => ({
   eventAt: new Date(r.event_at).toISOString(), venueHi: r.venue_hi, venueEn: r.venue_en, mapUrl: undef(r.map_url),
   cover: undef(r.cover_src), isPublished: r.is_published, updatedAt: new Date(r.updated_at).toISOString(),
 });
+
+const toNews = (r: Row): NewsPost => ({
+  id: r.id, slug: r.slug, kind: r.kind, titleHi: r.title_hi, titleEn: r.title_en, bodyHi: r.body_hi, bodyEn: r.body_en,
+  author: r.author, showAuthor: r.show_author, cover: undef(r.cover_src), images: r.images ?? [], date: r.news_date,
+  isPublished: r.is_published, updatedAt: new Date(r.updated_at).toISOString(),
+});
+const toPublicNews = (r: Row): NewsPost => {
+  const n = toNews(r);
+  return n.showAuthor ? n : { ...n, author: "" };
+};
 
 const toMessage = (r: Row): OutgoingMessage => ({
   id: r.id, kind: r.kind, donationId: undef(r.donation_id), bookingId: undef(r.booking_id), memberId: undef(r.member_id), channel: r.channel,
@@ -219,7 +253,17 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
   const fundsActive = siteCached("site-funds-v1", async () =>
     check(await db.from("funds").select("*").eq("active", true).order("sort_order")).map(toFund),
   );
-  const trustGet = siteCached("site-trust-v1", async () => toTrust(check(await db.from("trust_settings").select("*").eq("id", 1).single())));
+  const committeePublic = siteCached("site-committee-v1", async () =>
+    check(await db.from("committee").select("*").eq("visible", true).order("post_rank").order("name")).map(toCommittee).map(publicPerson),
+  );
+  const trustGet = siteCached("site-trust-v2", async () => {
+    const [row, people] = await Promise.all([db.from("trust_settings").select("*").eq("id", 1).single(), committeePublic()]);
+    const c = people.find((p) => p.isContact && indianE164(p.phone));
+    const contact: OfficeContact | undefined = c && {
+      name: c.name, nameHi: c.nameHi ?? "", postHi: c.postHi, postEn: c.postEn, phone: indianE164(c.phone)!.slice(3),
+    };
+    return { ...toTrust(check(row)), contact };
+  });
 
   // Public projection: only verified rows, and only the columns a public view may use.
   const loadPublic = async (): Promise<PublicDonation[]> => {
@@ -392,6 +436,11 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         if (!row) throw new Error(`Donation ${id} not found`);
         return toDonation(row);
       },
+      async setDisplay(id, display) {
+        const row = check(await db.from("donations").update({ display: donationDisplaySchema.parse(display) }).eq("id", id).select("*").maybeSingle());
+        if (!row) throw new Error(`Donation ${id} not found`);
+        return toDonation(row);
+      },
       async void(id, reason) {
         if (!reason?.trim()) throw new InputError("A reason is required to void a donation");
         const row = check(await db.from("donations").update({ status: "void", void_reason: reason.trim() }).eq("id", id).select("*").maybeSingle());
@@ -455,10 +504,10 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     members: {
       async listPublic(q = {}) {
         return check(await db.from("members").select("*").eq("consent_display", true))
-          .map((r) => ({ ...toMember(r), cardCode: undefined, email: undefined }))
+          // Blanked before the search, so a hidden name can't be found by typing it.
+          .map((r) => publicPerson({ ...toMember(r), cardCode: undefined, email: undefined }))
           .filter((m) => (!q.memberType || m.memberType === q.memberType) && matchesSearch(q.search, [m.name, m.nameHi, m.village, m.gotra, m.fatherName]))
-          .map((m) => (m.phonePublic ? m : { ...m, phone: undefined }))
-          .sort((a, b) => a.name.localeCompare(b.name));
+          .sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(b.name));
       },
       async list() {
         return check(await db.from("members").select("*").order("name")).map(toMember);
@@ -475,11 +524,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     },
 
     committee: {
-      async listPublic() {
-        return check(await db.from("committee").select("*").order("post_rank"))
-          .map(toCommittee)
-          .map((c) => (c.phonePublic ? c : { ...c, phone: undefined }));
-      },
+      listPublic: committeePublic,
       async list() {
         return check(await db.from("committee").select("*").order("post_rank")).map(toCommittee);
       },
@@ -497,19 +542,25 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
     bookings: {
       async publicCalendar(from, to) {
         // A guest-room booking never marks the hall as taken.
-        return check(
-          await db.from("bookings").select("date, slot, hall, status").in("status", ["confirmed", "tentative"])
-            .neq("event_type", ROOMS_EVENT).gte("date", from).lte("date", to),
-        ).map((r: Row) => ({ date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status }));
+        const [settings, slots] = await Promise.all([
+          db.from("booking_settings").select("request_hold_hours").eq("id", 1).single(),
+          db.rpc("public_hall_slots", { p_from: from, p_to: to }),
+        ]);
+        return {
+          holdHours: check<Row>(settings).request_hold_hours,
+          days: (check(slots) as Row[]).map((r) => ({
+            date: r.date, slot: r.slot, hall: r.hall ?? null, status: r.status,
+            holdUntil: r.hold_until ? new Date(r.hold_until).toISOString() : null,
+          })),
+        };
       },
       async publicRooms(from, to) {
-        // A stay that began up to MAX_NIGHTS before `from` can still hold rooms on it.
         const [settings, stays] = await Promise.all([
-          db.from("booking_settings").select("rooms_total").eq("id", 1).single(),
-          db.from("bookings").select("date, rooms, nights").eq("status", "confirmed").eq("event_type", ROOMS_EVENT)
-            .not("rooms", "is", null).not("nights", "is", null).gte("date", addDays(from, -MAX_NIGHTS)).lte("date", to),
+          db.from("booking_settings").select("rooms_total, request_hold_hours").eq("id", 1).single(),
+          db.rpc("room_stays", { p_from: from, p_to: to }),
         ]);
-        return { total: check<Row>(settings).rooms_total, nights: bookedByNight(check(stays) as RoomStay[], from, to) };
+        const s = check<Row>(settings);
+        return { total: s.rooms_total, holdHours: s.request_hold_hours, nights: bookedByNight(check(stays) as RoomStay[], from, to) };
       },
       async createEnquiry(input) {
         return toBooking(
@@ -520,6 +571,19 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
             }).select("*").single(),
           ),
         );
+      },
+      async hold(input) {
+        const b = toBooking(
+          check(
+            await db.rpc("hold_booking", {
+              p: {
+                date: input.date, slot: input.slot, hall: hallFor(input), name: input.name, mobile: input.mobile,
+                event_type: input.eventType, guests: input.guests, message: input.message, ...staysFor(input),
+              },
+            }).single(),
+          ) as Row,
+        );
+        return { token: b.payToken!, until: b.holdExpiresAt! };
       },
       async list() {
         return (await selectAll((a, b) => db.from("bookings").select("*, booking_payments(*)").order("date").order("id").range(a, b))).map(toBooking);
@@ -557,7 +621,9 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         check(res);
       },
       async newEnquiryCount() {
-        const { count, error } = await db.from("bookings").select("id", { count: "exact", head: true }).eq("status", "enquiry");
+        // Waiting for the office's call: plain enquiries, and live holds whose rent is not agreed yet.
+        const { count, error } = await db.from("bookings").select("id", { count: "exact", head: true })
+          .or(`status.eq.enquiry,and(status.eq.tentative,advance_due_paise.is.null,hold_expires_at.gt.${new Date().toISOString()})`);
         if (error) throw new Error(error.message);
         return count ?? 0;
       },
@@ -572,7 +638,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
           check(
             await db.from("booking_settings").update({
               rooms_total: r.roomsTotal, hall_full_paise: r.hallFullPaise, hall_half_paise: r.hallHalfPaise,
-              room_night_paise: r.roomNightPaise, advance_percent: r.advancePercent, updated_at: new Date().toISOString(),
+              room_night_paise: r.roomNightPaise, advance_percent: r.advancePercent,
+              request_hold_hours: r.requestHoldHours, pay_hold_hours: r.payHoldHours, updated_at: new Date().toISOString(),
             }).eq("id", 1).select("*").single(),
           ),
         );
@@ -581,6 +648,9 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         assertPaise(amountPaise);
         assertPaise(duePaise);
         return toBooking(check(await db.rpc("ask_booking_advance", { p_id: id, p_amount: amountPaise, p_due: duePaise }).single()) as Row);
+      },
+      async extendHold(id) {
+        return toBooking(check(await db.rpc("extend_booking_hold", { p_id: id }).single()) as Row);
       },
       async verifyPayment(id, actor) {
         return toPayment(check(await db.rpc("verify_booking_payment", { p_id: id, p_actor: actor }).single()) as Row);
@@ -603,6 +673,7 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
         return {
           name: b.name, date: b.date, slot: b.slot, hall: b.hall, eventType: b.eventType, rooms: b.rooms ?? null, nights: b.nights ?? null,
           status: b.status, amountPaise: b.amountPaise ?? null, advanceDuePaise: b.advanceDuePaise ?? 0, advancePaise: b.advancePaise ?? 0,
+          held: isHeld(b), holdUntil: holdDeadline(b),
           available: problem === null,
           lastPayment: last ? { status: last.status, paymentRef: last.paymentRef, amountPaise: last.amountPaise } : null,
         };
@@ -610,6 +681,10 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       async submitPayment(token, utr) {
         if (!PAY_TOKEN_RE.test(token)) throw new InputError("BOOKING_CLOSED");
         return toPayment(check(await db.rpc("submit_booking_payment", { p_token: token, p_ref: utr }).single()) as Row);
+      },
+      async releaseHold(token) {
+        if (!PAY_TOKEN_RE.test(token)) throw new InputError("BOOKING_CLOSED");
+        check(await db.rpc("release_booking_hold", { p_token: token }).single());
       },
     },
 
@@ -620,6 +695,8 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
           throw new InputError("UPI ID must look like name@bank, e.g. jatbhawan@sbi.");
         }
         if (patch.upiId !== undefined) patch = { ...patch, upiId: patch.upiId.trim() };
+        if (patch.mapUrl !== undefined) patch = { ...patch, mapUrl: patch.mapUrl.trim() };
+        if (patch.mapUrl && !/^https:\/\/\S{1,490}$/.test(patch.mapUrl)) throw new InputError("The map link must start with https://");
         return toTrust(check(await db.from("trust_settings").update(fromTrust(patch)).eq("id", 1).select("*").single()));
       },
     },
@@ -687,6 +764,46 @@ export function createSupabaseRepos(db: SupabaseClient = serviceClient(), opts: 
       },
       async remove(id) {
         check(await db.from("invitations").delete().eq("id", id));
+      },
+    },
+
+    news: {
+      async listPublic(limit) {
+        let q = db.from("news").select("*").eq("is_published", true).order("news_date", { ascending: false }).order("created_at", { ascending: false });
+        if (limit) q = q.limit(limit);
+        return check(await q).map(toPublicNews);
+      },
+      async getPublic(slug) {
+        if (!isInviteSlug(slug)) return null;
+        const row = check(await db.from("news").select("*").eq("slug", slug).eq("is_published", true).maybeSingle());
+        return row ? toPublicNews(row) : null;
+      },
+      async list() {
+        return check(await db.from("news").select("*").order("news_date", { ascending: false }).order("created_at", { ascending: false })).map(toNews);
+      },
+      async save(id, input) {
+        const parsed = newsInputSchema.safeParse(input);
+        if (!parsed.success) throw new InputError(`Check the ${[...new Set(parsed.error.issues.map((i) => i.path[0]))].join(", ")}`);
+        const v = parsed.data;
+        const row = {
+          kind: v.kind, title_hi: v.titleHi, title_en: v.titleEn, body_hi: v.bodyHi, body_en: v.bodyEn,
+          author: v.author, show_author: v.showAuthor, cover_src: v.cover ?? null, images: v.images, news_date: v.date,
+          is_published: v.isPublished, updated_at: new Date().toISOString(),
+        };
+        // No address given: a new post gets one from its English title, or its date; an edited post keeps its own.
+        const auto = slugify(v.titleEn).slice(0, 50).replace(/-+$/, "");
+        const base = v.slug || (auto.length >= 3 ? auto : `${v.kind}-${v.date}`);
+        const write = (slug: string) =>
+          id
+            ? db.from("news").update({ ...row, ...(v.slug ? { slug } : {}) }).eq("id", id).select("*").single()
+            : db.from("news").insert({ ...row, slug }).select("*").single();
+        let res = await write(base);
+        if (res.error?.code === "23505" && !v.slug) res = await write(`${base}-${crypto.randomUUID().slice(0, 6)}`);
+        if (res.error?.code === "23505") throw new InputError(`The web address "${v.slug}" is already used by another post`);
+        return toNews(check(res));
+      },
+      async remove(id) {
+        check(await db.from("news").delete().eq("id", id));
       },
     },
 

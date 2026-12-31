@@ -9,6 +9,8 @@ const ITEMS = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/donations", label: "Donations" },
   { href: "/admin/bookings", label: "Bookings" },
+  { href: "/admin/news", label: "News" },
+  { href: "/admin/committee", label: "Committee" },
   { href: "/admin/members", label: "Members" },
   { href: "/admin/membership", label: "Membership" },
   { href: "/admin/content", label: "Website text" },
@@ -42,7 +44,7 @@ export function AdminNav({ email }: { email: string }) {
           className="order-last -mx-(--gutter) flex w-[calc(100%+2*var(--gutter))] gap-1 overflow-x-auto px-(--gutter) pb-1 [scrollbar-width:thin] lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0"
         >
           {ITEMS.map((i) => {
-            const active = i.href === "/admin" ? pathname === "/admin" : pathname.startsWith(i.href);
+            const active = i.href === "/admin" ? pathname === "/admin" : pathname === i.href || pathname.startsWith(`${i.href}/`);
             return (
               <Link
                 key={i.href}

@@ -190,7 +190,7 @@ export function HallCalendar({
         <div className="mt-(--space-md) border-t border-line pt-(--space-sm)">
           <p className="font-semibold">{t("legend")}</p>
           <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-2 text-[0.95rem]">
-            {(day ? (["available", "booked", "partial"] as const) : (["available", "booked", "partial", "tentative"] as const)).map((s) => (
+            {(["available", "booked", "partial", "tentative"] as const).map((s) => (
               <li key={s} className="flex items-center gap-2">
                 <span aria-hidden="true" className={`inline-flex size-7 items-center justify-center rounded-[8px] text-xs ${STATUS_STYLE[s]}`}>
                   {STATUS_MARK[s]}

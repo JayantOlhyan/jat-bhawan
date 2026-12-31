@@ -1,14 +1,14 @@
 /**
  * Loads the starting data into an empty Supabase project:
  *  - reference data: funds, tiers, trust details, the 36 bundled photos;
- *  - with --samples: the demo's sample donations, members, committee and
- *    bookings, flagged is_sample (Admin → Dashboard → "Remove sample data").
+ *  - with --samples: the demo's sample donations, members and bookings, flagged is_sample (Admin → Dashboard → "Remove sample data").
+ * The committee is filled by migration 0023, not here.
  * Each table is filled only when it is empty, so running it twice is safe.
  *
  * Run: npx tsx --env-file=.env.local scripts/seed.mts [--samples]
  */
 import { createClient } from "@supabase/supabase-js";
-import { SEED_BOOKINGS, SEED_COMMITTEE, SEED_DONATIONS, SEED_FUNDS, SEED_MEMBERS, SEED_TIERS, SEED_TRUST } from "../src/lib/data/seed";
+import { SEED_BOOKINGS, SEED_DONATIONS, SEED_FUNDS, SEED_MEMBERS, SEED_TIERS, SEED_TRUST } from "../src/lib/data/seed";
 import { HALL_PREVIEW, PHOTO_SECTIONS, photoSrc } from "../src/lib/photos";
 import { parseReceiptNo } from "../src/lib/receipt";
 
@@ -57,10 +57,6 @@ if (samples) {
   await fillIfEmpty("members", SEED_MEMBERS.map((m) => ({
     name: m.name, name_hi: m.nameHi ?? null, father_name: m.fatherName, gotra: m.gotra, village: m.village, member_type: m.memberType,
     phone: m.phone ?? null, phone_public: m.phonePublic, consent_display: m.consentDisplay, is_sample: true,
-  })));
-  await fillIfEmpty("committee", SEED_COMMITTEE.map((c) => ({
-    post_hi: c.postHi, post_en: c.postEn, post_rank: c.postRank, name: c.name, name_hi: c.nameHi ?? null, father_name: c.fatherName,
-    term_label: c.termLabel, phone: c.phone ?? null, phone_public: c.phonePublic, is_sample: true,
   })));
   await fillIfEmpty("bookings", SEED_BOOKINGS.map((b) => ({
     date: b.date, slot: b.slot, hall: b.hall, status: b.status, name: b.name, mobile: b.mobile, event_type: b.eventType, guests: b.guests,

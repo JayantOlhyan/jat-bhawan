@@ -18,11 +18,12 @@ import { DONATION_PRESETS_RUPEES, formatINR, rupeesToPaise } from "@/lib/money";
 import { openCheckout, type StartedOrder } from "@/lib/payments/checkout";
 import {
   donationFormSchema,
-  MAX_DONATION_RUPEES,
+  MAX_ONLINE_DONATION_RUPEES,
   upiMissing,
   type DonationFormInput,
   type DonationFormValues,
 } from "@/lib/schemas";
+import { TreasurerCard } from "./TreasurerCard";
 import { TestPaymentDialog } from "./TestPaymentDialog";
 import { UpiQr } from "./UpiQr";
 
@@ -105,8 +106,8 @@ export function DonateForm({
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const amountOk = typeof amount === "number" && Number.isInteger(amount) && amount >= 1 && amount <= MAX_DONATION_RUPEES;
-  const overMax = typeof amount === "number" && amount > MAX_DONATION_RUPEES;
+  const amountOk = typeof amount === "number" && Number.isInteger(amount) && amount >= 1 && amount <= MAX_ONLINE_DONATION_RUPEES;
+  const overMax = typeof amount === "number" && amount > MAX_ONLINE_DONATION_RUPEES;
   const amountLabel = amountOk ? formatINR(rupeesToPaise(amount)) : "";
   const fund = funds.find((f) => f.id === fundId);
   const fundLabel = fund ? pick(locale, fund.nameHi, fund.nameEn) : "";
@@ -305,9 +306,7 @@ export function DonateForm({
               )}
             </div>
             {overMax && (
-              <p role="alert" className="rounded-(--radius-card) border border-warn bg-warn-tint p-3 font-medium text-warn">
-                {t("overMax")}
-              </p>
+              <TreasurerCard amountRupees={amount} contact={trust.contact} />
             )}
           </section>
 
@@ -436,5 +435,6 @@ export function DonateForm({
 const noSubscribe = () => () => {};
 function amountFromUrl(): number | null {
   const n = Number(new URLSearchParams(window.location.search).get("amount"));
-  return Number.isInteger(n) && n >= 1 && n <= MAX_DONATION_RUPEES ? n : null;
+  // Above the online limit too: the form then shows the Treasurer in place of the payment.
+  return Number.isInteger(n) && n >= 1 && n <= 999_999_999 ? n : null;
 }

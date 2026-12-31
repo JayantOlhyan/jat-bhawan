@@ -2,7 +2,8 @@
  * Two ways into the admin panel, both Supabase Auth users with
  * app_metadata.role = "admin":
  *
- * 1. Google: only the trust's office address. ADMIN_GOOGLE_EMAIL replaces it.
+ * 1. Google: only the trust's office address. ADMIN_GOOGLE_EMAIL replaces it
+ *    (several addresses: separate them with commas).
  *    Not read from Admin → Settings: whoever is signed in must never be able to
  *    hand the panel to another account by editing the email shown on the website.
  * 2. Password: one user with a fixed address (never shown, never emailed); set or
@@ -13,8 +14,10 @@
  */
 const DEFAULT_ADMIN_EMAIL = "jaatsabhanajafgarh@gmail.com";
 
-export function adminGoogleEmail(): string {
-  return (process.env.ADMIN_GOOGLE_EMAIL?.trim() || DEFAULT_ADMIN_EMAIL).toLowerCase();
+/** Every Google address that may open the panel; never empty. */
+export function adminGoogleEmails(): string[] {
+  const set = (process.env.ADMIN_GOOGLE_EMAIL ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return set.length ? set : [DEFAULT_ADMIN_EMAIL];
 }
 
 /** The password account's address, or null when production has none set. */
@@ -40,15 +43,15 @@ interface AdminClaims {
  * True for a session of one of the two admin accounts: the server has marked it
  * app_metadata.role = "admin" (only the secret key can set app_metadata; for the
  * Google account /api/admin/callback does so only after Google vouched for the
- * address), and its address is one of the two allowed ones.
+ * address), and its address is one of the allowed ones.
  */
 export function isAdminClaims(claims: AdminClaims | null | undefined): boolean {
   if (claims?.app_metadata?.role !== "admin") return false;
   const email = claims.email?.toLowerCase();
-  return !!email && (email === adminGoogleEmail() || email === passwordAccountEmailOrNull());
+  return !!email && (adminGoogleEmails().includes(email) || email === passwordAccountEmailOrNull());
 }
 
-/** True when the address is the Google admin account (it has no password to protect). */
+/** True when the address is a Google admin account (it has no password to protect). */
 export function isGoogleAdmin(email: string): boolean {
-  return email.toLowerCase() === adminGoogleEmail();
+  return adminGoogleEmails().includes(email.toLowerCase());
 }

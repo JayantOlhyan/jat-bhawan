@@ -53,15 +53,16 @@ Real backend, replacing the earlier browser-only mock. Supabase project **jat-bh
 - **Data layer:** server code uses `getServerRepos()` (`src/lib/data/server.ts` → `src/lib/data/supabase/repos.ts`); browser code uses `getRepos()` (`src/lib/data/http/repos.ts`), which posts to `/api/rpc`. `src/lib/data/rpc.ts` lists every method the browser may call and whether it needs an admin.
 - **Live updates:** database triggers send a content-free ping on the Realtime channel `jb-changes`; open pages refetch.
 - **Receipt numbers:** `verify_donation()` in Postgres allocates `PREFIX/FY/0001` under a row lock: gap-free, no duplicates.
+- **News and people:** `news`, and the committee with its show/hide switches, need migration 0023. Apply it before deploying.
 - **Hall clashes:** a trigger refuses a confirmed booking that overlaps another (full day clashes with both halves).
 - **Guest rooms:** a confirmed stay takes its rooms on every night; confirming is refused when a night would go over the number of rooms (Admin → Settings, 24).
 - **Booking advance:** Admin → Bookings → "Ask for advance" makes a private `/booking/<token>` page with the UPI QR. The customer enters the UTR, the office checks the bank statement and marks it received or not. The office still confirms the booking itself. Needs migration 0021.
-- **Enquiries on WhatsApp:** sending the hall or room form saves the enquiry (Admin → Bookings), then opens WhatsApp to the Treasurer (`officeWhatsApp()` in `src/lib/contacts.ts`; Admin → Settings → WhatsApp overrides it) with every answer written in. The visitor presses Send. No WhatsApp Business API.
+- **Enquiries on WhatsApp:** sending the hall or room form saves the enquiry (Admin → Bookings), then opens WhatsApp to the Treasurer (`officeWhatsApp()` in `src/lib/contacts.ts`; Admin → Settings → WhatsApp overrides it) with every answer written in. The visitor presses Send. No WhatsApp Business API. After a slot hold the page stays open, because it shows the private booking link; its WhatsApp button carries the same message.
 - **Admin:** two ways in, both Supabase Auth users with `app_metadata.role = "admin"` (`src/lib/admin-account.ts`). The footer's "Admin" link opens `/admin/login`:
-  - **Sign in with Google** (`/api/admin/google` → Google → `/api/admin/callback`): only `jaatsabhanajafgarh@gmail.com` (or `ADMIN_GOOGLE_EMAIL`). Its first sign-in gives it the admin role; any other Google account is signed out and its user deleted. 2-step verification is the Google account's own: keep it on.
+  - **Sign in with Google** (`/api/admin/google` → Google → `/api/admin/callback`): only `jaatsabhanajafgarh@gmail.com` (or the addresses in `ADMIN_GOOGLE_EMAIL`, separated by commas). Its first sign-in gives it the admin role; any other Google account is signed out and its user deleted. 2-step verification is the Google account's own: keep it on.
   - **Password:** one user with a fixed address (`ADMIN_ACCOUNT_EMAIL`), optional 2-step code (`/admin/mfa`). Change the password at `/admin/password`.
 
-  Admin can edit donations, bookings (rent, advance, notes, office entries), members and committee (with photos), **all website text** in Hindi and English (`/admin/content`), photos (`/admin/photos`), trust details, funds, tiers, payment mode and receipt settings (`/admin/settings`).
+  Admin can edit donations, bookings (rent, advance, notes, office entries), **news and articles** (`/admin/news`, shown on `/news` and the home page), members and committee (photos, details, and a tick each for name, photo and phone; a hidden name is never sent to the browser), **all website text** in Hindi and English (`/admin/content`), photos (`/admin/photos`), trust details, funds, tiers, payment mode and receipt settings (`/admin/settings`).
 - **Donations:** `/api/donate` → Razorpay order → Checkout → `/api/donate/verify` checks the signature; `/api/razorpay/webhook` catches payments whose browser closed. Manual UPI (QR + UTR, verified by the office) is a switch in Settings. Without Razorpay keys, development uses the built-in test dialog.
 - **E-receipts:** when a receipt is issued (online payment, office verify, cash/cheque entry) it is sent to the donor's mobile: WhatsApp Cloud API with the receipt PDF (`/api/receipts/[id]/pdf`, printed by headless Chromium), then MSG91 SMS with a link as the fallback. Every attempt is logged and shown per donation, with "Send receipt now".
 
@@ -73,7 +74,7 @@ npm run admin:create -- 'the-admin-password'   # sets or resets the admin passwo
 npx playwright install chromium  # receipt PDFs in local dev
 npm run dev                      # http://localhost:3000/admin
 ```
-"Sign in with Google" needs Google turned on once in Supabase: **Authentication → Sign In / Providers → Google** with a Google Cloud OAuth client (Web application; authorised redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`), and **Authentication → URL Configuration → Redirect URLs** listing `http://localhost:3000/api/admin/callback` and `https://<your-domain>/api/admin/callback`.
+"Sign in with Google" needs Google turned on once in Supabase (step by step: [docs/GOOGLE-LOGIN.md](docs/GOOGLE-LOGIN.md)): **Authentication → Sign In / Providers → Google** with a Google Cloud OAuth client (Web application; authorised redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`), and **Authentication → URL Configuration → Redirect URLs** listing `http://localhost:3000/api/admin/callback` and `https://<your-domain>/api/admin/callback`.
 
 Then add the Razorpay, WhatsApp and MSG91 variables from `.env.example` as each account is ready; Admin → Dashboard → Setup shows what is connected. On Netlify, set the same variables (plus `NEXT_PUBLIC_SITE_URL`).
 

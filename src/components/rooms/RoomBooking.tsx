@@ -13,25 +13,30 @@ import { track } from "@/lib/analytics";
 import { addDays, todayKeyIST } from "@/lib/calendar";
 import { useLiveQuery } from "@/lib/data/hooks";
 import { getRepos } from "@/lib/data";
+import { HOLD_LIMIT, HOLDS_OFF, ROOMS_FULL, ROOMS_HELD, type HoldResult } from "@/lib/data/repos";
+import { HoldDone } from "@/components/booking/HoldDone";
 import { RpcError } from "@/lib/data/http/repos";
 import { enquiryMessage } from "@/lib/enquiry-message";
 import { ROOMS_EVENT } from "@/lib/events";
 import { formatDay, whatsappLink, type AppLocale } from "@/lib/format";
-import { freeForStay, freeOn, MAX_NIGHTS, roomDayStatus, type RoomAvailability } from "@/lib/rooms";
+import { freeForStay, freeIfHoldsEnd, freeOn, MAX_NIGHTS, roomDayStatus, type RoomAvailability } from "@/lib/rooms";
 import { roomEnquirySchema, type RoomEnquiryInput, type RoomEnquiryValues } from "@/lib/schemas";
 
 /**
  * The guest-room booking on /rooms: pick a check-in date on the calendar,
  * say how many rooms and nights, and send. The calendar shows how many of the
- * rooms are free each night (confirmed bookings only), and a stay with too few
- * free on any night cannot be sent. It goes to the office as an enquiry of type
- * "rooms", which never marks the hall calendar.
+ * rooms are free each night. Free rooms are held for a day while the office calls
+ * (migration 0022); rooms that are only on hold for others can be waited for; a
+ * stay that confirmed bookings leave no room for cannot be sent. Bookings of type
+ * "rooms" never mark the hall calendar.
  */
 export function RoomBooking({ officePhone }: { officePhone: string }) {
   const t = useTranslations("Rooms");
   const te = useTranslations("Enquiry");
   const tv = useTranslations("Validation");
   const tc = useTranslations("Common");
+  const ts = useTranslations("Slots");
+  const [turn, setTurn] = useState(0);
   const locale = useLocale() as AppLocale;
 
   // Clock-dependent state starts after mount so the static HTML never disagrees with the browser.
@@ -58,7 +63,7 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
         return { from, to, rooms: null };
       }
     },
-    [from, to],
+    [from, to, turn],
     ["bookings"],
     null,
   );
@@ -83,7 +88,13 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
   // Only judged for a stay that lies wholly in the nights loaded; otherwise the office checks it.
   const stayKnown = !!rooms && !!date && nights >= 1 && nights <= MAX_NIGHTS && date >= from && addDays(date, nights - 1) <= to;
   const free = stayKnown ? freeForStay(rooms, date, nights) : null;
-  const tooFew = free !== null && wanted > free;
+  const short = free !== null && wanted > free;
+  // Enough once the holds run out: worth waiting for. Otherwise the rooms are simply gone.
+  const waiting = short && !!rooms && wanted <= freeIfHoldsEnd(rooms, date, nights);
+  const tooFew = short && !waiting;
+  const holdHours = rooms?.holdHours ?? 0;
+  const canHold = holdHours > 0 && !waiting;
+  const [held, setHeld] = useState<{ hold: HoldResult; what: string; details: string } | null>(null);
   const [done, setDone] = useState<{ date: string; rooms: number; whatsappUrl: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const bot = useFormGuard();
@@ -92,11 +103,23 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
   const onSubmit = async (v: RoomEnquiryValues) => {
     if (tooFew) return;
     setFailed(null);
+    const day = (k: string) => formatDay(locale, k, { weekday: "long" });
+    // The whole form as a WhatsApp message to the Treasurer.
+    const details = enquiryMessage(te("wa.roomsTitle"), [
+      [te("wa.name"), v.name],
+      [te("mobile"), v.mobile],
+      [t("checkIn"), day(v.date)],
+      [te("wa.checkOut"), day(addDays(v.date, v.nights))],
+      [t("nights"), v.nights],
+      [t("rooms"), v.rooms],
+      [t("guests"), v.guests],
+      [te("wa.message"), v.message],
+    ]);
     try {
       await bot.ready();
-      await getRepos().bookings.createEnquiry({
+      const input = {
         date: v.date,
-        slot: "full",
+        slot: "full" as const,
         name: v.name,
         mobile: v.mobile,
         eventType: ROOMS_EVENT,
@@ -104,25 +127,28 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
         message: v.message,
         rooms: v.rooms,
         nights: v.nights,
-      }, bot.guard());
+      };
+      if (canHold) {
+        const hold = await getRepos().bookings.hold(input, bot.guard());
+        if (hold) {
+          setHeld({ hold, details, what: ts("roomsWhat", { rooms: v.rooms, nights: v.nights, date: formatDay(locale, v.date) }) });
+          track("room_hold", { rooms: v.rooms, nights: v.nights });
+          return;
+        }
+      } else {
+        await getRepos().bookings.createEnquiry(input, bot.guard());
+      }
     } catch (e) {
+      const code = e instanceof Error ? e.message : "";
+      if (code === ROOMS_FULL || code === ROOMS_HELD || code === HOLDS_OFF) {
+        setTurn((n) => n + 1);
+        return setFailed(ts("justTaken"));
+      }
+      if (code === HOLD_LIMIT) return setFailed(ts("limit"));
       setFailed(e instanceof RpcError && e.status === 429 ? tc("rateLimited") : te("error"));
       return;
     }
-    const day = (k: string) => formatDay(locale, k, { weekday: "long" });
-    const whatsappUrl = whatsappLink(
-      enquiryMessage(te("wa.roomsTitle"), [
-        [te("wa.name"), v.name],
-        [te("mobile"), v.mobile],
-        [t("checkIn"), day(v.date)],
-        [te("wa.checkOut"), day(addDays(v.date, v.nights))],
-        [t("nights"), v.nights],
-        [t("rooms"), v.rooms],
-        [t("guests"), v.guests],
-        [te("wa.message"), v.message],
-      ]),
-      officePhone,
-    );
+    const whatsappUrl = whatsappLink(details, officePhone);
     setDone({ date: v.date, rooms: v.rooms, whatsappUrl });
     track("room_enquiry", { rooms: v.rooms, nights: v.nights });
     // Same tab on purpose: after the save above, browsers block a new window. Phones open the app over this page.
@@ -164,7 +190,9 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
       </div>
 
       <div id="room-enquiry" className="border-t border-line pt-(--space-lg)">
-        {done ? (
+        {held ? (
+          <HoldDone hold={held.hold} what={held.what} details={held.details} officePhone={officePhone} onAnother={() => { reset(); setHeld(null); }} />
+        ) : done ? (
           <EnquirySent
             testId="room-enquiry-done"
             body={t("thanks", { rooms: done.rooms, date: formatDay(locale, done.date) })}
@@ -184,7 +212,7 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
             </div>
             {/* Always in the page, so a screen reader hears it change. */}
             <p role="status" data-testid="rooms-free" className={free === null ? "sr-only" : tooFew ? "rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error" : "text-ink-soft"}>
-              {free === null ? "" : tooFew ? t("notEnough", { count: free }) : t("freeForStay", { count: free })}
+              {free === null ? "" : tooFew ? t("notEnough", { count: free }) : waiting ? ts("roomsWait", { count: free }) : t("freeForStay", { count: free })}
             </p>
             <Field label={te("name")} error={err(errors.name?.message)} required>
               {(p) => <input {...p} {...register("name")} autoComplete="name" className="field" />}
@@ -197,9 +225,9 @@ export function RoomBooking({ officePhone }: { officePhone: string }) {
             </Field>
             {failed && <p role="alert" className="rounded-(--radius-card) border border-error bg-error-tint p-3 font-medium text-error">{failed}</p>}
             <button type="submit" className="btn btn-primary w-full text-lg" disabled={isSubmitting || !today || tooFew} aria-busy={isSubmitting}>
-              {t("submit")}
+              {canHold ? ts("holdRooms", { hours: holdHours }) : waiting ? ts("wait") : t("submit")}
             </button>
-            <p className="text-center text-ink-soft">{te("waHint")}</p>
+            <p className="text-center text-sm text-ink-soft">{canHold ? ts("holdNote") : te("waHint")}</p>
           </form>
         )}
       </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { advanceLeft, usualAdvance, usualRent } from "./advance";
 import type { BookingRates } from "./data/types";
-import { bookedByNight, freeForStay, freeOn, roomDayStatus } from "./rooms";
+import { bookedByNight, freeForStay, freeIfHoldsEnd, freeOn, roomDayStatus } from "./rooms";
 
 describe("guest rooms per night", () => {
   const stays = [
@@ -22,6 +22,13 @@ describe("guest rooms per night", () => {
   it("shows a night as booked only when every room is taken", () => {
     expect(["2027-01-11", "2027-01-12", "2027-01-14"].map((d) => roomDayStatus(a, d))).toEqual(["partial", "booked", "available"]);
   });
+  it("rooms on hold are not free, but are worth waiting for", () => {
+    const h = { total: 24, nights: bookedByNight([{ date: "2027-01-10", rooms: 10, nights: 1, status: "confirmed" }, { date: "2027-01-10", rooms: 14, nights: 1, status: "tentative" }], "2027-01-10", "2027-01-10") };
+    expect(h.nights).toEqual([{ date: "2027-01-10", booked: 24, held: 14 }]);
+    expect(freeForStay(h, "2027-01-10", 1)).toBe(0);
+    expect(freeIfHoldsEnd(h, "2027-01-10", 1)).toBe(14);
+    expect(roomDayStatus(h, "2027-01-10")).toBe("tentative");
+  });
   it("never shows fewer than none (the number of rooms was lowered later)", () => {
     expect(freeOn({ total: 10, nights: [{ date: "2027-01-11", booked: 20 }] }, "2027-01-11")).toBe(0);
   });
@@ -29,8 +36,8 @@ describe("guest rooms per night", () => {
 
 describe("rent and advance", () => {
   // Test numbers, not the trust's rates.
-  const rates: BookingRates = { roomsTotal: 24, hallFullPaise: 1000_00, hallHalfPaise: 600_00, roomNightPaise: 100_00, advancePercent: 33 };
-  const none: BookingRates = { roomsTotal: 24, hallFullPaise: null, hallHalfPaise: null, roomNightPaise: null, advancePercent: null };
+  const rates: BookingRates = { roomsTotal: 24, hallFullPaise: 1000_00, hallHalfPaise: 600_00, roomNightPaise: 100_00, advancePercent: 33, requestHoldHours: 24, payHoldHours: 48 };
+  const none: BookingRates = { roomsTotal: 24, hallFullPaise: null, hallHalfPaise: null, roomNightPaise: null, advancePercent: null, requestHoldHours: 24, payHoldHours: 48 };
 
   it("works out the usual rent, and gives none while a rate is not set", () => {
     expect(usualRent({ eventType: "wedding", slot: "full" }, rates)).toBe(1000_00);

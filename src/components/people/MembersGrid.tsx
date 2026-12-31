@@ -70,14 +70,15 @@ export function MembersGrid({ initial }: { initial: Member[] }) {
         >
           {shown.map((m) => {
             const name = inScript(pick(locale, m.nameHi || m.name, m.name), locale);
+            const kept = !m.showName;
             return (
               <li key={m.id} className={`card-raised flex gap-(--space-md) p-(--space-md) ${fresh.has(m.id) ? "result-in" : ""}`}>
-                <Avatar name={name} photo={m.photo} />
+                <Avatar name={name} photo={m.photo} fallback={kept ? "portrait" : "initials"} />
                 <div className="min-w-0">
-                  <p className="text-lg font-semibold break-words">{name}</p>
-                  <p className="text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(m.fatherName, locale) })}</p>
-                  <p className="text-[0.95rem]">{tc("gotra")}: {inScript(m.gotra, locale)}</p>
-                  <p className="text-[0.95rem]">{tc("village")}: {inScript(m.village, locale)}</p>
+                  <p className={`text-lg break-words ${kept ? "text-ink-soft" : "font-semibold"}`}>{kept ? t("nameHidden") : name}</p>
+                  {m.fatherName && <p className="text-[0.95rem] text-ink-soft break-words">{tc("sonOf", { name: inScript(m.fatherName, locale) })}</p>}
+                  {m.gotra && <p className="text-[0.95rem]">{tc("gotra")}: {inScript(m.gotra, locale)}</p>}
+                  {m.village && <p className="text-[0.95rem]">{tc("village")}: {inScript(m.village, locale)}</p>}
                   <p className="mt-(--space-2xs) inline-block rounded-(--radius-pill) border border-line bg-sand px-(--space-sm) text-[0.85rem] font-semibold text-maroon">{t(`types.${m.memberType}`)}</p>
                   {m.phone && (
                     <p className="mt-1">

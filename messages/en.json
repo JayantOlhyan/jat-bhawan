@@ -73,6 +73,10 @@
       "rooms": {
         "title": "Guest Rooms in Najafgarh, Delhi | Jat Bhawan",
         "description": "24 air-conditioned guest rooms at Jat Bhawan, Najafgarh, Delhi, each with a double bed and an attached bathroom. Pick a check-in date and send an enquiry."
+      },
+      "news": {
+        "title": "News and Articles | Jat Bhawan, Najafgarh",
+        "description": "News, events and articles from Jat Bhawan, Najafgarh and the Jat Samaj."
       }
     },
     "membership": "Membership",
@@ -80,7 +84,8 @@
     "verify": "Verify a receipt or card",
     "rooms": "Guest rooms",
     "booking": "Your booking",
-    "certificate": "Certificate of Honour"
+    "certificate": "Certificate of Honour",
+    "news": "News and articles"
   },
   "Banner": {
     "text": "Demo site: all names, amounts and details are sample data"
@@ -103,7 +108,8 @@
     "skip": "Skip to content",
     "languageSelf": "English",
     "breadcrumb": "Breadcrumb",
-    "rooms": "Rooms"
+    "rooms": "Rooms",
+    "news": "News"
   },
   "Footer": {
     "address": "Address",
@@ -180,7 +186,7 @@
     "hallCapacity": "Capacity",
     "hallCapacityValue": "Two halls, 400 guests each",
     "hallHow": "How to book",
-    "hallHowValue": "Pick a free date, send an enquiry, the office confirms",
+    "hallHowValue": "Pick a free date and slot, we hold it for you, the office confirms",
     "call": "Call the office",
     "slipTitle": "Give to the building fund",
     "slipChoose": "Choose an amount",
@@ -273,7 +279,9 @@
       "Lifts to every floor"
     ],
     "bookRoom": "Book a room",
-    "spacesNote": "Rent for the halls and rooms is shared on enquiry. The Jat Samaj is always given priority."
+    "spacesNote": "Rent for the halls and rooms is shared on enquiry. The Jat Samaj is always given priority.",
+    "newsTitle": "Latest news",
+    "newsAll": "All news and articles"
   },
   "Ticker": {
     "empty": "Donations will appear here",
@@ -292,7 +300,6 @@
     "amount": "Amount",
     "custom": "Other amount (₹)",
     "customPlaceholder": "Enter amount",
-    "overMax": "For donations above ₹10,00,000 please contact the office.",
     "donorDetails": "Donor details",
     "name": "Full name",
     "fatherName": "Father's / husband's name",
@@ -327,7 +334,13 @@
     "closedTitle": "Online donation is under maintenance",
     "closedBody": "We cannot take donations online right now. To donate, please call or visit the Bhawan office.",
     "closedContact": "Contact the office",
-    "upiHint": "If your UPI app refuses, scan the QR code instead."
+    "upiHint": "If your UPI app refuses, scan the QR code instead.",
+    "largeTitle": "Up to {limit} can be given online",
+    "largeBody": "For a larger donation, please speak to {name}. The WhatsApp message is already written for you.",
+    "largeWa": "Namaste, I want to donate {amount} to Jat Bhawan, Najafgarh. Please tell me how to pay.",
+    "largeWaButton": "Message on WhatsApp",
+    "largeCall": "Call {phone}",
+    "theOffice": "the Bhawan office"
   },
   "Payment": {
     "title": "Test payment: no money will be charged",
@@ -423,7 +436,8 @@
       "honorary": "Honorary member"
     },
     "empty": "No members match your search",
-    "none": "No members are listed yet"
+    "none": "No members are listed yet",
+    "nameHidden": "Name not shown"
   },
   "Committee": {
     "title": "Committee",
@@ -434,7 +448,8 @@
     "photoOf": "Photo of {name}",
     "org": "Core committee, Jat Samaj Najafgarh",
     "call": "Call",
-    "noPhone": "Please contact through the Bhawan office."
+    "noPhone": "Please contact through the Bhawan office.",
+    "none": "The committee list is coming soon"
   },
   "Hall": {
     "title": "Marriage and community hall in Najafgarh",
@@ -456,7 +471,7 @@
     "freeUseValue": "For Jat Samaj meetings and activities, nation-building work such as educational programmes for students, and Army personnel",
     "calendarTitle": "Availability",
     "enquiryTitle": "Send an enquiry",
-    "enquiryLead": "The office will call you back to confirm availability and the rate",
+    "enquiryLead": "Choose a date, then a free slot. We keep it for you while the office calls about the rent.",
     "photoAlt": "The Jat Bhawan main hall: a carpeted open floor with sofas, chairs and ceiling fans",
     "galleryTitle": "A look inside",
     "seeAll": "See all {count} photos of the Bhawan",
@@ -486,7 +501,7 @@
       },
       "booking": {
         "q": "How do I book a date?",
-        "a": "Pick a free date on the calendar on this page and send an enquiry with your name, phone number and the event. The Jat Bhawan office in Najafgarh calls you back to confirm availability and the rate. A date is held only after the office confirms it."
+        "a": "Pick a date on the calendar on this page, choose a free hall and slot, and send your name, phone number and the event. The slot is held for you for a limited time while the Jat Bhawan office in Najafgarh calls you to agree the rent. It is booked once the advance is received and the office confirms it."
       },
       "facilities": {
         "q": "What facilities come with the hall?",
@@ -516,8 +531,8 @@
     "rate": "Room rent is shared on enquiry.",
     "galleryTitle": "Inside the rooms",
     "bookingTitle": "Book a room",
-    "bookingLead": "Choose your check-in date and tell us how many rooms you need. The office will call you to confirm.",
-    "calendarNote": "Pick a check-in date. The office holds the rooms once it confirms your booking.",
+    "bookingLead": "Choose your check-in date and tell us how many rooms you need. We keep them for you while the office calls about the rent.",
+    "calendarNote": "Pick a check-in date. Rooms on hold for others are not counted as free.",
     "checkIn": "Check-in date",
     "nights": "Nights",
     "rooms": "Rooms",
@@ -526,7 +541,7 @@
     "thanks": "Thank you. The office will call you about {rooms, plural, one {# room} other {# rooms}} from {date}.",
     "goodTitle": "Good to know",
     "good": [
-      "A room is held only after the office confirms the booking.",
+      "Rooms are held for a short time when you ask. They are booked only after the office confirms.",
       "Alcohol and non-vegetarian food are not allowed anywhere on the premises.",
       "Confirmed bookings cannot be cancelled, and payments are not refunded.",
       "The Jat Samaj is always given priority."
@@ -547,10 +562,10 @@
     "available": "Available",
     "booked": "Booked",
     "partial": "Partly booked",
-    "tentative": "Tentative",
+    "tentative": "On hold",
     "past": "Past date",
     "selected": "Selected",
-    "help": "Use the arrow keys to move between dates. Press Enter to choose a date for your enquiry.",
+    "help": "Use the arrow keys to move between dates. Press Enter to choose a date and see its slots.",
     "hallsNote": "Two halls of 400 guests each. A date shows as booked only when both halls are taken.",
     "unavailable": "Hall availability could not be loaded. You can still request a date below and the office will check it.",
     "weekdays": [
@@ -657,6 +672,46 @@
     "utrUsed": "This UTR number has already been used for another payment. Please check the number in your UPI app.",
     "error": "Could not send the UTR. Do not pay again. Please try once more or call the office."
   },
+  "Slots": {
+    "free": "Free",
+    "booked": "Booked",
+    "held": "On hold",
+    "heldUntil": "On hold until {time}",
+    "choose": "Choose a slot for {date}",
+    "pickFirst": "Choose a hall and slot first.",
+    "hold": "Hold this slot for {hours, plural, one {# hour} other {# hours}}",
+    "holdRooms": "Hold these rooms for {hours, plural, one {# hour} other {# hours}}",
+    "holdNote": "Free of charge. The office will call you to agree the rent. It is booked only when the office confirms it.",
+    "wait": "Ask for it if it becomes free",
+    "waitNote": "This slot is on hold for someone else. Send your details and the office will call you if it becomes free.",
+    "roomsWait": "{count, plural, =0 {No rooms are} one {Only # room is} other {Only # rooms are}} free now, but some are only on hold. Send your details and the office will call you if they become free.",
+    "roomsWhat": "{rooms, plural, one {# guest room} other {# guest rooms}} from {date} for {nights, plural, one {# night} other {# nights}}",
+    "justTaken": "Someone took this a moment ago. Please check what is free now and choose again.",
+    "limit": "This mobile number already has three holds. Please call the office to add another.",
+    "doneTitle": "Held for you",
+    "doneBody": "{what} is held for you until {until}.",
+    "doneNext": "The office will call you to agree the rent. Keep the link to your booking page: it shows the time left, and you will pay the advance there.",
+    "openPage": "Open my booking page",
+    "waText": "Namaste, I have put a hold on the website: {what}, until {until}. Please call me about the rent.",
+    "leftHours": "{h} h {m} min left",
+    "leftMinutes": "{m} min {s} s left",
+    "heldTitle": "Held for you",
+    "heldTill": "Until {until}",
+    "heldBody": "The office will call you to agree the rent and the advance. After that, this page shows how to pay. If you do not hear from us in time, please call.",
+    "statusHeld": "On hold for you",
+    "statusExpired": "Hold ended",
+    "expiredTitle": "The hold has ended",
+    "expiredFree": "The time is over, but this is still free. Choose it again or call the office.",
+    "expiredTaken": "The time is over and someone else has taken this. Please choose another date or call the office.",
+    "chooseAgain": "Choose again",
+    "payTill": "Kept for you until {until}",
+    "payLate": "The time to pay is over, but this is still free. If you pay now, send the UTR straight away so that the office can keep it for you.",
+    "release": "I no longer need this",
+    "releaseAsk": "Give this up? Others will be able to book it at once.",
+    "releaseYes": "Yes, give it up",
+    "releaseNo": "Keep it",
+    "releaseError": "That did not work. Please try again or call the office."
+  },
   "Validation": {
     "required": "This field is required.",
     "name": "Please enter a name (2 to 80 characters).",
@@ -664,7 +719,7 @@
     "email": "Enter a valid email address.",
     "pan": "Enter a valid PAN (e.g. ABCDE1234F).",
     "amountMin": "The minimum donation is ₹1.",
-    "amountMax": "For donations above ₹10,00,000 please contact the office.",
+    "amountMax": "Up to ₹1,00,000 can be given online. For more, please contact the Treasurer.",
     "amountWhole": "Please enter the amount in whole rupees.",
     "fund": "Please choose a fund.",
     "consent": "Please give your consent to continue.",
@@ -765,7 +820,7 @@
       {
         "title": "Hall and room bookings",
         "points": [
-          "Sending an enquiry does not book a hall or a room. A booking is made only when the office confirms it.",
+          "Holding a slot or sending an enquiry does not book a hall or a room. A hold ends by itself at the time shown, and the office may end it earlier. A booking is made only when the office confirms it.",
           "Rent is shared by the office on enquiry.",
           "A confirmed booking cannot be cancelled, and no amount paid for it is refunded.",
           "The Jat Samaj is always given priority in bookings.",
@@ -1030,5 +1085,20 @@
     "sample": "SAMPLE",
     "print": "Print",
     "download": "Download PDF"
+  },
+  "News": {
+    "title": "News and articles",
+    "lead": "News and articles from the Bhawan and the Samaj",
+    "none": "There is no news yet",
+    "kinds": {
+      "news": "News",
+      "article": "Article"
+    },
+    "read": "Read more",
+    "all": "All news",
+    "by": "By {name}",
+    "photos": "Photos",
+    "photoOf": "Photo {n} of {count}",
+    "share": "Share on WhatsApp"
   }
 }

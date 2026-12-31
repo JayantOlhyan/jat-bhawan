@@ -1,16 +1,31 @@
-# Launch checklist status (Nov 2026)
+# Launch checklist status (updated 27 Dec 2026)
 
 Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization* (112 items) and *Website Launch & Growth* (300+ items).
 
 **Legend:** ✅ done in code and verified · 🔓 built, switches on at launch (`NEXT_PUBLIC_SITE_INDEXABLE=true`) · 👤 needs you or the Trust (an account, a decision or real-world data; it can't be done in code) · ➖ not applicable to this site
 
-**Why the site is still hidden from search.** The demo has placeholder address, phone, people and photos. Indexing it would publish wrong facts that Google and AI tools would keep repeating. Everything is ready behind one switch.
+**Why the site is still hidden from search.** The address, office phones, committee and photos are now real, but the sample donors and members, and a few texts (`CONTENT_TODO.md`), still need the Trust. Indexing the site before then would publish wrong facts that Google and AI tools would keep repeating. Everything is ready behind one switch.
 
 ## How to launch
 1. Replace the placeholders (see `CONTENT_TODO.md`).
 2. In Netlify, set `NEXT_PUBLIC_SITE_URL=https://<real domain>` and `NEXT_PUBLIC_SITE_INDEXABLE=true`, then redeploy.
 3. Optionally set `NEXT_PUBLIC_GA_ID` and `NEXT_PUBLIC_CLARITY_ID`, after adding them to the privacy policy.
-4. Submit `https://<domain>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+4. Go through "Bookings and payments" below.
+5. Submit `https://<domain>/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+
+## Bookings and payments
+| Item | Status |
+|---|---|
+| Migration `0021_rooms_and_advance` on production | ✅ 27 Dec 2026 |
+| Migration `0022_slot_holds` on production | ✅ 31 Dec 2026 |
+| Migration `0023_news_and_people` on production (news, committee, show/hide names) | ✅ 31 Dec 2026 |
+| Hall slots and rooms held online, 24 h for a request and 48 h to pay; the office can change both or turn online holds off (0) in Settings | ✅ built and tested; 👤 confirm the times |
+| Two people cannot hold the same slot | ✅ tested with 40 requests at once: 1 held, 39 refused |
+| Online donations up to ₹1,00,000; above that, the Treasurer on WhatsApp with the message written | ✅; 👤 the Treasurer agrees to receive them |
+| Booking advances by UPI, checked by the office | ✅; 👤 needs the Trust's UPI ID (Admin → Settings) |
+| Card/UPI donations through Razorpay | 🔓 code ready; 👤 needs the account, both keys and the webhook secret (set in Netlify) |
+| Automatic WhatsApp messages | 🔓 👤 needs a WhatsApp Business (or MSG91) account and approved templates |
+| "Continue with Google" for the office | 👤 turn on Google in Supabase: steps in [GOOGLE-LOGIN.md](GOOGLE-LOGIN.md); two-step sign-in is also still to be turned on |
 
 ## Technical SEO and AI-crawler access
 | Item | Status |
@@ -47,7 +62,7 @@ Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization*
 | WhatsApp / LinkedIn preview test | 👤 needs the public URL (send the link to yourself) |
 | twitter:site | 👤 once the Trust has an X handle |
 | Keyword research, topic clusters, glossary, blog cadence | 👤 content work; suggested pillars: hall booking in Najafgarh, donations, community history |
-| Thin pages (< 300 words) | 👤 About, Hall and Contact copy is still placeholder; real copy fixes this |
+| Thin pages (< 300 words) | 👤 Hall and Contact are real; About still needs who runs the Bhawan and how the committee is chosen |
 
 ## Structured data
 | Item | Status |
@@ -78,7 +93,7 @@ Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization*
 |---|---|
 | Google Business Profile (claim, verify, photos, hours, category "Community center" / "Wedding venue", posts, Q&A, reviews) | 👤 the highest-value item for the hall |
 | Name, address and phone identical everywhere | 👤 once the real details are in; the site reads them from one place (`SEED_TRUST`) |
-| Embedded map matching the GBP pin | 👤 the "Open in Google Maps" link uses a search query; swap in the GBP place link |
+| Embedded map matching the GBP pin | 👤 the "Open in Google Maps" link uses a search query; paste the GBP place link in Admin → Settings |
 
 ## Analytics and monitoring
 | Item | Status |
@@ -99,10 +114,10 @@ Checked against the two supplied checklists: *SEO, GEO & AI-Search Optimization*
 | Accessibility: contrast, labels, keyboard, focus, skip link, `lang` | ✅ Lighthouse a11y 100 on the main pages |
 | Reduced motion, no autoplaying media | ✅ |
 | Favicon set, apple-touch icon, web manifest | ✅ |
-| Netlify functions in the database's region (Mumbai, `ap-south-1`) | 👤 to check: see below |
+| Netlify functions in the database's region (Mumbai, `ap-south-1`) | 👤 currently Ohio (`us-east-2`); move to Mumbai, see below |
 
 ### Server region (measured 7 Dec 2026)
-The database is in Mumbai. Netlify runs the site's server functions in one region, chosen per site under **Site configuration**, in the Functions settings (**Functions region**). A new site starts in a US region unless someone changes it. The response headers don't say which region is in use, so this was **not confirmed**. The measurements point away from Mumbai:
+The database is in Mumbai. Netlify runs the site's server functions in one region, chosen per site under **Site configuration**, in the Functions settings (**Functions region**). The functions were since found to run in Ohio (`us-east-2`), which explains these times:
 
 | Request (warm, from India) | Time to first byte |
 |---|---|
@@ -111,7 +126,7 @@ The database is in Mumbai. Netlify runs the site's server functions in one regio
 | `/en/donors?q=…` (dynamic page) | 3.2–3.5 s (10.1 s on a cold start) |
 | Same page on a local server next to the database | 0.1–0.2 s |
 
-**To do (👤):** open that setting; if it isn't Mumbai (`ap-south-1`), change it and redeploy, then re-measure. The public donation list is now cached (tag `donations`), so most page views make no database round trip either way.
+**To do (👤):** open that setting, change it to Mumbai (`ap-south-1`) and redeploy, then re-measure. The public donation list is now cached (tag `donations`), so most page views make no database round trip either way.
 
 ## Legal and content
 | Item | Status |

@@ -30,6 +30,7 @@ export const RPC_METHODS = {
   "donations.markFailed": "admin",
   "donations.void": "admin",
   "donations.setEnglish": "admin",
+  "donations.setDisplay": "admin",
   "donations.totalsByFund": "admin",
   "donations.pendingCount": "admin",
   "donations.messages": "admin",
@@ -59,6 +60,7 @@ export const RPC_METHODS = {
   "bookings.publicCalendar": "public",
   "bookings.publicRooms": "public",
   "bookings.createEnquiry": "public",
+  "bookings.hold": "public",
   "bookings.list": "admin",
   "bookings.createAdmin": "admin",
   "bookings.setStatus": "admin",
@@ -69,6 +71,7 @@ export const RPC_METHODS = {
   "bookings.getRates": "admin",
   "bookings.setRates": "admin",
   "bookings.askAdvance": "admin",
+  "bookings.extendHold": "admin",
   "bookings.verifyPayment": "admin",
   "bookings.rejectPayment": "admin",
   "bookings.pendingPaymentCount": "admin",
@@ -100,10 +103,13 @@ export const RPC_METHODS = {
   "membership.pendingCount": "admin",
   "membership.messages": "admin",
 
-  // Public pages read invitations on the server (getServerRepos), so nothing here is public.
+  // Public pages read invitations and news on the server (getServerRepos), so nothing here is public.
   "invitations.list": "admin",
   "invitations.save": "admin",
   "invitations.remove": "admin",
+  "news.list": "admin",
+  "news.save": "admin",
+  "news.remove": "admin",
 } as const satisfies Record<string, Access>;
 
 export type RpcMethod = keyof typeof RPC_METHODS;
@@ -158,6 +164,7 @@ const PUBLIC_ARG_SCHEMAS: Partial<Record<RpcMethod, z.ZodType<unknown[]>>> = {
   "bookings.publicCalendar": calendarRange,
   "bookings.publicRooms": calendarRange,
   "bookings.createEnquiry": z.tuple([enquiryInput]),
+  "bookings.hold": z.tuple([enquiryInput]),
   "donations.getReceipt": z.tuple([z.string().uuid()]),
   "donations.latestPublic": z.tuple([z.number().int().min(1).max(100)]),
   "donations.publicTopByTier": z.tuple([z.number().int().min(1).max(50)]),
@@ -178,11 +185,11 @@ export async function callRepo(repos: Repos, method: RpcMethod, args: unknown[])
 
 /** Admin writes that change what public pages show: those pages are re-rendered. */
 export const REVALIDATES_SITE: ReadonlySet<RpcMethod> = new Set<RpcMethod>([
-  "donations.create", "donations.verify", "donations.void", "donations.setEnglish",
+  "donations.create", "donations.verify", "donations.void", "donations.setEnglish", "donations.setDisplay",
   "funds.create", "funds.update", "tiers.create", "tiers.update", "tiers.remove",
   "members.create", "members.update", "members.remove",
   "committee.create", "committee.update", "committee.remove",
   "bookings.setStatus", "bookings.createAdmin", "bookings.updateDetails", "bookings.remove",
   "trust.update", "membership.savePlan", "membership.approve", "content.set", "photos.create", "photos.update", "photos.remove", "admin.removeSampleData",
-  "invitations.save", "invitations.remove",
+  "invitations.save", "invitations.remove", "news.save", "news.remove",
 ]);
